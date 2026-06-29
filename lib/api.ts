@@ -67,7 +67,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 // ---- Types ----
-export type User = { id: number; name: string; email: string; credits: number; is_admin: boolean };
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  school?: string | null;
+  credits: number;
+  is_admin: boolean;
+};
 
 export type Question = {
   id?: number;
@@ -182,13 +189,26 @@ export type PublicQuestion = {
 
 // ---- Endpoints ----
 export const api = {
-  register: (data: { name: string; email: string; password: string; password_confirmation: string }) =>
-    request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
+  register: (data: {
+    name: string;
+    email: string;
+    school?: string | null;
+    password: string;
+    password_confirmation: string;
+  }) => request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
 
   login: (data: { email: string; password: string }) =>
     request<{ user: User; token: string }>("/login", { method: "POST", body: data, auth: false }),
 
   me: () => request<User>("/me"),
+
+  updateProfile: (data: {
+    name: string;
+    school?: string | null;
+    password?: string;
+    password_confirmation?: string;
+    current_password?: string;
+  }) => request<User>("/profile", { method: "PATCH", body: data }),
 
   logout: () => request<{ message: string }>("/logout", { method: "POST" }),
 

@@ -356,8 +356,8 @@ function Editor() {
                 </div>
               )}
 
-              <div className="mt-3 flex items-center gap-4">
-                <label className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <label className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
                   {t("points")}
                   <input
                     type="number"

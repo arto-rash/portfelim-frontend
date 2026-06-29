@@ -7,7 +7,20 @@ type AuthContextType = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    passwordConfirmation: string,
+    school?: string,
+  ) => Promise<void>;
+  updateProfile: (data: {
+    name: string;
+    school?: string | null;
+    password?: string;
+    password_confirmation?: string;
+    current_password?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -43,10 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (name: string, email: string, password: string, passwordConfirmation: string) => {
+    async (name: string, email: string, password: string, passwordConfirmation: string, school?: string) => {
       const { user, token } = await api.register({
         name,
         email,
+        school: school || null,
         password,
         password_confirmation: passwordConfirmation,
       });
@@ -55,6 +69,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const updateProfile = useCallback<AuthContextType["updateProfile"]>(async (data) => {
+    const updated = await api.updateProfile(data);
+    setUser(updated);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -67,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
+    <AuthContext.Provider value={{ user, loading, login, register, updateProfile, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );
