@@ -3,6 +3,7 @@
 import "katex/dist/katex.min.css";
 import { memo, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
@@ -48,6 +49,22 @@ function toEditorHtml(value: string): string {
   return looksLikeHtml(value) ? value : markupToEditorHtml(value);
 }
 
+// Backspace at the very start of a list item lifts it out of the list (so an
+// empty/first bullet escapes to a normal paragraph instead of staying indented).
+const ListEscape = Extension.create({
+  name: "listEscape",
+  addKeyboardShortcuts() {
+    const liftOut = () => {
+      const { selection } = this.editor.state;
+      const { $from, empty } = selection;
+      if (!empty || $from.parentOffset !== 0) return false;
+      if (!this.editor.isActive("listItem")) return false;
+      return this.editor.chain().liftListItem("listItem").run();
+    };
+    return { Backspace: liftOut };
+  },
+});
+
 function RichFieldInner({ value, onChange, className, compact }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
@@ -77,6 +94,7 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
       TableHeader,
       TableCell,
       MathInline,
+      ListEscape,
     ],
     content: toEditorHtml(value),
     onUpdate: ({ editor }) => onChangeRef.current(editor.getHTML()),
