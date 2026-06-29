@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { LANGS, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 export function Header() {
   const { user, logout, loading } = useAuth();
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -33,21 +34,7 @@ export function Header() {
       ]
     : [];
 
-  const langSwitch = (
-    <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200 text-xs">
-      {LANGS.map((l) => (
-        <button
-          key={l.code}
-          onClick={() => setLang(l.code)}
-          className={`px-2 py-1 font-medium ${
-            lang === l.code ? "bg-slate-800 text-white" : "bg-white text-slate-500 hover:bg-slate-50"
-          }`}
-        >
-          {l.label}
-        </button>
-      ))}
-    </div>
-  );
+  const langSwitch = <LanguageSelector />;
 
   return (
     <header className="border-b border-slate-200 bg-white">

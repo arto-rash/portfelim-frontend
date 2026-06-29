@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 export function Footer() {
   const { t } = useI18n();
@@ -15,6 +16,9 @@ export function Footer() {
               Portfelim
             </div>
             <p className="mt-2 text-sm text-slate-500">{t("footer_tagline")}</p>
+            <div className="mt-4">
+              <LanguageSelector dropUp className="inline-block" />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-10 text-sm">
             <div>
