@@ -15,3 +15,114 @@ body {
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
+
+/* Tiptap rich editor */
+.ProseMirror {
+  padding: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.ProseMirror p {
+  margin: 0;
+}
+.ProseMirror:focus {
+  outline: none;
+}
+.math-node {
+  display: inline-block;
+  padding: 0 1px;
+}
+.math-node--selected {
+  background: #e0e7ff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #818cf8;
+}
+.math-node-wrap {
+  display: inline;
+  white-space: nowrap;
+}
+
+/* hide MathLive's (untranslated) menu toggle */
+math-field::part(menu-toggle) {
+  display: none;
+}
+
+/* Rich content (editor + read-only rendering): lists, tables, code, quotes, links */
+.ProseMirror ul,
+.fa-content ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.25rem 0;
+}
+.ProseMirror ol,
+.fa-content ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.25rem 0;
+}
+.ProseMirror blockquote,
+.fa-content blockquote {
+  border-left: 3px solid #cbd5e1;
+  padding-left: 0.75rem;
+  color: #475569;
+  margin: 0.35rem 0;
+}
+.ProseMirror code,
+.fa-content code {
+  background: #f1f5f9;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+.ProseMirror pre,
+.fa-content pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.85em;
+}
+.ProseMirror pre code,
+.fa-content pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.ProseMirror a,
+.fa-content a {
+  color: #4f46e5;
+  text-decoration: underline;
+}
+.ProseMirror hr,
+.fa-content hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 0.5rem 0;
+}
+.ProseMirror table,
+.fa-content table {
+  border-collapse: collapse;
+  margin: 0.35rem 0;
+}
+.ProseMirror td,
+.ProseMirror th,
+.fa-content td,
+.fa-content th {
+  border: 1px solid #94a3b8;
+  padding: 2px 8px;
+  min-width: 2.5em;
+  vertical-align: top;
+}
+.ProseMirror th,
+.fa-content th {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.ProseMirror .selectedCell {
+  background: #e0e7ff;
+}

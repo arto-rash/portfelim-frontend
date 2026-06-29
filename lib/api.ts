@@ -67,7 +67,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 // ---- Types ----
-export type User = { id: number; name: string; email: string; credits: number };
+export type User = { id: number; name: string; email: string; credits: number; is_admin: boolean };
 
 export type Question = {
   id?: number;
@@ -82,12 +82,15 @@ export type Question = {
 
 export type QuestionSet = {
   id: number;
+  group_id: string | null;
+  variant_number: number;
   title: string;
   language: string;
   instructions?: string | null;
   num_mcq: number;
   num_open: number;
-  status: string;
+  status: "processing" | "completed" | "failed" | string;
+  error_message?: string | null;
   credits_spent: number;
   model_used?: string | null;
   questions_count?: number;
@@ -104,6 +107,79 @@ export type CreditTransaction = {
   created_at: string;
 };
 
+export type Resource = {
+  id: number;
+  user_id: number;
+  title: string | null;
+  kind: "file" | "url";
+  source_url: string | null;
+  original_name: string;
+  mime_type: string;
+  size: number;
+  is_global: boolean;
+  created_at: string;
+};
+
+export type Quiz = {
+  id: number;
+  group_id: string;
+  title: string;
+  code: string;
+  is_open: boolean;
+  expires_at: string | null;
+  submissions_count?: number;
+  submissions?: QuizSubmission[];
+  created_at: string;
+};
+
+export type SubmissionQuestion = {
+  id: number;
+  type: "mcq" | "open";
+  prompt: string;
+  options: string[];
+  points: number;
+  correct_index: number | null;
+  correct_answer: string;
+  explanation: string | null;
+  student_index: number | null;
+  student_text: string | null;
+  is_correct: boolean | null;
+  awarded: number | null;
+};
+
+export type SubmissionDetail = {
+  id: number;
+  student_name: string;
+  score: number;
+  max_score: number;
+  total: number;
+  total_max: number;
+  fully_graded: boolean;
+  submitted_at: string | null;
+  questions: SubmissionQuestion[];
+};
+
+export type QuizSubmission = {
+  id: number;
+  student_name: string;
+  score: number;
+  max_score: number;
+  total?: number;
+  total_max?: number;
+  fully_graded?: boolean;
+  question_set_id: number;
+  submitted_at: string | null;
+  created_at: string;
+};
+
+export type PublicQuestion = {
+  id: number;
+  type: "mcq" | "open";
+  prompt: string;
+  options: string[];
+  points: number;
+};
+
 // ---- Endpoints ----
 export const api = {
   register: (data: { name: string; email: string; password: string; password_confirmation: string }) =>
@@ -118,26 +194,92 @@ export const api = {
 
   credits: () => request<{ credits: number; transactions: CreditTransaction[] }>("/credits"),
 
+  topupCredits: (amount: number) =>
+    request<{ credits: number }>("/credits/topup", { method: "POST", body: { amount } }),
+
+  listResources: () => request<Resource[]>("/resources"),
+
+  createResource: (formData: FormData) =>
+    request<Resource>("/resources", { method: "POST", formData }),
+
+  deleteResource: (id: number) =>
+    request<{ message: string }>(`/resources/${id}`, { method: "DELETE" }),
+
   listSets: () => request<QuestionSet[]>("/question-sets"),
 
   getSet: (id: number) => request<QuestionSet>(`/question-sets/${id}`),
 
   createSet: (formData: FormData) =>
-    request<QuestionSet>("/question-sets", { method: "POST", formData }),
+    request<{ group_id: string; variants: QuestionSet[] }>("/question-sets", {
+      method: "POST",
+      formData,
+    }),
 
   updateSet: (id: number, data: { title?: string; language?: string; questions: Question[] }) =>
     request<QuestionSet>(`/question-sets/${id}`, { method: "PUT", body: data }),
 
   deleteSet: (id: number) =>
     request<{ message: string }>(`/question-sets/${id}`, { method: "DELETE" }),
+
+  // ---- Quizzes (teacher) ----
+  shareGroup: (group: string, expiry?: { minutes?: number | null; at?: string | null }) =>
+    request<Quiz>(`/groups/${group}/share`, {
+      method: "POST",
+      body: { expires_in_minutes: expiry?.minutes ?? null, expires_at: expiry?.at ?? null },
+    }),
+
+  listQuizzes: () => request<Quiz[]>("/quizzes"),
+
+  quizResults: (id: number) => request<Quiz>(`/quizzes/${id}`),
+
+  quizSubmission: (quizId: number, submissionId: number) =>
+    request<SubmissionDetail>(`/quizzes/${quizId}/submissions/${submissionId}`),
+
+  gradeSubmission: (quizId: number, submissionId: number, grades: Record<number, number>) =>
+    request<{ grades: Record<number, number>; total: number; total_max: number; fully_graded: boolean }>(
+      `/quizzes/${quizId}/submissions/${submissionId}`,
+      { method: "PATCH", body: { grades } },
+    ),
+
+  toggleQuiz: (id: number, is_open: boolean) =>
+    request<Quiz>(`/quizzes/${id}`, { method: "PATCH", body: { is_open } }),
+
+  deleteQuiz: (id: number) => request<{ message: string }>(`/quizzes/${id}`, { method: "DELETE" }),
+
+  // ---- Quiz (public, no auth) — /quiz/{id} + password ----
+  quizInfo: (id: number) =>
+    request<{ title: string; open: boolean; expired: boolean }>(`/public/quiz/${id}`, { auth: false }),
+
+  quizStart: (id: number, name: string, password: string) =>
+    request<{ token: string; title: string; questions: PublicQuestion[] }>(
+      `/public/quiz/${id}/start`,
+      { method: "POST", body: { name, password }, auth: false },
+    ),
+
+  quizSubmit: (id: number, token: string, answers: Record<number, number | string>) =>
+    request<{ score: number; max_score: number }>(`/public/quiz/${id}/submit`, {
+      method: "POST",
+      body: { token, answers },
+      auth: false,
+    }),
+
+  // ---- Admin ----
+  adminStats: () =>
+    request<{ users: number; sets: number; global_resources: number }>("/admin/stats"),
+
+  adminResources: () => request<Resource[]>("/admin/resources"),
+
+  adminCreateResource: (formData: FormData) =>
+    request<Resource>("/admin/resources", { method: "POST", formData }),
+
+  adminDeleteResource: (id: number) =>
+    request<{ message: string }>(`/admin/resources/${id}`, { method: "DELETE" }),
 };
 
-export async function downloadPdf(id: number, kind: "test" | "answers", filename: string) {
+async function downloadFromUrl(path: string, filename: string, errLabel: string) {
   const token = getToken();
-  const res = await fetch(`${API_URL}/question-sets/${id}/pdf/${kind}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new ApiError("Could not download PDF", res.status);
+  const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new ApiError(`Could not download ${errLabel}`, res.status);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -147,4 +289,17 @@ export async function downloadPdf(id: number, kind: "test" | "answers", filename
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadExport(
+  id: number,
+  format: "pdf" | "docx",
+  kind: "test" | "answers",
+  filename: string,
+) {
+  return downloadFromUrl(`/question-sets/${id}/${format}/${kind}`, filename, format.toUpperCase());
+}
+
+export function downloadGroupZip(group: string, format: "pdf" | "docx", filename: string) {
+  return downloadFromUrl(`/groups/${group}/download/${format}`, filename, "ZIP");
 }

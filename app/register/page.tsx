@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,15 +38,15 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-      <p className="mt-1 text-sm text-slate-500">Get 20 free credits to start generating exams.</p>
+      <h1 className="text-2xl font-bold text-slate-900">{t("register_title")}</h1>
+      <p className="mt-1 text-sm text-slate-500">{t("register_bonus")}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {error && (
           <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
         )}
         <div>
-          <label className="block text-sm font-medium text-slate-700">Full name</label>
+          <label className="block text-sm font-medium text-slate-700">{t("full_name")}</label>
           <input
             type="text"
             required
@@ -54,7 +56,7 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Email</label>
+          <label className="block text-sm font-medium text-slate-700">{t("email")}</label>
           <input
             type="email"
             required
@@ -64,7 +66,7 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Password</label>
+          <label className="block text-sm font-medium text-slate-700">{t("password")}</label>
           <input
             type="password"
             required
@@ -75,7 +77,7 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Confirm password</label>
+          <label className="block text-sm font-medium text-slate-700">{t("confirm_password")}</label>
           <input
             type="password"
             required
@@ -89,14 +91,14 @@ export default function RegisterPage() {
           disabled={submitting}
           className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
         >
-          {submitting ? "Creating account…" : "Sign up"}
+          {submitting ? "…" : t("sign_up")}
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm text-slate-500">
-        Already have an account?{" "}
+        {t("have_account")}{" "}
         <Link href="/login" className="font-medium text-indigo-600 hover:underline">
-          Log in
+          {t("log_in")}
         </Link>
       </p>
     </div>
