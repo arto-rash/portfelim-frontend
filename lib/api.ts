@@ -15,6 +15,13 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// The UI language (persisted by lib/i18n) — sent as Accept-Language so the API
+// localizes validation/error messages to match.
+function currentLang(): string {
+  if (typeof window === "undefined") return "az";
+  return localStorage.getItem("fa_lang") || "az";
+}
+
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
@@ -35,7 +42,7 @@ type RequestOptions = {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, formData, auth = true } = options;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": currentLang() };
   if (auth) {
     const token = getToken();
     if (token) headers["Authorization"] = `Bearer ${token}`;

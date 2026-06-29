@@ -1,7 +1,7 @@
 "use client";
 
 import "katex/dist/katex.min.css";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
@@ -48,18 +48,28 @@ function toEditorHtml(value: string): string {
   return looksLikeHtml(value) ? value : markupToEditorHtml(value);
 }
 
-export function RichField({ value, onChange, className, compact }: Props) {
+function RichFieldInner({ value, onChange, className, compact }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
   const [tableGrid, setTableGrid] = useState(false);
 
+  // Keep onChange in a ref so the editor always calls the latest one without the
+  // component depending on its identity — lets us memo away sibling re-renders.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   const editor = useEditor({
     immediatelyRender: false,
+    // No markdown auto-formatting: typing "`", "```", "- ", "> " etc. must NOT
+    // transform the text (it surprised teachers and mangled formulas). All
+    // formatting is explicit via the toolbar.
+    enableInputRules: false,
+    enablePasteRules: false,
     extensions: [
-      StarterKit.configure({ heading: false }),
+      StarterKit.configure({ heading: false, codeBlock: false }),
       Underline,
-      Link.configure({ openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer" } }),
+      Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { rel: "noopener noreferrer" } }),
       Superscript,
       Subscript,
       Table.configure({ resizable: false }),
@@ -69,7 +79,7 @@ export function RichField({ value, onChange, className, compact }: Props) {
       MathInline,
     ],
     content: toEditorHtml(value),
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => onChangeRef.current(editor.getHTML()),
   });
 
   useEffect(() => {
@@ -227,6 +237,17 @@ export function RichField({ value, onChange, className, compact }: Props) {
     </div>
   );
 }
+
+// Memoized on content (not onChange identity) so typing in one field doesn't
+// re-render every other RichField on the page — the editor reads onChange via a ref.
+export const RichField = memo(
+  RichFieldInner,
+  (a, b) =>
+    a.value === b.value &&
+    a.compact === b.compact &&
+    a.className === b.className &&
+    a.placeholder === b.placeholder,
+);
 
 function Btn({
   children,
