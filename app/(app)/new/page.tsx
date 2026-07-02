@@ -10,6 +10,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { FileInput } from "@/components/ui/FileInput";
 import { FadeIn } from "@/components/ui/motion";
 
 const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
@@ -143,20 +144,13 @@ function NewExam() {
           <Field
             label={`${t("upload_material")} (images, PDF, DOCX, PPTX)`}
           >
-            <input
-              type="file"
+            <FileInput
               multiple
               accept="image/*,application/pdf,.docx,.pptx"
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-              className="mt-1 w-full rounded-[--radius-control] border border-dashed border-line-strong px-3 py-6 text-sm text-ink-muted transition-colors file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-brand-700 hover:border-brand-300"
+              label={t("choose_files")}
+              files={files}
+              onFiles={setFiles}
             />
-            {files.length > 0 && (
-              <ul className="mt-2 space-y-1 text-xs text-ink-muted">
-                {files.map((f, i) => (
-                  <li key={i}>📎 {f.name}</li>
-                ))}
-              </ul>
-            )}
           </Field>
         </Card>
 

@@ -461,6 +461,8 @@ const en = {
   // resources / admin
   resources_sub: "Upload teaching material once and reuse it across exams. Images, PDF, DOCX, PPTX and web pages.",
   upload_files: "Upload files",
+  choose_file: "Choose a file",
+  choose_files: "Choose files",
   add_webpage: "Add a web page",
   add_btn: "Add",
   no_resources: "No resources yet. Upload a file or add a web page above.",
@@ -1065,6 +1067,8 @@ const az: Partial<Messages> = {
 
   resources_sub: "Tədris materialını bir dəfə yükləyin və imtahanlarda təkrar istifadə edin. Şəkil, PDF, DOCX, PPTX və veb səhifələr.",
   upload_files: "Faylları yüklə",
+  choose_file: "Fayl seçin",
+  choose_files: "Faylları seçin",
   add_webpage: "Veb səhifə əlavə et",
   add_btn: "Əlavə et",
   no_resources: "Hələ resurs yoxdur. Fayl yükləyin və ya yuxarıda veb səhifə əlavə edin.",
@@ -1657,6 +1661,8 @@ const ru: Partial<Messages> = {
 
   resources_sub: "Загрузите материал один раз и используйте в разных экзаменах. Изображения, PDF, DOCX, PPTX и веб-страницы.",
   upload_files: "Загрузить файлы",
+  choose_file: "Выберите файл",
+  choose_files: "Выберите файлы",
   add_webpage: "Добавить веб-страницу",
   add_btn: "Добавить",
   no_resources: "Пока нет ресурсов. Загрузите файл или добавьте веб-страницу выше.",

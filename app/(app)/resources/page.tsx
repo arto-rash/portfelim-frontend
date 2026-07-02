@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Resource } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { FileInput } from "@/components/ui/FileInput";
 
 function kindIcon(r: Resource): string {
   if (r.kind === "url") return "🔗";
@@ -20,7 +21,6 @@ function Resources() {
   const { user } = useAuth();
   const { t } = useI18n();
   const confirm = useConfirm();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +41,8 @@ function Resources() {
     load();
   }, [load]);
 
-  async function uploadFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0) return;
     setBusy(true);
     setError(null);
     try {
@@ -56,7 +56,6 @@ function Resources() {
       setError(err instanceof ApiError ? err.message : "Upload failed.");
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -93,15 +92,15 @@ function Resources() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <label className="block text-sm font-medium text-slate-700">{t("upload_files")}</label>
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept="image/*,application/pdf,.docx,.pptx"
-            disabled={busy}
-            onChange={(e) => uploadFiles(e.target.files)}
-            className="mt-2 w-full text-sm text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-indigo-700"
-          />
+          <div className="mt-2">
+            <FileInput
+              multiple
+              accept="image/*,application/pdf,.docx,.pptx"
+              disabled={busy}
+              label={t("choose_files")}
+              onFiles={uploadFiles}
+            />
+          </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <label className="block text-sm font-medium text-slate-700">{t("add_webpage")}</label>

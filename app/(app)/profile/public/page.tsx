@@ -16,6 +16,7 @@ import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
+import { FileInput } from "@/components/ui/FileInput";
 
 const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500";
 const label = "block text-sm font-medium text-slate-700";
@@ -492,12 +493,14 @@ function CertificateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </div>
         <div>
           <label className={label}>{t("cert_file")}</label>
-          <input
-            type="file"
-            accept="application/pdf,image/jpeg,image/png"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="mt-1 w-full text-sm text-slate-600"
-          />
+          <div className="mt-1">
+            <FileInput
+              accept="application/pdf,image/jpeg,image/png"
+              label={t("choose_file")}
+              files={file ? [file] : []}
+              onFiles={(f) => setFile(f[0] ?? null)}
+            />
+          </div>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">

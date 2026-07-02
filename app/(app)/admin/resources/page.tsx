@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { api, ApiError, type Resource } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
+import { FileInput } from "@/components/ui/FileInput";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
@@ -25,7 +26,6 @@ function kindIcon(r: Resource): string {
 function AdminResources() {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Resource[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState("");
@@ -43,8 +43,8 @@ function AdminResources() {
     load();
   }, [load]);
 
-  async function uploadFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0) return;
     setBusy(true);
     setError(null);
     try {
@@ -58,7 +58,6 @@ function AdminResources() {
       setError(err instanceof ApiError ? err.message : "Upload failed.");
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -95,15 +94,15 @@ function AdminResources() {
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Card>
           <Field label={t("upload_files")}>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept="image/*,application/pdf,.docx,.pptx"
-              disabled={busy}
-              onChange={(e) => uploadFiles(e.target.files)}
-              className="mt-2 w-full text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-brand-700"
-            />
+            <div className="mt-2">
+              <FileInput
+                multiple
+                accept="image/*,application/pdf,.docx,.pptx"
+                disabled={busy}
+                label={t("choose_files")}
+                onFiles={uploadFiles}
+              />
+            </div>
           </Field>
         </Card>
         <Card>

@@ -70,6 +70,9 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
   const [tableGrid, setTableGrid] = useState(false);
+  // Toolbar is shown only while this field (editor or its toolbar) has focus,
+  // so a page full of questions isn't a wall of toolbars.
+  const [focused, setFocused] = useState(false);
 
   // Keep onChange in a ref so the editor always calls the latest one without the
   // component depending on its identity — lets us memo away sibling re-renders.
@@ -135,8 +138,21 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
   }
 
   return (
-    <div className={className}>
-      <div className="mb-1 flex flex-wrap items-center gap-0.5">
+    <div
+      className={className}
+      onFocus={() => setFocused(true)}
+      onBlur={(ev) => {
+        if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setFocused(false);
+      }}
+    >
+      {focused && (
+        <>
+      {/* preventDefault on mousedown keeps the editor focused when a toolbar
+          button is clicked (so the toolbar doesn't vanish mid-click). */}
+      <div
+        className="mb-1 flex flex-wrap items-center gap-0.5"
+        onMouseDown={(ev) => ev.preventDefault()}
+      >
         <Btn active={e.isActive("bold")} onClick={() => e.chain().focus().toggleBold().run()} title={t("tt_bold")}>
           <Bold size={15} />
         </Btn>
@@ -230,6 +246,8 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
       </div>
 
       {e.isActive("table") && <TableControls editor={e} t={t} />}
+        </>
+      )}
 
       <div className="rounded-lg border border-slate-200 focus-within:border-indigo-500">
         <EditorContent editor={editor} />
@@ -342,7 +360,10 @@ function TableControls({ editor, t }: { editor: Editor; t: (k: never) => string 
   const tt = t as unknown as (k: string) => string;
   const item = "flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-white";
   return (
-    <div className="mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+    <div
+      className="mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
+      onMouseDown={(ev) => ev.preventDefault()}
+    >
       <button type="button" className={item} onClick={() => editor.chain().focus().addRowAfter().run()}>
         <Plus size={13} /> {tt("tbl_row")}
       </button>
