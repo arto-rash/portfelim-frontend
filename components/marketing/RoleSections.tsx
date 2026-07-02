@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, GraduationCap, School } from "lucide-react";
+import { Briefcase, ChevronRight, GraduationCap, School } from "lucide-react";
 import { motion } from "framer-motion";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
@@ -64,7 +64,7 @@ export function RoleSections() {
               </h2>
               <p className="mt-2 text-ink-secondary">{t(section.textKey)}</p>
               <Button href={section.href} variant="secondary" className="mt-5">
-                {t(section.ctaKey)} →
+                {t(section.ctaKey)} <ChevronRight size={14} />
               </Button>
             </div>
             <ul className="flex-1 space-y-3">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
@@ -52,7 +52,7 @@ export function SiteHeader() {
           <LanguageSelector />
           {loading ? null : user ? (
             <Button href={roleHome(user)} size="sm" iconLeft={undefined}>
-              {t("open_app")} <ArrowRight size={14} />
+              {t("open_app")} <ChevronRight size={14} />
             </Button>
           ) : (
             <>

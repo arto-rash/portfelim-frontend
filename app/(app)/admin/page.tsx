@@ -14,6 +14,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  ChevronRight,
 } from "lucide-react";
 import { api, type AdminOverview } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -99,7 +100,7 @@ function AdminDashboard() {
               </div>
             )}
             <Link href="/admin/users" className="mt-3 inline-block text-sm font-medium text-brand-600 hover:underline">
-              {t("admin_manage_users")} →
+              {t("admin_manage_users")} <ChevronRight size={14} className="inline align-[-0.2em]" />
             </Link>
           </Card>
 

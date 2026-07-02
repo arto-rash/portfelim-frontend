@@ -17,8 +17,9 @@ export function AgendaView({
   rangeStart: Date;
   days: number;
   occurrences: LessonOccurrence[];
-  onSelect: (occ: LessonOccurrence) => void;
-  onCreateAt: (day: Date) => void;
+  /** Omit both handlers for a read-only calendar (e.g. the student view). */
+  onSelect?: (occ: LessonOccurrence) => void;
+  onCreateAt?: (day: Date) => void;
 }) {
   const { t, lang } = useI18n();
   const today = new Date();
@@ -48,13 +49,15 @@ export function AgendaView({
                   </span>
                 )}
               </span>
-              <button
-                onClick={() => onCreateAt(day)}
-                aria-label={t("new_lesson")}
-                className="grid h-7 w-7 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-brand-600"
-              >
-                <CalendarPlus size={15} />
-              </button>
+              {onCreateAt && (
+                <button
+                  onClick={() => onCreateAt(day)}
+                  aria-label={t("new_lesson")}
+                  className="grid h-7 w-7 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-brand-600"
+                >
+                  <CalendarPlus size={15} />
+                </button>
+              )}
             </div>
 
             {dayOccurrences.length === 0 ? (
@@ -64,8 +67,10 @@ export function AgendaView({
                 {dayOccurrences.map((occ) => (
                   <button
                     key={`${occ.lesson_id}-${occ.starts_at}`}
-                    onClick={() => onSelect(occ)}
-                    className="flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-left transition-colors hover:bg-surface-subtle"
+                    onClick={onSelect ? () => onSelect(occ) : undefined}
+                    className={`flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-left transition-colors ${
+                      onSelect ? "hover:bg-surface-subtle" : "cursor-default"
+                    }`}
                   >
                     <span
                       className="h-8 w-1 shrink-0 rounded-full"

@@ -9,6 +9,7 @@ import {
   FileText,
   Send,
   Sparkles,
+  ChevronRight,
 } from "lucide-react";
 import { api, type TeacherOverview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -115,7 +116,7 @@ function TeacherHome() {
                 <CalendarDays size={15} className="text-brand-600" /> {t("today_schedule")}
               </h2>
               <Link href="/calendar" className="text-xs font-medium text-brand-600 hover:underline">
-                {t("view_all")} →
+                {t("view_all")} <ChevronRight size={14} className="inline align-[-0.2em]" />
               </Link>
             </div>
             {!overview ? (
@@ -154,7 +155,7 @@ function TeacherHome() {
                 <FileText size={15} className="text-brand-600" /> {t("recent_exams")}
               </h2>
               <Link href="/exams" className="text-xs font-medium text-brand-600 hover:underline">
-                {t("view_all")} →
+                {t("view_all")} <ChevronRight size={14} className="inline align-[-0.2em]" />
               </Link>
             </div>
             {!overview ? (
@@ -202,7 +203,7 @@ function TeacherHome() {
                   <Send size={15} className="text-brand-600" /> {t("my_applications")}
                 </h2>
                 <Link href="/applications" className="text-xs font-medium text-brand-600 hover:underline">
-                  {t("view_all")} →
+                  {t("view_all")} <ChevronRight size={14} className="inline align-[-0.2em]" />
                 </Link>
               </div>
               <div className="mt-3 space-y-2">
@@ -249,7 +250,7 @@ function TeacherHome() {
                 href="/profile/public"
                 className="mt-3 inline-block text-sm font-medium text-brand-600 hover:underline"
               >
-                {t("edit_public_profile")} →
+                {t("edit_public_profile")} <ChevronRight size={14} className="inline align-[-0.2em]" />
               </Link>
             </Card>
           )}

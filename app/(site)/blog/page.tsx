@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Blog — Portfelim",
@@ -70,7 +71,9 @@ export default function BlogIndexPage() {
               {post.title}
             </h2>
             <p className="mt-2 flex-1 text-sm text-slate-600">{post.excerpt}</p>
-            <span className="mt-4 text-sm font-medium text-indigo-600">Read more →</span>
+            <span className="mt-4 inline-flex items-center gap-0.5 text-sm font-medium text-indigo-600">
+              Read more <ChevronRight size={14} />
+            </span>
           </Link>
         ))}
       </div>

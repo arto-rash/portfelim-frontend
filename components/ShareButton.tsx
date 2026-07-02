@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError, type Quiz } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -120,7 +121,7 @@ export function ShareButton({ groupId }: { groupId: string }) {
 
             <div className="mt-4 flex items-center justify-between">
               <Link href="/quizzes" className="text-sm font-medium text-brand-600 hover:underline">
-                {t("view_results")} →
+                {t("view_results")} <ChevronRight size={14} className="inline align-[-0.2em]" />
               </Link>
               <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 {t("close")}

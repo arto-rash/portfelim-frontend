@@ -19,8 +19,9 @@ export function DayPopover({
   day: Date | null;
   occurrences: LessonOccurrence[];
   onClose: () => void;
-  onSelect: (occ: LessonOccurrence) => void;
-  onCreateAt: (day: Date) => void;
+  /** Omit both handlers for a read-only popover (e.g. the student view). */
+  onSelect?: (occ: LessonOccurrence) => void;
+  onCreateAt?: (day: Date) => void;
 }) {
   const { t, lang } = useI18n();
 
@@ -51,11 +52,17 @@ export function DayPopover({
           {dayOccurrences.map((occ) => (
             <button
               key={`${occ.lesson_id}-${occ.starts_at}`}
-              onClick={() => {
-                onClose();
-                onSelect(occ);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-left transition-colors hover:bg-surface-subtle"
+              onClick={
+                onSelect
+                  ? () => {
+                      onClose();
+                      onSelect(occ);
+                    }
+                  : undefined
+              }
+              className={`flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-left transition-colors ${
+                onSelect ? "hover:bg-surface-subtle" : "cursor-default"
+              }`}
             >
               <span
                 className="h-8 w-1 shrink-0 rounded-full"
@@ -75,20 +82,22 @@ export function DayPopover({
           ))}
         </div>
       )}
-      <Button
-        variant="secondary"
-        size="sm"
-        className="mt-4 w-full"
-        iconLeft={<CalendarPlus size={14} />}
-        onClick={() => {
-          if (day) {
-            onClose();
-            onCreateAt(day);
-          }
-        }}
-      >
-        {t("new_lesson")}
-      </Button>
+      {onCreateAt && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-4 w-full"
+          iconLeft={<CalendarPlus size={14} />}
+          onClick={() => {
+            if (day) {
+              onClose();
+              onCreateAt(day);
+            }
+          }}
+        >
+          {t("new_lesson")}
+        </Button>
+      )}
     </Modal>
   );
 }

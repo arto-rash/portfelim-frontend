@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Repeat } from "lucide-react";
 import type { LessonOccurrence } from "@/lib/api";
 import { addDays, sameDay } from "@/lib/date";
 import { studentBg, studentColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";
 
-/** Rendered window: 07:00–22:00. */
-const START_HOUR = 7;
-const END_HOUR = 22;
+/** Rendered window: full day, 00:00–24:00 (scrolls; opens near 07:00). */
+const START_HOUR = 0;
+const END_HOUR = 24;
 const PX_PER_HOUR = 56;
 const PX_PER_MIN = PX_PER_HOUR / 60;
 const GRID_HEIGHT = (END_HOUR - START_HOUR) * PX_PER_HOUR;
@@ -105,13 +105,20 @@ export function WeekTimeGrid({
 }: {
   weekStart: Date;
   occurrences: LessonOccurrence[];
-  onSelect: (occ: LessonOccurrence) => void;
-  onCreateAt: (start: Date) => void;
+  /** Omit both handlers for a read-only calendar (e.g. the student view). */
+  onSelect?: (occ: LessonOccurrence) => void;
+  onCreateAt?: (start: Date) => void;
 }) {
   const { lang } = useI18n();
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const today = new Date();
   const hours = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
+
+  // The grid spans the full day; open scrolled to ~07:00 instead of midnight.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 7 * PX_PER_HOUR;
+  }, [weekStart]);
 
   function slotClick(day: Date, e: React.MouseEvent<HTMLDivElement>) {
     // Only empty-grid clicks create; block clicks stop propagation.
@@ -120,7 +127,7 @@ export function WeekTimeGrid({
     const snapped = Math.round(minutes / 30) * 30;
     const start = new Date(day);
     start.setHours(Math.floor(snapped / 60), snapped % 60, 0, 0);
-    onCreateAt(start);
+    onCreateAt?.(start);
   }
 
   return (
@@ -149,6 +156,7 @@ export function WeekTimeGrid({
 
       {/* Grid body */}
       <div
+        ref={scrollRef}
         className="grid max-h-[34rem] overflow-y-auto"
         style={{ gridTemplateColumns: "3.5rem repeat(7, 1fr)" }}
       >
@@ -174,9 +182,9 @@ export function WeekTimeGrid({
           return (
             <div
               key={day.toISOString()}
-              className={`relative cursor-pointer border-l border-line ${isToday ? "bg-brand-50/30" : ""}`}
+              className={`relative border-l border-line ${onCreateAt ? "cursor-pointer" : ""} ${isToday ? "bg-brand-50/30" : ""}`}
               style={{ height: GRID_HEIGHT }}
-              onClick={(e) => slotClick(day, e)}
+              onClick={onCreateAt ? (e) => slotClick(day, e) : undefined}
             >
               {/* Hour + half-hour lines */}
               {hours.map((hour) => (
@@ -200,11 +208,17 @@ export function WeekTimeGrid({
                 return (
                   <button
                     key={`${occ.lesson_id}-${occ.starts_at}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelect(occ);
-                    }}
-                    className="absolute z-[5] overflow-hidden rounded-md px-1.5 py-1 text-left transition-transform hover:scale-[1.02] hover:shadow-lift"
+                    onClick={
+                      onSelect
+                        ? (e) => {
+                            e.stopPropagation();
+                            onSelect(occ);
+                          }
+                        : undefined
+                    }
+                    className={`absolute z-[5] overflow-hidden rounded-md px-1.5 py-1 text-left transition-transform ${
+                      onSelect ? "hover:scale-[1.02] hover:shadow-lift" : "cursor-default"
+                    }`}
                     style={{
                       top,
                       height,

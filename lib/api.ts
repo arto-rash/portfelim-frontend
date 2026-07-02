@@ -708,6 +708,10 @@ export const api = {
 
   lessons: (from: string, to: string) =>
     request<LessonOccurrence[]>(`/lessons?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  studentLessons: (from: string, to: string) =>
+    request<LessonOccurrence[]>(
+      `/student/lessons?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
 
   createLesson: (data: Partial<Lesson>) =>
     request<Lesson>("/lessons", { method: "POST", body: data }),

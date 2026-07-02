@@ -104,12 +104,16 @@ export function navFor(user: User): NavConfig {
     return {
       sections: [
         {
-          items: [{ labelKey: "nav_my_lessons", href: "/student", icon: Home }],
+          items: [
+            { labelKey: "nav_my_lessons", href: "/student", icon: Home },
+            { labelKey: "nav_calendar", href: "/student/calendar", icon: CalendarDays },
+          ],
         },
       ],
       bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
       mobileTabs: [
         { labelKey: "nav_my_lessons", href: "/student", icon: Home },
+        { labelKey: "nav_calendar", href: "/student/calendar", icon: CalendarDays },
         { labelKey: "nav_settings", href: "/profile", icon: Settings },
       ],
     };

@@ -98,7 +98,7 @@ function Calendar() {
         <div className="flex items-center gap-1">
           <button
             onClick={() => shift(-1)}
-            aria-label="←"
+            aria-label="Previous"
             className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-secondary transition-colors hover:bg-surface-subtle"
           >
             <ChevronLeft size={15} />
@@ -111,7 +111,7 @@ function Calendar() {
           </button>
           <button
             onClick={() => shift(1)}
-            aria-label="→"
+            aria-label="Next"
             className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-secondary transition-colors hover:bg-surface-subtle"
           >
             <ChevronRight size={15} />
