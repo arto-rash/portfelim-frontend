@@ -8,6 +8,10 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 
+// Public demo accounts (created by the backend DemoSeeder). Credentials are
+// intentionally public — the buttons log straight into these look-around accounts.
+const DEMO_PASSWORD = "demopass123";
+
 export default function LoginPage() {
   const { login } = useAuth();
   const { t } = useI18n();
@@ -17,18 +21,22 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function signInWith(emailToUse: string, passwordToUse: string) {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await login(email, password);
+      const user = await login(emailToUse, passwordToUse);
       router.push(roleHome(user));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void signInWith(email, password);
   }
 
   return (
@@ -68,6 +76,38 @@ export default function LoginPage() {
           {submitting ? "…" : t("log_in")}
         </button>
       </form>
+
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="text-center text-xs font-medium uppercase tracking-wide text-ink-muted">
+          {t("demo_title")}
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => signInWith("demo.admin@portfelim.app", DEMO_PASSWORD)}
+            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+          >
+            {t("demo_admin")}
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => signInWith("demo.teacher@portfelim.app", DEMO_PASSWORD)}
+            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+          >
+            {t("demo_teacher")}
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => signInWith("demo.student@portfelim.app", DEMO_PASSWORD)}
+            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+          >
+            {t("demo_student")}
+          </button>
+        </div>
+      </div>
 
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("no_account")}{" "}
