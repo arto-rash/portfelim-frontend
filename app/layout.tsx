@@ -1,14 +1,27 @@
 import type { Metadata } from "next";
+import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import { MotionProvider } from "@/components/ui/motion";
+
+const inter = Inter({
+  subsets: ["latin", "latin-ext", "cyrillic"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin", "latin-ext", "cyrillic"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Portfelim — AI Exam Generator",
-  description: "Upload your teaching material and generate editable exams in any language.",
+  title: "Portfelim — The platform for teachers",
+  description:
+    "Build your teaching profile, find jobs, manage lessons and generate AI exams — everything a teacher's career needs in one place.",
 };
 
 export default function RootLayout({
@@ -17,16 +30,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`h-full antialiased ${inter.variable} ${manrope.variable}`}>
       <body className="min-h-full flex flex-col">
         <I18nProvider>
-          <ConfirmProvider>
-            <AuthProvider>
-              <Header />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </AuthProvider>
-          </ConfirmProvider>
+          <MotionProvider>
+            <ConfirmProvider>
+              <AuthProvider>{children}</AuthProvider>
+            </ConfirmProvider>
+          </MotionProvider>
         </I18nProvider>
       </body>
     </html>

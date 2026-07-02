@@ -1,0 +1,172 @@
+import {
+  Briefcase,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Home,
+  LayoutDashboard,
+  Plus,
+  Search,
+  Send,
+  Settings,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import type { User } from "./api";
+import type { MessageKey } from "./i18n";
+
+export type NavItem = {
+  labelKey: MessageKey;
+  href: string;
+  icon: LucideIcon;
+};
+
+export type NavSection = {
+  labelKey?: MessageKey; // group heading; omitted = ungrouped
+  items: NavItem[];
+};
+
+export type NavConfig = {
+  sections: NavSection[];
+  bottom: NavItem[];
+  cta?: NavItem;
+  /** 3-4 items for the mobile tab bar (CTA is injected in the middle). */
+  mobileTabs: NavItem[];
+};
+
+/** Single source of truth for the logged-in navigation, per role. */
+export function navFor(user: User): NavConfig {
+  // Admins get a dedicated console, not the teacher app with an extra link.
+  if (user.is_admin) {
+    return {
+      sections: [
+        {
+          items: [{ labelKey: "nav_admin_home", href: "/admin", icon: LayoutDashboard }],
+        },
+        {
+          labelKey: "nav_group_manage",
+          items: [
+            { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
+            { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
+            { labelKey: "nav_admin_jobs", href: "/admin/jobs", icon: Briefcase },
+            { labelKey: "nav_admin_resources", href: "/admin/resources", icon: FolderOpen },
+          ],
+        },
+        {
+          labelKey: "nav_group_browse",
+          items: [
+            { labelKey: "nav_teachers", href: "/teachers", icon: GraduationCap },
+            { labelKey: "nav_jobs", href: "/jobs", icon: FileText },
+          ],
+        },
+      ],
+      bottom: [
+        { labelKey: "nav_teacher_tools", href: "/dashboard", icon: Home },
+        { labelKey: "nav_settings", href: "/profile", icon: Settings },
+      ],
+      mobileTabs: [
+        { labelKey: "nav_admin_home", href: "/admin", icon: LayoutDashboard },
+        { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
+        { labelKey: "nav_admin_jobs", href: "/admin/jobs", icon: Briefcase },
+      ],
+    };
+  }
+
+  if (user.role === "hirer") {
+    return {
+      sections: [
+        {
+          items: [{ labelKey: "nav_my_jobs", href: "/my-jobs", icon: Briefcase }],
+        },
+        {
+          labelKey: "nav_group_hiring",
+          items: [
+            { labelKey: "nav_teachers", href: "/teachers", icon: Search },
+            { labelKey: "nav_jobs", href: "/jobs", icon: FileText },
+          ],
+        },
+      ],
+      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      cta: { labelKey: "nav_post_job", href: "/my-jobs", icon: Plus },
+      mobileTabs: [
+        { labelKey: "nav_my_jobs", href: "/my-jobs", icon: Briefcase },
+        { labelKey: "nav_teachers", href: "/teachers", icon: Search },
+        { labelKey: "nav_settings", href: "/profile", icon: Settings },
+      ],
+    };
+  }
+
+  if (user.role === "student") {
+    return {
+      sections: [
+        {
+          items: [{ labelKey: "nav_my_lessons", href: "/student", icon: Home }],
+        },
+      ],
+      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      mobileTabs: [
+        { labelKey: "nav_my_lessons", href: "/student", icon: Home },
+        { labelKey: "nav_settings", href: "/profile", icon: Settings },
+      ],
+    };
+  }
+
+  // teacher
+  return {
+    sections: [
+      {
+        items: [{ labelKey: "nav_home", href: "/dashboard", icon: Home }],
+      },
+      {
+        labelKey: "nav_group_teaching",
+        items: [
+          { labelKey: "nav_exams", href: "/exams", icon: FileText },
+          { labelKey: "nav_quizzes", href: "/quizzes", icon: ClipboardCheck },
+          { labelKey: "nav_resources", href: "/resources", icon: FolderOpen },
+        ],
+      },
+      {
+        labelKey: "nav_group_schedule",
+        items: [
+          { labelKey: "nav_calendar", href: "/calendar", icon: CalendarDays },
+          { labelKey: "nav_students", href: "/roster", icon: Users },
+        ],
+      },
+      {
+        labelKey: "nav_group_career",
+        items: [
+          { labelKey: "nav_my_profile", href: "/profile/public", icon: UserRound },
+          { labelKey: "nav_jobs", href: "/jobs", icon: Briefcase },
+          { labelKey: "nav_applications", href: "/applications", icon: Send },
+          { labelKey: "nav_teachers", href: "/teachers", icon: GraduationCap },
+        ],
+      },
+    ],
+    bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+    cta: { labelKey: "nav_new_exam", href: "/new", icon: Plus },
+    mobileTabs: [
+      { labelKey: "nav_home", href: "/dashboard", icon: Home },
+      { labelKey: "nav_exams", href: "/exams", icon: FileText },
+      { labelKey: "nav_calendar", href: "/calendar", icon: CalendarDays },
+    ],
+  };
+}
+
+/** Best-effort page title for the top bar, from the current pathname. */
+export function titleKeyFor(user: User, pathname: string): MessageKey | null {
+  const nav = navFor(user);
+  const all: NavItem[] = [
+    ...nav.sections.flatMap((s) => s.items),
+    ...nav.bottom,
+    ...(nav.cta ? [nav.cta] : []),
+  ];
+  // Longest matching prefix wins (/profile/public before /profile).
+  const match = [...all]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
+  return match?.labelKey ?? null;
+}

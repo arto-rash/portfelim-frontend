@@ -74,11 +74,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 // ---- Types ----
+export type Role = "teacher" | "hirer" | "student";
+
 export type User = {
   id: number;
   name: string;
   email: string;
+  role: Role;
   school?: string | null;
+  organization?: string | null;
   credits: number;
   is_admin: boolean;
 };
@@ -194,12 +198,273 @@ export type PublicQuestion = {
   points: number;
 };
 
+export type Paginated<T> = {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+};
+
+export type Certificate = {
+  id: number;
+  title: string;
+  issuer: string | null;
+  issued_on: string | null;
+  file_path?: string | null;
+  original_name?: string | null;
+  has_file?: boolean;
+};
+
+export type WorkExperience = {
+  id: number;
+  workplace: string;
+  position: string;
+  start_date: string;
+  end_date: string | null;
+  is_current: boolean;
+  description: string | null;
+};
+
+export type TeacherProfile = {
+  id: number;
+  slug: string;
+  headline: string | null;
+  bio: string | null;
+  subjects: string[] | null;
+  location: string | null;
+  avatar_path: string | null;
+  cv_path: string | null;
+  cv_original_name: string | null;
+  is_public: boolean;
+  is_premium: boolean;
+  premium_until: string | null;
+  certificates?: Certificate[];
+  experiences?: WorkExperience[];
+};
+
+export type TeacherCard = {
+  slug: string;
+  name: string;
+  headline: string | null;
+  subjects: string[];
+  location: string | null;
+  has_avatar: boolean;
+  is_premium: boolean;
+};
+
+export type PremiumState = {
+  active: boolean;
+  until: string | null;
+  price_azn: number;
+};
+
+export type AdminOverview = {
+  users: {
+    total: number;
+    teachers: number;
+    hirers: number;
+    students: number;
+    admins: number;
+    new_this_week: number;
+  };
+  content: { exams: number; quizzes: number; public_profiles: number; global_resources: number };
+  jobs: { open: number; total: number; applications: number };
+  premium: { active: number; price_azn: number; mrr_azn: number };
+  revenue: { total_azn: number; this_month_azn: number };
+  recent_users: { id: number; name: string; email: string; role: Role; created_at: string }[];
+};
+
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  is_admin: boolean;
+  credits: number;
+  exams_count: number;
+  jobs_count: number;
+  created_at: string;
+};
+
+export type AdminJob = {
+  id: number;
+  title: string;
+  organization: string;
+  status: "open" | "closed";
+  is_open: boolean;
+  applications_count: number;
+  created_at: string;
+};
+
+export type CreditPack = {
+  id: string;
+  credits: number;
+  bonus: number;
+  total: number;
+  price_azn: number;
+  popular: boolean;
+  best_value: boolean;
+};
+
+export type RevenueRow = {
+  id: number;
+  kind: "credits" | "premium";
+  reference: string | null;
+  credits: number | null;
+  amount_azn: number;
+  description: string | null;
+  user: { name: string; email: string } | null;
+  created_at: string;
+};
+
+export type RevenueReport = {
+  summary: { total_azn: number; count: number };
+  by_day: { day: string; total_azn: number; count: number }[];
+  purchases: Paginated<RevenueRow>;
+};
+
+export type TeacherOverview = {
+  credits: number;
+  premium: PremiumState;
+  today_lessons: LessonOccurrence[];
+  week_lessons_count: number;
+  exams: {
+    total: number;
+    processing: number;
+    recent: {
+      id: number;
+      group_id: string | null;
+      title: string;
+      language: string;
+      variant_count: number;
+      processing: boolean;
+      failed: boolean;
+      created_at: string;
+    }[];
+  };
+  quizzes: { total: number; ungraded_submissions: number };
+  applications: {
+    total: number;
+    pending: number;
+    accepted: number;
+    recent: {
+      id: number;
+      status: ApplicationStatus;
+      created_at: string;
+      job: { id: number; title: string; organization: string } | null;
+    }[];
+  };
+  profile: { exists: boolean; is_public: boolean; slug: string | null };
+};
+
+export type EmploymentType = "full_time" | "part_time" | "contract" | "tutoring";
+export type ApplicationStatus = "pending" | "reviewed" | "accepted" | "rejected";
+
+export type JobPost = {
+  id: number;
+  title: string;
+  subject: string | null;
+  description?: string;
+  location: string | null;
+  employment_type: EmploymentType | null;
+  salary: string | null;
+  status?: "open" | "closed";
+  organization?: string;
+  is_open?: boolean;
+  applications_count?: number;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export type PublicJobDetail = JobPost & {
+  description: string;
+  organization: string;
+  is_open: boolean;
+  is_owner: boolean;
+  has_applied: boolean;
+  application_status: ApplicationStatus | null;
+};
+
+export type Applicant = {
+  id: number;
+  name: string;
+  email: string;
+  cover_message: string | null;
+  status: ApplicationStatus;
+  created_at: string;
+  profile_slug: string | null;
+  headline: string | null;
+};
+
+export type MyApplication = {
+  id: number;
+  status: ApplicationStatus;
+  cover_message: string | null;
+  created_at: string;
+  job: { id: number; title: string; organization: string; is_open: boolean } | null;
+};
+
+export type RosterStudent = {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+  linked_user_id: number | null;
+  lessons_count?: number;
+};
+
+export type Lesson = {
+  id: number;
+  roster_student_id: number;
+  title: string;
+  notes: string | null;
+  starts_at: string;
+  ends_at: string;
+  recurs_weekly: boolean;
+  recurrence_until: string | null;
+  student?: { id: number; name: string };
+};
+
+export type LessonOccurrence = {
+  lesson_id: number;
+  title: string;
+  notes: string | null;
+  student: { id: number; name: string; linked_user_id: number | null };
+  starts_at: string;
+  ends_at: string;
+  recurs_weekly: boolean;
+  series_starts_at: string;
+  series_ends_at: string;
+  recurrence_until: string | null;
+};
+
+export type PublicTeacherProfile = {
+  slug: string;
+  name: string;
+  school: string | null;
+  headline: string | null;
+  bio: string | null;
+  subjects: string[];
+  location: string | null;
+  is_public: boolean;
+  is_premium: boolean;
+  has_avatar: boolean;
+  has_cv: boolean;
+  cv_original_name: string | null;
+  certificates: Certificate[];
+  experiences: WorkExperience[];
+};
+
 // ---- Endpoints ----
 export const api = {
   register: (data: {
     name: string;
     email: string;
+    role: Role;
     school?: string | null;
+    organization?: string | null;
     password: string;
     password_confirmation: string;
   }) => request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
@@ -212,6 +477,7 @@ export const api = {
   updateProfile: (data: {
     name: string;
     school?: string | null;
+    organization?: string | null;
     password?: string;
     password_confirmation?: string;
     current_password?: string;
@@ -221,8 +487,10 @@ export const api = {
 
   credits: () => request<{ credits: number; transactions: CreditTransaction[] }>("/credits"),
 
-  topupCredits: (amount: number) =>
-    request<{ credits: number }>("/credits/topup", { method: "POST", body: { amount } }),
+  creditPacks: () => request<{ packs: CreditPack[] }>("/credits/packs"),
+
+  purchaseCredits: (pack: string) =>
+    request<{ credits: number }>("/credits/purchase", { method: "POST", body: { pack } }),
 
   listResources: () => request<Resource[]>("/resources"),
 
@@ -273,21 +541,22 @@ export const api = {
 
   deleteQuiz: (id: number) => request<{ message: string }>(`/quizzes/${id}`, { method: "DELETE" }),
 
-  // ---- Quiz (public, no auth) — /quiz/{id} + password ----
+  // ---- Quiz (public) — /quiz/{id} + password. The token is attached when
+  // present so a logged-in student's submission lands in their history;
+  // without a token the flow is identical to before (anonymous).
   quizInfo: (id: number) =>
-    request<{ title: string; open: boolean; expired: boolean }>(`/public/quiz/${id}`, { auth: false }),
+    request<{ title: string; open: boolean; expired: boolean }>(`/public/quiz/${id}`),
 
   quizStart: (id: number, name: string, password: string) =>
     request<{ token: string; title: string; questions: PublicQuestion[] }>(
       `/public/quiz/${id}/start`,
-      { method: "POST", body: { name, password }, auth: false },
+      { method: "POST", body: { name, password } },
     ),
 
   quizSubmit: (id: number, token: string, answers: Record<number, number | string>) =>
     request<{ score: number; max_score: number }>(`/public/quiz/${id}/submit`, {
       method: "POST",
       body: { token, answers },
-      auth: false,
     }),
 
   // ---- Admin ----
@@ -301,11 +570,204 @@ export const api = {
 
   adminDeleteResource: (id: number) =>
     request<{ message: string }>(`/admin/resources/${id}`, { method: "DELETE" }),
+
+  adminOverview: () => request<AdminOverview>("/admin/overview"),
+
+  adminRevenue: (params: { from?: string; to?: string; kind?: string; page?: number } = {}) => {
+    const search = new URLSearchParams();
+    if (params.from) search.set("from", params.from);
+    if (params.to) search.set("to", params.to);
+    if (params.kind) search.set("kind", params.kind);
+    if (params.page) search.set("page", String(params.page));
+    const qs = search.toString();
+    return request<RevenueReport>(`/admin/revenue${qs ? `?${qs}` : ""}`);
+  },
+
+  adminUsers: (params: { q?: string; role?: string; page?: number } = {}) => {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.role) search.set("role", params.role);
+    if (params.page) search.set("page", String(params.page));
+    const qs = search.toString();
+    return request<Paginated<AdminUser>>(`/admin/users${qs ? `?${qs}` : ""}`);
+  },
+
+  adminDeleteUser: (id: number) =>
+    request<{ message: string }>(`/admin/users/${id}`, { method: "DELETE" }),
+
+  adminJobs: (page = 1) => request<Paginated<AdminJob>>(`/admin/jobs?page=${page}`),
+
+  adminDeleteJob: (id: number) =>
+    request<{ message: string }>(`/admin/jobs/${id}`, { method: "DELETE" }),
+
+  // ---- Teacher profile (own) ----
+  teacherProfile: () => request<TeacherProfile>("/teacher-profile"),
+
+  updateTeacherProfile: (data: {
+    headline?: string | null;
+    bio?: string | null;
+    subjects?: string[];
+    location?: string | null;
+    is_public?: boolean;
+  }) => request<TeacherProfile>("/teacher-profile", { method: "PATCH", body: data }),
+
+  uploadAvatar: (formData: FormData) =>
+    request<TeacherProfile>("/teacher-profile/avatar", { method: "POST", formData }),
+
+  deleteAvatar: () => request<TeacherProfile>("/teacher-profile/avatar", { method: "DELETE" }),
+
+  uploadCv: (formData: FormData) =>
+    request<TeacherProfile>("/teacher-profile/cv", { method: "POST", formData }),
+
+  deleteCv: () => request<TeacherProfile>("/teacher-profile/cv", { method: "DELETE" }),
+
+  createCertificate: (formData: FormData) =>
+    request<Certificate>("/teacher-profile/certificates", { method: "POST", formData }),
+
+  deleteCertificate: (id: number) =>
+    request<{ message: string }>(`/teacher-profile/certificates/${id}`, { method: "DELETE" }),
+
+  createExperience: (data: Omit<WorkExperience, "id">) =>
+    request<WorkExperience>("/teacher-profile/experiences", { method: "POST", body: data }),
+
+  updateExperience: (id: number, data: Omit<WorkExperience, "id">) =>
+    request<WorkExperience>(`/teacher-profile/experiences/${id}`, { method: "PATCH", body: data }),
+
+  deleteExperience: (id: number) =>
+    request<{ message: string }>(`/teacher-profile/experiences/${id}`, { method: "DELETE" }),
+
+  // ---- Public teachers ----
+  publicTeachers: (params: { q?: string; page?: number; premium?: boolean } = {}) => {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.page) search.set("page", String(params.page));
+    if (params.premium) search.set("premium", "1");
+    const qs = search.toString();
+    return request<Paginated<TeacherCard>>(`/public/teachers${qs ? `?${qs}` : ""}`, { auth: false });
+  },
+
+  publicTeacher: (slug: string) =>
+    request<PublicTeacherProfile>(`/public/teachers/${slug}`),
+
+  // ---- Public job board ----
+  publicJobs: (params: { q?: string; subject?: string; location?: string; type?: string; page?: number } = {}) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value) search.set(key, String(value));
+    }
+    const qs = search.toString();
+    return request<Paginated<JobPost>>(`/public/jobs${qs ? `?${qs}` : ""}`, { auth: false });
+  },
+
+  publicJob: (id: number) => request<PublicJobDetail>(`/public/jobs/${id}`),
+
+  // ---- Teacher: applications ----
+  applyToJob: (jobId: number, coverMessage?: string) =>
+    request<MyApplication>(`/jobs/${jobId}/apply`, {
+      method: "POST",
+      body: { cover_message: coverMessage || null },
+    }),
+
+  myApplications: () => request<MyApplication[]>("/my-applications"),
+
+  withdrawApplication: (id: number) =>
+    request<{ message: string }>(`/my-applications/${id}`, { method: "DELETE" }),
+
+  // ---- Hirer: job posts ----
+  myJobs: () => request<JobPost[]>("/my-jobs"),
+
+  createJob: (data: Partial<JobPost>) =>
+    request<JobPost>("/my-jobs", { method: "POST", body: data }),
+
+  updateJob: (id: number, data: Partial<JobPost>) =>
+    request<JobPost>(`/my-jobs/${id}`, { method: "PATCH", body: data }),
+
+  deleteJob: (id: number) =>
+    request<{ message: string }>(`/my-jobs/${id}`, { method: "DELETE" }),
+
+  jobApplicants: (id: number) =>
+    request<{ post: JobPost; applications: Applicant[] }>(`/my-jobs/${id}/applications`),
+
+  setApplicationStatus: (jobId: number, applicationId: number, status: ApplicationStatus) =>
+    request<Applicant>(`/my-jobs/${jobId}/applications/${applicationId}`, {
+      method: "PATCH",
+      body: { status },
+    }),
+
+  // ---- Teacher: roster + calendar ----
+  roster: () => request<RosterStudent[]>("/roster"),
+
+  createRosterStudent: (data: { name: string; email?: string | null; phone?: string | null; notes?: string | null }) =>
+    request<RosterStudent>("/roster", { method: "POST", body: data }),
+
+  updateRosterStudent: (id: number, data: { name: string; email?: string | null; phone?: string | null; notes?: string | null }) =>
+    request<RosterStudent>(`/roster/${id}`, { method: "PATCH", body: data }),
+
+  deleteRosterStudent: (id: number) =>
+    request<{ message: string }>(`/roster/${id}`, { method: "DELETE" }),
+
+  lessons: (from: string, to: string) =>
+    request<LessonOccurrence[]>(`/lessons?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+
+  createLesson: (data: Partial<Lesson>) =>
+    request<Lesson>("/lessons", { method: "POST", body: data }),
+
+  updateLesson: (id: number, data: Partial<Lesson>) =>
+    request<Lesson>(`/lessons/${id}`, { method: "PATCH", body: data }),
+
+  deleteLesson: (id: number) =>
+    request<{ message: string }>(`/lessons/${id}`, { method: "DELETE" }),
+
+  // ---- Teacher dashboard + premium ----
+  teacherOverview: () => request<TeacherOverview>("/teacher/overview"),
+
+  activatePremium: () =>
+    request<{ premium: PremiumState }>("/premium/activate", { method: "POST" }),
+
+  // ---- Student dashboard ----
+  studentOverview: () =>
+    request<{
+      lessons: {
+        title: string;
+        teacher: string;
+        starts_at: string;
+        ends_at: string;
+        recurs_weekly: boolean;
+      }[];
+      submissions: {
+        id: number;
+        quiz_title: string | null;
+        score: number;
+        max_score: number;
+        submitted_at: string;
+      }[];
+    }>("/student/overview"),
 };
+
+/** Absolute URL for a public profile file (avatar images use plain <img src>). */
+export function publicTeacherFileUrl(slug: string, kind: "avatar" | "cv" | { certificate: number }): string {
+  if (typeof kind === "object") return `${API_URL}/public/teachers/${slug}/certificates/${kind.certificate}`;
+  return `${API_URL}/public/teachers/${slug}/${kind}`;
+}
+
+/** Download a public profile file, sending the token so owners can preview. */
+export function downloadPublicTeacherFile(
+  slug: string,
+  kind: "cv" | { certificate: number },
+  filename: string,
+) {
+  const path =
+    typeof kind === "object"
+      ? `/public/teachers/${slug}/certificates/${kind.certificate}`
+      : `/public/teachers/${slug}/cv`;
+  return downloadFromUrl(path, filename, filename);
+}
 
 async function downloadFromUrl(path: string, filename: string, errLabel: string) {
   const token = getToken();
-  const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!res.ok) throw new ApiError(`Could not download ${errLabel}`, res.status);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

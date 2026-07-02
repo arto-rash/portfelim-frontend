@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, ApiError, type Quiz } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
 
 export function ShareButton({ groupId }: { groupId: string }) {
   const { t } = useI18n();
@@ -57,86 +60,75 @@ export function ShareButton({ groupId }: { groupId: string }) {
       <button
         onClick={() => share({ minutes: 60 })}
         disabled={busy}
-        className="font-medium text-indigo-600 hover:underline"
+        className="font-medium text-brand-600 hover:underline"
       >
         {busy ? "…" : t("share")}
       </button>
 
-      {open && quiz && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-slate-900">{t("share_title")}</h2>
-            <p className="mt-1 text-sm text-slate-500">{t("share_sub")}</p>
+      <Modal open={open && quiz !== null} onClose={() => setOpen(false)} title={t("share_title")}>
+        {quiz && (
+          <>
+            <p className="text-sm text-ink-muted">{t("share_sub")}</p>
 
-            <label className="mt-4 block text-xs font-medium text-slate-500">{t("link_label")}</label>
+            <label className="mt-4 block text-xs font-medium text-ink-muted">{t("link_label")}</label>
             <div className="mt-1 flex items-center gap-2">
-              <input
-                readOnly
-                value={link}
-                className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600"
-              />
-              <button
+              <Input readOnly value={link} className="mt-0 flex-1 text-xs" />
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   navigator.clipboard?.writeText(link);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 {copied ? t("copied") : t("copy")}
-              </button>
+              </Button>
             </div>
 
-            <label className="mt-3 block text-xs font-medium text-slate-500">{t("password")}</label>
-            <div className="mt-1 rounded-lg bg-slate-50 py-3 text-center">
-              <div className="text-2xl font-bold tracking-widest text-slate-900">{quiz.code}</div>
+            <label className="mt-3 block text-xs font-medium text-ink-muted">{t("password")}</label>
+            <div className="mt-1 rounded-[--radius-control] bg-surface-subtle py-3 text-center">
+              <div className="font-display text-2xl font-bold tracking-widest text-ink">{quiz.code}</div>
             </div>
 
-            <label className="mt-3 block text-xs font-medium text-slate-500">{t("link_expires")}</label>
-            <select
-              value={selection}
-              onChange={(e) => onSelect(e.target.value)}
-              disabled={busy}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
-            >
-              {presets.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-              <option value="custom">{t("expiry_custom")}</option>
-            </select>
+            <div className="mt-3">
+              <Field label={t("link_expires")} hint={busy ? t("updating") : expiryText}>
+                <Select value={selection} onChange={(e) => onSelect(e.target.value)} disabled={busy}>
+                  {presets.map((preset) => (
+                    <option key={preset.value} value={preset.value}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  <option value="custom">{t("expiry_custom")}</option>
+                </Select>
+              </Field>
+            </div>
             {selection === "custom" && (
               <div className="mt-2 flex items-center gap-2">
-                <input
+                <Input
                   type="datetime-local"
                   min={minDateTime}
                   value={customDateTime}
                   onChange={(e) => setCustomDateTime(e.target.value)}
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  className="mt-0 flex-1"
                 />
-                <button
-                  onClick={applyCustom}
-                  disabled={!customDateTime}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                >
+                <Button variant="secondary" size="sm" onClick={applyCustom} disabled={!customDateTime}>
                   {t("set_btn")}
-                </button>
+                </Button>
               </div>
             )}
-            <p className="mt-1 text-xs text-slate-400">{busy ? t("updating") : expiryText}</p>
 
-            <div className="mt-4 flex justify-between">
-              <Link href="/quizzes" className="text-sm font-medium text-indigo-600 hover:underline">
+            <div className="mt-4 flex items-center justify-between">
+              <Link href="/quizzes" className="text-sm font-medium text-brand-600 hover:underline">
                 {t("view_results")} →
               </Link>
-              <button onClick={() => setOpen(false)} className="text-sm text-slate-500 hover:text-slate-900">
+              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 {t("close")}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </>
   );
 }

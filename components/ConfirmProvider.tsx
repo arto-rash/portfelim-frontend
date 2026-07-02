@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 
 type Options = { title?: string; message: string; confirmLabel?: string; danger?: boolean };
 type ConfirmFn = (opts: Options) => Promise<boolean>;
@@ -25,30 +27,27 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      {state && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" onClick={() => close(false)}>
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            {state.opts.title && <h2 className="text-base font-bold text-slate-900">{state.opts.title}</h2>}
-            <p className="mt-1 text-sm text-slate-600">{state.opts.message}</p>
+      {/* z-60: a confirm can stack on top of a regular Modal (z-50). */}
+      <Modal open={state !== null} onClose={() => close(false)} size="sm" zIndex={60}>
+        {state && (
+          <>
+            {state.opts.title && (
+              <h2 className="font-display text-base font-bold text-ink">{state.opts.title}</h2>
+            )}
+            <p className={`text-sm text-ink-secondary ${state.opts.title ? "mt-1" : ""}`}>
+              {state.opts.message}
+            </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => close(false)}
-                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
+              <Button variant="ghost" onClick={() => close(false)}>
                 {t("cancel")}
-              </button>
-              <button
-                onClick={() => close(true)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white ${
-                  state.opts.danger ? "bg-red-600 hover:bg-red-700" : "bg-indigo-600 hover:bg-indigo-700"
-                }`}
-              >
+              </Button>
+              <Button variant={state.opts.danger ? "danger" : "primary"} onClick={() => close(true)}>
                 {state.opts.confirmLabel ?? t("confirm")}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </ConfirmContext.Provider>
   );
 }

@@ -1,31 +1,44 @@
 "use client";
 
-import { useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { Check, Crown, Plus, Sparkles } from "lucide-react";
+import { api, ApiError, type CreditPack } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 
-const PRESETS = [20, 50, 100];
-
-export function BuyCreditsButton({ className }: { className?: string }) {
+export function BuyCreditsButton({ className, compact = false }: { className?: string; compact?: boolean }) {
   const { refresh } = useAuth();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState(50);
+  const [packs, setPacks] = useState<CreditPack[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (open && !packs) {
+      api.creditPacks().then((r) => {
+        setPacks(r.packs);
+        setSelected(r.packs.find((p) => p.popular)?.id ?? r.packs[0]?.id ?? null);
+      });
+    }
+  }, [open, packs]);
 
   async function buy() {
-    if (amount < 1) {
-      setError("Enter at least 1 credit.");
-      return;
-    }
+    if (!selected) return;
     setBusy(true);
     setError(null);
     try {
-      await api.topupCredits(amount);
+      await api.purchaseCredits(selected);
       await refresh();
-      setOpen(false);
+      setDone(true);
+      setTimeout(() => {
+        setOpen(false);
+        setDone(false);
+      }, 1100);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not add credits.");
     } finally {
@@ -33,77 +46,106 @@ export function BuyCreditsButton({ className }: { className?: string }) {
     }
   }
 
+  const active = packs?.find((p) => p.id === selected);
+
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className={
-          className ??
-          "rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
-        }
-      >
-        {t("buy_credits")}
-      </button>
-
-      {open && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
-          onClick={() => !busy && setOpen(false)}
+      {compact ? (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label={t("buy_credits")}
+          title={t("buy_credits")}
+          className="grid h-7 w-7 place-items-center rounded-full bg-warning-bg text-warning transition-transform hover:scale-105"
         >
-          <div
-            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-lg font-bold text-slate-900">{t("buy_credits_title")}</h2>
-            <p className="mt-1 text-sm text-slate-500">{t("buy_credits_sub")}</p>
+          <Plus size={14} />
+        </button>
+      ) : (
+        <Button variant="secondary" className={className} onClick={() => setOpen(true)}>
+          {t("buy_credits")}
+        </Button>
+      )}
 
-            <div className="mt-4 flex gap-2">
-              {PRESETS.map((p) => (
+      <Modal open={open} onClose={() => !busy && setOpen(false)} title={t("buy_credits_title")} size="md">
+        <p className="text-sm text-ink-muted">{t("buy_credits_sub")}</p>
+
+        {!packs ? (
+          <div className="mt-4 space-y-2">
+            <div className="skeleton-shimmer h-20 rounded-[--radius-control]" />
+            <div className="skeleton-shimmer h-20 rounded-[--radius-control]" />
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {packs.map((pack) => {
+              const isActive = pack.id === selected;
+              const rate = (pack.price_azn / pack.total).toFixed(2);
+              return (
                 <button
-                  key={p}
-                  onClick={() => setAmount(p)}
-                  className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
-                    amount === p
-                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  key={pack.id}
+                  onClick={() => setSelected(pack.id)}
+                  className={`flex w-full items-center gap-3 rounded-[--radius-control] border p-3.5 text-left transition-all ${
+                    isActive
+                      ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
+                      : "border-line hover:border-line-strong"
                   }`}
                 >
-                  +{p}
+                  <span
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
+                      pack.best_value ? "bg-premium-bg text-premium" : "bg-brand-50 text-brand-600"
+                    }`}
+                  >
+                    {pack.best_value ? <Crown size={16} /> : <Sparkles size={16} />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-base font-bold text-ink">
+                        {pack.total} {t("credits")}
+                      </span>
+                      {pack.bonus > 0 && (
+                        <span className="rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">
+                          +{pack.bonus} {t("pack_free")}
+                        </span>
+                      )}
+                      {pack.popular && (
+                        <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                          {t("pack_popular")}
+                        </span>
+                      )}
+                      {pack.best_value && (
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-white [background:var(--premium-gradient)]">
+                          {t("pack_best_value")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-ink-muted">
+                      {rate} AZN / {t("pack_per_credit")}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="font-display text-lg font-bold text-ink">{pack.price_azn} AZN</div>
+                    {isActive && <Check size={16} className="ml-auto text-brand-600" />}
+                  </div>
                 </button>
-              ))}
-            </div>
-
-            <label className="mt-4 block text-sm font-medium text-slate-700">{t("or_enter_amount")}</label>
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              value={amount}
-              onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
-            />
-
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => setOpen(false)}
-                disabled={busy}
-                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-              >
-                {t("cancel")}
-              </button>
-              <button
-                onClick={buy}
-                disabled={busy}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-              >
-                {busy ? t("adding") : `${t("add_btn")} ${amount} ${t("credits")}`}
-              </button>
-            </div>
+              );
+            })}
           </div>
+        )}
+
+        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+        {done && (
+          <p className="mt-3 rounded-lg bg-success-bg px-3 py-2 text-center text-sm text-success">
+            {t("pack_added")}
+          </p>
+        )}
+
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+            {t("cancel")}
+          </Button>
+          <Button onClick={buy} loading={busy} disabled={!active || done}>
+            {active ? `${t("pack_buy")} — ${active.price_azn} AZN` : t("pack_buy")}
+          </Button>
         </div>
-      )}
+      </Modal>
     </>
   );
 }

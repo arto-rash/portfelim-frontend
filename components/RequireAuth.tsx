@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -13,9 +14,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return (
-      <div className="grid place-items-center py-24 text-slate-400">Loading…</div>
-    );
+    return <SkeletonPage />;
   }
 
   return <>{children}</>;
