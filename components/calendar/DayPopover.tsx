@@ -2,7 +2,7 @@
 
 import { CalendarPlus, Repeat } from "lucide-react";
 import type { LessonOccurrence } from "@/lib/api";
-import { fmtTime } from "@/lib/date";
+import { fmtDate, fmtTime } from "@/lib/date";
 import { studentColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";
 import { Modal } from "@/components/ui/Modal";
@@ -43,7 +43,7 @@ export function DayPopover({
       open={day !== null}
       onClose={onClose}
       size="sm"
-      title={day?.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}
+      title={day ? fmtDate(day, lang, { weekday: "long", day: "numeric", month: "long" }) : undefined}
     >
       {dayOccurrences.length === 0 ? (
         <p className="text-sm text-ink-muted">{t("no_lessons_today")}</p>

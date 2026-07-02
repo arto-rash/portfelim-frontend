@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -30,6 +31,11 @@ export function Modal({
   zIndex?: number;
   children: React.ReactNode;
 }) {
+  // Portal to <body> so the fixed overlay is viewport-relative even when a
+  // transformed ancestor (e.g. the animated shell/TopBar) is in the tree.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +50,9 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  return (
+  if (!mounted || !document.body) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -80,6 +88,7 @@ export function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

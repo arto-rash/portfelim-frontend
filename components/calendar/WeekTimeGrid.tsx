@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Repeat } from "lucide-react";
 import type { LessonOccurrence } from "@/lib/api";
-import { addDays, sameDay } from "@/lib/date";
+import { addDays, fmtDate, sameDay } from "@/lib/date";
 import { studentBg, studentColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";
 
@@ -140,7 +140,7 @@ export function WeekTimeGrid({
           return (
             <div key={day.toISOString()} className="border-l border-line py-2 text-center">
               <div className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-                {day.toLocaleDateString(lang, { weekday: "short" })}
+                {fmtDate(day, lang, { weekday: "short" })}
               </div>
               <div
                 className={`mx-auto mt-0.5 grid h-7 w-7 place-items-center rounded-full text-sm font-bold ${

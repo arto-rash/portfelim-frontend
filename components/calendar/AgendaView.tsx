@@ -2,7 +2,7 @@
 
 import { CalendarPlus, Repeat } from "lucide-react";
 import type { LessonOccurrence } from "@/lib/api";
-import { addDays, fmtTime, sameDay } from "@/lib/date";
+import { addDays, fmtDate, fmtTime, sameDay } from "@/lib/date";
 import { studentColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";
 
@@ -42,7 +42,7 @@ export function AgendaView({
           >
             <div className="flex items-center justify-between">
               <span className={`text-sm font-semibold ${isToday ? "text-brand-700" : "text-ink"}`}>
-                {day.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" })}
+                {fmtDate(day, lang, { weekday: "long", day: "numeric", month: "short" })}
                 {isToday && (
                   <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
                     {t("today")}

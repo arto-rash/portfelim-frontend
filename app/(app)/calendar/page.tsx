@@ -13,7 +13,7 @@ import { AgendaView } from "@/components/calendar/AgendaView";
 import { DayPopover } from "@/components/calendar/DayPopover";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { addDays, startOfWeek } from "@/lib/date";
+import { addDays, fmtDate, startOfWeek } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 
 type View = "week" | "month" | "agenda";
@@ -74,8 +74,8 @@ function Calendar() {
 
   const heading =
     view === "month"
-      ? anchor.toLocaleDateString(lang, { month: "long", year: "numeric" })
-      : `${range.from.toLocaleDateString(lang, { day: "numeric", month: "short" })} – ${addDays(range.to, -1).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}`;
+      ? fmtDate(anchor, lang, { month: "long", year: "numeric" })
+      : `${fmtDate(range.from, lang, { day: "numeric", month: "short" })} – ${fmtDate(addDays(range.to, -1), lang, { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

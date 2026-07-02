@@ -7,7 +7,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import { fmtTime } from "@/lib/date";
+import { fmtDate, fmtTime } from "@/lib/date";
 
 type Overview = Awaited<ReturnType<typeof api.studentOverview>>;
 
@@ -59,7 +59,7 @@ function StudentDashboard() {
                   </div>
                   <div className="text-right text-sm">
                     <div className="font-medium text-slate-800">
-                      {start.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" })}
+                      {fmtDate(start, lang, { weekday: "short", day: "numeric", month: "short" })}
                     </div>
                     <div className="text-xs text-slate-500">
                       {fmtTime(start)} – {fmtTime(new Date(lesson.ends_at))}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Crown, Sparkles, TrendingUp, Wallet } from "lucide-react";
 import { api, type RevenueReport } from "@/lib/api";
+import { fmtDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { Badge } from "@/components/ui/Badge";
@@ -100,7 +101,7 @@ function AdminRevenue() {
             {report.by_day.slice(0, 10).map((d) => (
               <div key={d.day} className="flex items-center gap-3 text-xs">
                 <span className="w-20 shrink-0 text-ink-muted">
-                  {new Date(d.day).toLocaleDateString(lang, { day: "numeric", month: "short" })}
+                  {fmtDate(new Date(d.day), lang, { day: "numeric", month: "short" })}
                 </span>
                 <div className="h-4 flex-1 overflow-hidden rounded-full bg-surface-subtle">
                   <div

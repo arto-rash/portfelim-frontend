@@ -1,7 +1,7 @@
 "use client";
 
 import type { LessonOccurrence } from "@/lib/api";
-import { fmtTime, monthMatrix, sameDay } from "@/lib/date";
+import { fmtDate, fmtTime, monthMatrix, sameDay } from "@/lib/date";
 import { studentBg, studentColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";
 
@@ -20,7 +20,7 @@ export function MonthView({
   const { lang } = useI18n();
   const weeks = monthMatrix(year, month);
   const today = new Date();
-  const weekdayNames = weeks[0].map((d) => d.toLocaleDateString(lang, { weekday: "short" }));
+  const weekdayNames = weeks[0].map((d) => fmtDate(d, lang, { weekday: "short" }));
 
   return (
     <div className="overflow-hidden rounded-[--radius-card] border border-line bg-surface shadow-card">
@@ -100,7 +100,7 @@ function DayCell({
     >
       <span className="flex items-center justify-between">
         <span className="text-[10px] font-medium uppercase text-ink-muted sm:hidden">
-          {day.toLocaleDateString(lang, { weekday: "short" })}
+          {fmtDate(day, lang, { weekday: "short" })}
         </span>
         <span
           className={`grid h-6 w-6 place-items-center rounded-full text-xs font-bold ${

@@ -172,7 +172,7 @@ function NewExam() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Biology — Chapter 4 Quiz"
+              placeholder={t("exam_title_ph")}
             />
           </Field>
 
