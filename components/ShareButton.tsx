@@ -88,7 +88,7 @@ export function ShareButton({ groupId }: { groupId: string }) {
             </div>
 
             <label className="mt-3 block text-xs font-medium text-ink-muted">{t("password")}</label>
-            <div className="mt-1 rounded-[--radius-control] bg-surface-subtle py-3 text-center">
+            <div className="mt-1 rounded-[var(--radius-control)] bg-surface-subtle py-3 text-center">
               <div className="font-display text-2xl font-bold tracking-widest text-ink">{quiz.code}</div>
             </div>
 

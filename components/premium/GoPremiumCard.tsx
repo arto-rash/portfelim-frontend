@@ -21,7 +21,7 @@ export function GoPremiumCard({
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-[--radius-card] border border-premium/25 bg-premium-bg p-5">
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-premium/25 bg-premium-bg p-5">
         <Crown
           size={110}
           className="pointer-events-none absolute -right-5 -top-5 rotate-12 text-premium opacity-10"

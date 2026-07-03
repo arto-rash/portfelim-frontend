@@ -125,7 +125,7 @@ function AdminResources() {
         ) : items.length === 0 ? (
           <EmptyState icon={FolderOpen} title={t("no_shared")} />
         ) : (
-          <ul className="divide-y divide-line rounded-[--radius-card] border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
             {items.map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="text-xl">{kindIcon(r)}</span>

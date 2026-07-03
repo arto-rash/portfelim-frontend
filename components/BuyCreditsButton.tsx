@@ -70,8 +70,8 @@ export function BuyCreditsButton({ className, compact = false }: { className?: s
 
         {!packs ? (
           <div className="mt-4 space-y-2">
-            <div className="skeleton-shimmer h-20 rounded-[--radius-control]" />
-            <div className="skeleton-shimmer h-20 rounded-[--radius-control]" />
+            <div className="skeleton-shimmer h-20 rounded-[var(--radius-control)]" />
+            <div className="skeleton-shimmer h-20 rounded-[var(--radius-control)]" />
           </div>
         ) : (
           <div className="mt-4 space-y-2.5">
@@ -82,7 +82,7 @@ export function BuyCreditsButton({ className, compact = false }: { className?: s
                 <button
                   key={pack.id}
                   onClick={() => setSelected(pack.id)}
-                  className={`flex w-full items-center gap-3 rounded-[--radius-control] border p-3.5 text-left transition-all ${
+                  className={`flex w-full items-center gap-3 rounded-[var(--radius-control)] border p-3.5 text-left transition-all ${
                     isActive
                       ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
                       : "border-line hover:border-line-strong"

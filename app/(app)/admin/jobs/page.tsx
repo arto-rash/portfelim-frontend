@@ -50,7 +50,7 @@ function AdminJobs() {
             {result.data.map((job) => (
               <div
                 key={job.id}
-                className="flex flex-wrap items-center gap-3 rounded-[--radius-card] border border-line bg-surface p-4 shadow-card"
+                className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-card"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

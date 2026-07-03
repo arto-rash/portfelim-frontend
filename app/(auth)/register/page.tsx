@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { RolePicker } from "@/components/RolePicker";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const ENABLED_ROLES: Role[] = ["teacher", "hirer", "student"];
 
@@ -52,7 +53,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="rounded-[--radius-card] border border-line bg-surface p-8 shadow-card">
+    <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 shadow-card">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("register_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">
         {role === "teacher" ? t("register_bonus") : t("register_subtitle")}
@@ -110,23 +111,21 @@ export default function RegisterPage() {
         )}
         <div>
           <label className="block text-sm font-medium text-slate-700">{t("password")}</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+            autoComplete="new-password"
           />
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">{t("confirm_password")}</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             value={passwordConfirmation}
             onChange={(e) => setPasswordConfirmation(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+            autoComplete="new-password"
           />
         </div>
         <button

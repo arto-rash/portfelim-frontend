@@ -71,7 +71,7 @@ export function RoleSections() {
               {section.points.map((point) => (
                 <li
                   key={point}
-                  className="rounded-[--radius-card] border border-line bg-surface p-4 text-sm text-ink-secondary shadow-card"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink-secondary shadow-card"
                 >
                   {t(point)}
                 </li>

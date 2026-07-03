@@ -57,7 +57,7 @@ export function AccountSection() {
       {user.role === "teacher" && (
         <Link
           href="/profile/public"
-          className="flex items-center justify-between rounded-[--radius-card] border border-brand-200 bg-brand-50 p-4 text-sm transition-colors hover:bg-brand-100"
+          className="flex items-center justify-between rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 p-4 text-sm transition-colors hover:bg-brand-100"
         >
           <div>
             <div className="font-semibold text-brand-900">{t("public_profile_title")}</div>

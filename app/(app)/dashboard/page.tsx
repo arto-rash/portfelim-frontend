@@ -129,7 +129,7 @@ function TeacherHome() {
                   <Link
                     key={`${occ.lesson_id}-${i}`}
                     href="/calendar"
-                    className="flex items-center gap-3 rounded-[--radius-control] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
+                    className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
                   >
                     <span
                       className="h-8 w-1 shrink-0 rounded-full"
@@ -173,7 +173,7 @@ function TeacherHome() {
                   <Link
                     key={exam.id}
                     href={exam.variant_count > 1 || exam.processing ? "/exams" : `/sets/${exam.id}`}
-                    className="flex items-center justify-between gap-3 rounded-[--radius-control] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
                   >
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-ink">{exam.title}</div>
@@ -211,7 +211,7 @@ function TeacherHome() {
                   <Link
                     key={app.id}
                     href={app.job ? `/jobs/${app.job.id}` : "/applications"}
-                    className="flex items-center justify-between gap-3 rounded-[--radius-control] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-3 py-2.5 transition-colors hover:bg-surface-subtle"
                   >
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-ink">

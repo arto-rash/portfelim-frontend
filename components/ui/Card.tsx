@@ -17,7 +17,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-[--radius-card] border border-line bg-surface shadow-card ${
+      className={`rounded-[var(--radius-card)] border border-line bg-surface shadow-card ${
         hover ? "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift" : ""
       } ${PADDING[padding]} ${className}`}
     >

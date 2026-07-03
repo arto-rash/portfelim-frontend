@@ -130,14 +130,14 @@ export function FinalCta() {
 
   return (
     <section className="mx-auto max-w-5xl px-4 pb-20">
-      <div className="relative overflow-hidden rounded-[--radius-card] bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-14 text-center shadow-lift">
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-14 text-center shadow-lift">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">{t("lp_final_title")}</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-brand-100">{t("lp_final_sub")}</p>
         <div className="mt-6">
           <Link
             href={user ? roleHome(user) : "/register"}
-            className="inline-block rounded-[--radius-control] bg-white px-6 py-3 font-semibold text-brand-700 shadow-card transition-transform hover:scale-[1.03]"
+            className="inline-block rounded-[var(--radius-control)] bg-white px-6 py-3 font-semibold text-brand-700 shadow-card transition-transform hover:scale-[1.03]"
           >
             {user ? t("lp_dashboard_cta") : t("lp_cta_start")}
           </Link>

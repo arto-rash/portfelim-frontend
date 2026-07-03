@@ -23,7 +23,7 @@ export function MonthView({
   const weekdayNames = weeks[0].map((d) => fmtDate(d, lang, { weekday: "short" }));
 
   return (
-    <div className="overflow-hidden rounded-[--radius-card] border border-line bg-surface shadow-card">
+    <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-card">
       <div className="hidden grid-cols-7 border-b border-line sm:grid">
         {weekdayNames.map((name) => (
           <div

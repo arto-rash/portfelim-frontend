@@ -24,7 +24,7 @@ export function PreferencesSection() {
             <button
               key={l.code}
               onClick={() => setLang(l.code)}
-              className={`flex items-center justify-between rounded-[--radius-control] border px-3.5 py-3 text-left transition-colors ${
+              className={`flex items-center justify-between rounded-[var(--radius-control)] border px-3.5 py-3 text-left transition-colors ${
                 active
                   ? "border-brand-500 bg-brand-50"
                   : "border-line hover:border-line-strong hover:bg-surface-subtle"

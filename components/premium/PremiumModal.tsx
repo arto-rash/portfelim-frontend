@@ -68,7 +68,7 @@ export function PremiumModal({
         ))}
       </ul>
 
-      <div className="mt-5 rounded-[--radius-control] bg-surface-subtle py-3 text-center">
+      <div className="mt-5 rounded-[var(--radius-control)] bg-surface-subtle py-3 text-center">
         <span className="font-display text-2xl font-bold text-ink">{price} AZN</span>
         <span className="text-sm text-ink-muted"> / {t("premium_per_month")}</span>
       </div>

@@ -119,7 +119,7 @@ function Exams() {
 
             return (
               <StaggerItem key={g.key}>
-                <div className="flex h-full flex-col rounded-[--radius-card] border border-line bg-surface p-5 shadow-card transition-shadow hover:shadow-lift">
+                <div className="flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card transition-shadow hover:shadow-lift">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-ink">{first.title}</span>
                     {processing && (

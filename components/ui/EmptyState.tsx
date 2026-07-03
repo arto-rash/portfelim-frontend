@@ -19,7 +19,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`flex flex-col items-center rounded-[--radius-card] border border-dashed border-line-strong bg-surface px-6 py-12 text-center ${className}`}
+      className={`flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface px-6 py-12 text-center ${className}`}
     >
       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
         <Icon size={22} />

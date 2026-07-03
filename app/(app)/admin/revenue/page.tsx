@@ -125,7 +125,7 @@ function AdminRevenue() {
         <p className="mt-10 text-center text-sm text-ink-muted">{t("admin_revenue_none")}</p>
       ) : (
         <>
-          <div className="mt-5 overflow-hidden rounded-[--radius-card] border border-line bg-surface shadow-card">
+          <div className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-card">
             <div className="hidden bg-surface-subtle px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted sm:grid sm:grid-cols-[1fr_auto_auto_auto] sm:gap-4">
               <span>{t("admin_revenue_customer")}</span>
               <span>{t("admin_revenue_kind")}</span>

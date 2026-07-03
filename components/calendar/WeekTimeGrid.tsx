@@ -131,7 +131,7 @@ export function WeekTimeGrid({
   }
 
   return (
-    <div className="overflow-hidden rounded-[--radius-card] border border-line bg-surface shadow-card">
+    <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-card">
       {/* Day headers */}
       <div className="grid border-b border-line" style={{ gridTemplateColumns: "3.5rem repeat(7, 1fr)" }}>
         <div />

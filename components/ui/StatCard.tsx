@@ -81,7 +81,7 @@ export function StatCard({
   );
 
   const classes =
-    "block rounded-[--radius-card] border border-line bg-surface p-4 shadow-card transition-all duration-200";
+    "block rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-card transition-all duration-200";
 
   if (href) {
     return (

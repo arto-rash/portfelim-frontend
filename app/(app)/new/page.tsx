@@ -115,7 +115,7 @@ function NewExam() {
                   {t("manage")}
                 </Link>
               </div>
-              <div className="mt-1 max-h-44 space-y-1 overflow-y-auto rounded-[--radius-control] border border-line p-2">
+              <div className="mt-1 max-h-44 space-y-1 overflow-y-auto rounded-[var(--radius-control)] border border-line p-2">
                 {resources.map((r) => (
                   <label
                     key={r.id}

@@ -36,7 +36,7 @@ export function AgendaView({
         return (
           <div
             key={day.toISOString()}
-            className={`rounded-[--radius-card] border bg-surface p-3 shadow-card ${
+            className={`rounded-[var(--radius-card)] border bg-surface p-3 shadow-card ${
               isToday ? "border-brand-300" : "border-line"
             }`}
           >

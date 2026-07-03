@@ -48,7 +48,7 @@ export function FileInput({
         type="button"
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full items-center gap-3 rounded-[--radius-control] border border-dashed border-line-strong bg-surface px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center gap-3 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-surface px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
           <Upload size={16} />

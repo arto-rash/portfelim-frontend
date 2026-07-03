@@ -55,7 +55,7 @@ function AdminDashboard() {
       {/* Revenue banner */}
       <Link
         href="/admin/revenue"
-        className="mt-6 flex items-center justify-between gap-3 rounded-[--radius-card] border border-success/25 bg-success-bg p-5 transition-all hover:-translate-y-0.5 hover:shadow-lift"
+        className="mt-6 flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-success/25 bg-success-bg p-5 transition-all hover:-translate-y-0.5 hover:shadow-lift"
       >
         <div>
           <div className="flex items-center gap-2 text-sm font-medium text-success">
@@ -156,7 +156,7 @@ function AdminDashboard() {
 
 function RoleTile({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number }) {
   return (
-    <div className="rounded-[--radius-control] border border-line bg-surface-muted p-3 text-center">
+    <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-3 text-center">
       <Icon size={16} className="mx-auto text-ink-muted" />
       <div className="mt-1 font-display text-xl font-bold text-ink">{value}</div>
       <div className="text-[11px] text-ink-muted">{label}</div>
@@ -180,7 +180,7 @@ function QuickLink({ href, icon: Icon, label }: { href: string; icon: typeof Use
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5 rounded-[--radius-card] border border-line bg-surface p-4 text-sm font-medium text-ink shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift"
+      className="flex items-center gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm font-medium text-ink shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift"
     >
       <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-600">
         <Icon size={16} />

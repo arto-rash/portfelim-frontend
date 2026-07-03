@@ -44,7 +44,7 @@ export function FeatureBento() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.35, delay: (i % 3) * 0.08 }}
-                className={`rounded-[--radius-card] border border-line bg-surface-muted p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-lift ${
+                className={`rounded-[var(--radius-card)] border border-line bg-surface-muted p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-lift ${
                   tile.large ? "sm:col-span-2 lg:row-span-1" : ""
                 }`}
               >

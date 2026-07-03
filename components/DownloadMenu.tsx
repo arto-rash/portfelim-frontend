@@ -15,7 +15,7 @@ export function DownloadMenu({
     <Dropdown
       align="right"
       trigger={
-        <button className="flex items-center gap-1 rounded-[--radius-control] border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle">
+        <button className="flex items-center gap-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle">
           {label} <ChevronDown size={14} className="text-ink-muted" />
         </button>
       }

@@ -74,7 +74,7 @@ function Roster() {
           {students.map((student) => (
             <div
               key={student.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[--radius-card] border border-line bg-surface p-4 shadow-card transition-shadow hover:shadow-lift"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-card transition-shadow hover:shadow-lift"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={student.name} hue={studentHue(student.id)} size="md" />

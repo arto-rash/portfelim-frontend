@@ -1,46 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, MonitorSmartphone } from "lucide-react";
+import { MonitorSmartphone } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Field, Input } from "@/components/ui/Field";
+import { Field } from "@/components/ui/Field";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrength } from "./PasswordStrength";
-
-function PasswordInput({
-  value,
-  onChange,
-  autoComplete,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  autoComplete?: string;
-}) {
-  const [show, setShow] = useState(false);
-
-  return (
-    <div className="relative">
-      <Input
-        type={show ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        autoComplete={autoComplete}
-        className="pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setShow((v) => !v)}
-        aria-label={show ? "Hide" : "Show"}
-        className="absolute right-2.5 top-1/2 mt-0.5 -translate-y-1/2 text-ink-muted transition-colors hover:text-ink"
-      >
-        {show ? <EyeOff size={16} /> : <Eye size={16} />}
-      </button>
-    </div>
-  );
-}
 
 export function SecuritySection() {
   const { updateProfile, user } = useAuth();
@@ -92,11 +61,19 @@ export function SecuritySection() {
           )}
 
           <Field label={t("current_password")}>
-            <PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />
+            <PasswordInput
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              autoComplete="current-password"
+            />
           </Field>
 
           <Field label={t("new_password")}>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordInput
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+            />
             <PasswordStrength password={password} />
           </Field>
 
@@ -104,7 +81,11 @@ export function SecuritySection() {
             label={t("confirm_password")}
             error={confirmation && confirmation !== password ? t("passwords_mismatch") : null}
           >
-            <PasswordInput value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
+            <PasswordInput
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+              autoComplete="new-password"
+            />
           </Field>
 
           <Button
@@ -119,7 +100,7 @@ export function SecuritySection() {
 
       <Card>
         <h2 className="text-sm font-semibold text-ink">{t("sessions_section")}</h2>
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-[--radius-control] border border-line px-3 py-2.5">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-3 py-2.5">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-lg bg-success-bg text-success">
               <MonitorSmartphone size={16} />

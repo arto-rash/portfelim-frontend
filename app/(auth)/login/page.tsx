@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 // Public demo accounts (created by the backend DemoSeeder). Credentials are
 // intentionally public — the buttons log straight into these look-around accounts.
@@ -40,7 +41,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="rounded-[--radius-card] border border-line bg-surface p-8 shadow-card">
+    <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 shadow-card">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("login_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">{t("log_in")}</p>
 
@@ -60,12 +61,11 @@ export default function LoginPage() {
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">{t("password")}</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+            autoComplete="current-password"
           />
         </div>
         <button

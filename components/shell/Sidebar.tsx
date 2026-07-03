@@ -83,7 +83,7 @@ export function Sidebar({
           <Link
             href={nav.cta.href}
             title={collapsed ? t(nav.cta.labelKey) : undefined}
-            className={`flex items-center justify-center gap-1.5 rounded-[--radius-control] bg-brand-600 py-2 text-sm font-semibold text-white shadow-card transition-all hover:bg-brand-700 active:scale-[0.98] ${
+            className={`flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-brand-600 py-2 text-sm font-semibold text-white shadow-card transition-all hover:bg-brand-700 active:scale-[0.98] ${
               collapsed ? "px-0" : "px-3"
             }`}
           >

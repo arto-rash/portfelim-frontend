@@ -118,7 +118,7 @@ function Calendar() {
           </button>
           <span className="ml-2 font-display text-sm font-bold text-ink">{heading}</span>
         </div>
-        <div className="flex rounded-[--radius-control] border border-line bg-surface p-0.5 text-sm shadow-card">
+        <div className="flex rounded-[var(--radius-control)] border border-line bg-surface p-0.5 text-sm shadow-card">
           {(["week", "month", "agenda"] as View[]).map((v) => (
             <button
               key={v}
@@ -190,7 +190,7 @@ function Calendar() {
       </div>
 
       {students.length === 0 && occurrences !== null && (
-        <div className="mt-6 rounded-[--radius-card] border border-dashed border-line-strong bg-surface p-6 text-center text-sm text-ink-muted">
+        <div className="mt-6 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface p-6 text-center text-sm text-ink-muted">
           {t("calendar_no_students")}{" "}
           <Link href="/roster" className="font-medium text-brand-600 hover:underline">
             {t("manage_students")}

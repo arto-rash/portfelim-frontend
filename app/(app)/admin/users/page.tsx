@@ -92,7 +92,7 @@ function AdminUsers() {
         <p className="mt-10 text-center text-sm text-ink-muted">{t("admin_no_users")}</p>
       ) : (
         <>
-          <div className="mt-6 overflow-hidden rounded-[--radius-card] border border-line bg-surface shadow-card">
+          <div className="mt-6 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-card">
             {result.data.map((u, i) => (
               <div
                 key={u.id}

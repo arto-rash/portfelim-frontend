@@ -45,7 +45,7 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
-  const classes = `inline-flex items-center justify-center rounded-[--radius-control] font-semibold transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+  const classes = `inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
 
   if (href && !disabled && !loading) {
     return (
