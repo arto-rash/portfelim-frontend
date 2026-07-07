@@ -5,19 +5,19 @@ import {
   CheckCircle2,
   FileText,
   Languages,
-  Sparkles,
+  PenLine,
   UserRound,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
 const TILES: {
-  icon: typeof Sparkles;
+  icon: typeof PenLine;
   titleKey: MessageKey;
   textKey: MessageKey;
   large?: boolean;
 }[] = [
-  { icon: Sparkles, titleKey: "feature_ai_title", textKey: "feature_ai_text", large: true },
+  { icon: PenLine, titleKey: "feature_ai_title", textKey: "feature_ai_text", large: true },
   { icon: UserRound, titleKey: "lp_bento_profile_title", textKey: "lp_bento_profile_text" },
   { icon: FileText, titleKey: "lp_bento_jobs_title", textKey: "lp_bento_jobs_text" },
   { icon: CalendarDays, titleKey: "lp_bento_calendar_title", textKey: "lp_bento_calendar_text" },

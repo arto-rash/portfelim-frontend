@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Blog — Portfelim",
+  title: "Blog – Portfelim",
   description:
     "Tips and guides for teachers using Portfelim to create exams, write better questions, and run auto-graded quizzes.",
 };
@@ -21,7 +21,7 @@ const POSTS: Post[] = [
     slug: "getting-started-with-portfelim",
     title: "Getting started with Portfelim",
     excerpt:
-      "Turn a stack of teaching material into a polished, editable exam in about five minutes — from upload to export.",
+      "Turn a stack of teaching material into a polished, editable exam in about five minutes – from upload to export.",
     date: "June 2026",
     readingTime: "4 min read",
   },

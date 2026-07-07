@@ -17,7 +17,7 @@ export function SiteFooter() {
       ],
     },
     {
-      titleKey: "footer_for_hirers",
+      titleKey: "footer_for_orgs",
       links: [
         { href: "/register", labelKey: "footer_link_post_job" },
         { href: "/teachers", labelKey: "footer_link_browse_teachers" },

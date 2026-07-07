@@ -88,7 +88,14 @@ export default function PublicJobPage() {
         <h1 className="text-2xl font-bold text-slate-900">{job.title}</h1>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
           <span className="flex items-center gap-1.5">
-            <Briefcase size={14} /> {job.organization}
+            <Briefcase size={14} />
+            {job.organization_slug ? (
+              <Link href={`/q/${job.organization_slug}`} className="text-indigo-600 hover:underline">
+                {job.organization}
+              </Link>
+            ) : (
+              job.organization
+            )}
           </span>
           {job.location && (
             <span className="flex items-center gap-1">
@@ -123,7 +130,7 @@ export default function PublicJobPage() {
         <div className="mt-6 border-t border-slate-100 pt-5">
           {job.is_owner ? (
             <Link
-              href={`/my-jobs/${job.id}`}
+              href={`/qurum/jobs/${job.id}`}
               className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
             >
               {t("manage_applicants")}

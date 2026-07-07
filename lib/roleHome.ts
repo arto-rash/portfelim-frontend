@@ -4,7 +4,7 @@ import type { User } from "./api";
 export function roleHome(user: Pick<User, "role" | "is_admin"> | null): string {
   if (!user) return "/";
   if (user.is_admin) return "/admin";
-  if (user.role === "hirer") return "/my-jobs";
+  if (user.role === "staff") return "/qurum";
   if (user.role === "student") return "/student";
   return "/dashboard";
 }

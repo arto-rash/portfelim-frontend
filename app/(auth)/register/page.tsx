@@ -10,7 +10,7 @@ import { roleHome } from "@/lib/roleHome";
 import { RolePicker } from "@/components/RolePicker";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
-const ENABLED_ROLES: Role[] = ["teacher", "hirer", "student"];
+const ENABLED_ROLES: Role[] = ["teacher", "staff", "student"];
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -38,7 +38,7 @@ export default function RegisterPage() {
         password,
         passwordConfirmation,
         school: role === "teacher" ? school : undefined,
-        organization: role === "hirer" ? organization : undefined,
+        organization: role === "staff" ? organization : undefined,
       });
       router.push(roleHome({ role, is_admin: false }));
     } catch (err) {
@@ -96,7 +96,7 @@ export default function RegisterPage() {
             />
           </div>
         )}
-        {role === "hirer" && (
+        {role === "staff" && (
           <div>
             <label className="block text-sm font-medium text-slate-700">{t("organization")}</label>
             <input

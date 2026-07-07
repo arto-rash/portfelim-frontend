@@ -56,13 +56,31 @@ function Results() {
     }
   }
 
+  async function retryAi(subId: number) {
+    try {
+      await api.retryAiGrading(id, subId);
+      setDetails((d) => {
+        const c = d[subId];
+        if (!c || c === "loading") return d;
+        return { ...d, [subId]: { ...c, ai_grade_status: "queued" } };
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
   async function saveGrade(subId: number, questionId: number, points: number) {
     const cur = details[subId];
     if (!cur || cur === "loading") return;
 
+    // Send only TEACHER grades (existing manual ones + this change) — an
+    // AI-graded question without an override must stay AI-graded, not be
+    // silently zeroed.
     const grades: Record<number, number> = {};
     cur.questions.forEach((q) => {
-      if (q.type === "open") grades[q.id] = q.id === questionId ? points : q.awarded ?? 0;
+      if (q.type !== "open") return;
+      if (q.id === questionId) grades[q.id] = points;
+      else if (q.awarded !== null && q.awarded !== undefined) grades[q.id] = q.awarded;
     });
 
     setDetails((d) => {
@@ -105,7 +123,10 @@ function Results() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/quizzes" className="text-sm text-slate-500 hover:text-slate-900">
+      <Link
+        href={quiz.kind === "homework" ? "/homework?tab=shared" : "/exams?tab=shared"}
+        className="text-sm text-slate-500 hover:text-slate-900"
+      >
         ← {t("all_quizzes")}
       </Link>
 
@@ -168,6 +189,19 @@ function Results() {
                       <p className="text-sm text-slate-400">{t("loading")}</p>
                     ) : (
                       <div className="space-y-3">
+                        {detail.ai_grade_status === "queued" && (
+                          <div className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700">
+                            {t("ai_grading_pending")}
+                          </div>
+                        )}
+                        {detail.ai_grade_status === "failed" && (
+                          <div className="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                            <span>{t("ai_grading_failed")}</span>
+                            <button onClick={() => retryAi(s.id)} className="font-semibold underline">
+                              {t("retry")}
+                            </button>
+                          </div>
+                        )}
                         {detail.questions.map((q, i) => (
                           <div key={q.id} className="rounded-lg border border-slate-200 bg-white p-3">
                             <div className="text-sm font-medium text-slate-800">
@@ -216,7 +250,7 @@ function Results() {
                                 <div>
                                   <p className="text-xs text-slate-500">{t("student_answer")}</p>
                                   <p className="rounded bg-white px-2 py-1 text-slate-800">
-                                    {q.student_text || "—"}
+                                    {q.student_text || "–"}
                                   </p>
                                 </div>
                                 <div>
@@ -225,6 +259,16 @@ function Results() {
                                     <Content source={q.correct_answer} />
                                   </div>
                                 </div>
+                                {q.ai_score !== null && q.ai_score !== undefined && (
+                                  <div className="rounded bg-indigo-50 px-2 py-1.5">
+                                    <p className="text-xs font-medium text-indigo-700">
+                                      {t("ai_suggested")}: {q.ai_score} / {q.points}
+                                    </p>
+                                    {q.ai_feedback && (
+                                      <p className="mt-0.5 text-xs text-indigo-900/80">{q.ai_feedback}</p>
+                                    )}
+                                  </div>
+                                )}
                                 <div className="flex items-center gap-2 pt-1">
                                   <span className="text-xs font-medium text-slate-600">{t("grade_label")}:</span>
                                   <input
@@ -232,7 +276,7 @@ function Results() {
                                     min={0}
                                     max={q.points}
                                     step={0.5}
-                                    value={q.awarded ?? ""}
+                                    value={q.awarded ?? q.ai_score ?? ""}
                                     onChange={(e) =>
                                       saveGrade(
                                         s.id,
@@ -243,6 +287,9 @@ function Results() {
                                     className="w-16 rounded border border-slate-300 px-2 py-1 text-sm outline-none focus:border-indigo-500"
                                   />
                                   <span className="text-xs text-slate-500">/ {q.points}</span>
+                                  {q.awarded === null && q.ai_score !== null && q.ai_score !== undefined && (
+                                    <span className="text-[11px] text-slate-400">{t("ai_grade_in_effect")}</span>
+                                  )}
                                 </div>
                               </div>
                             )}

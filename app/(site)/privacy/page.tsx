@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Portfelim",
+  title: "Privacy Policy – Portfelim",
   description:
     "How Portfelim collects, uses, and protects the data of teachers and students who use our AI exam generator.",
 };

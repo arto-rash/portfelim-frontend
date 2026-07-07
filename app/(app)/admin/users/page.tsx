@@ -13,7 +13,7 @@ import { Pagination } from "@/components/Pagination";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
 
-const ROLE_TONE = { teacher: "brand", hirer: "info", student: "success" } as const;
+const ROLE_TONE = { teacher: "brand", staff: "info", student: "success" } as const;
 
 function AdminUsers() {
   const { t, lang } = useI18n();
@@ -77,7 +77,7 @@ function AdminUsers() {
         >
           <option value="">{t("admin_all_roles")}</option>
           <option value="teacher">{t("role_teacher")}</option>
-          <option value="hirer">{t("role_hirer")}</option>
+          <option value="staff">{t("role_staff")}</option>
           <option value="student">{t("role_student")}</option>
         </Select>
       </form>
@@ -112,7 +112,7 @@ function AdminUsers() {
                 </div>
                 <div className="hidden text-right text-xs text-ink-muted sm:block">
                   {u.role === "teacher" && `${u.exams_count} ${t("nav_exams").toLowerCase()}`}
-                  {u.role === "hirer" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
+                  {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
                   <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
                 </div>
                 <Badge tone={ROLE_TONE[u.role] ?? "neutral"} size="sm">

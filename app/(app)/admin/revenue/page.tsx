@@ -44,7 +44,7 @@ function AdminRevenue() {
         <StatCard
           icon={Wallet}
           label={t("admin_revenue_total")}
-          value={report ? `${report.summary.total_azn} AZN` : "—"}
+          value={report ? `${report.summary.total_azn} AZN` : "–"}
           loading={!report}
           tone="success"
         />
@@ -140,7 +140,7 @@ function AdminRevenue() {
                 }`}
               >
                 <div className="col-span-2 min-w-0 sm:col-span-1">
-                  <div className="truncate text-sm font-medium text-ink">{row.user?.name ?? "—"}</div>
+                  <div className="truncate text-sm font-medium text-ink">{row.user?.name ?? "–"}</div>
                   <div className="truncate text-xs text-ink-muted">{row.description}</div>
                 </div>
                 <Badge tone={row.kind === "premium" ? "premium" : "brand"} size="sm">

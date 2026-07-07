@@ -38,7 +38,7 @@ export function AccountSection() {
     try {
       await updateProfile({
         name,
-        ...(user?.role === "hirer" ? { organization: organization || null } : { school: school || null }),
+        ...(user?.role === "staff" ? { organization: organization || null } : { school: school || null }),
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -90,7 +90,7 @@ export function AccountSection() {
             <Input type="email" disabled value={user.email} />
           </Field>
 
-          {user.role === "hirer" ? (
+          {user.role === "staff" ? (
             <Field label={t("organization")}>
               <Input
                 type="text"

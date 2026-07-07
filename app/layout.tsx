@@ -19,9 +19,9 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Portfelim — The platform for teachers",
+  title: "Portfelim – The platform for teachers",
   description:
-    "Build your teaching profile, find jobs, manage lessons and generate AI exams — everything a teacher's career needs in one place.",
+    "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.",
 };
 
 export default function RootLayout({

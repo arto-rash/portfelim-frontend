@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  Building2,
   CalendarDays,
   ClipboardCheck,
   FileText,
@@ -52,6 +53,7 @@ export function navFor(user: User): NavConfig {
           items: [
             { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
             { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
+            { labelKey: "nav_admin_orgs", href: "/admin/orgs", icon: Building2 },
             { labelKey: "nav_admin_jobs", href: "/admin/jobs", icon: Briefcase },
             { labelKey: "nav_admin_resources", href: "/admin/resources", icon: FolderOpen },
           ],
@@ -76,14 +78,23 @@ export function navFor(user: User): NavConfig {
     };
   }
 
-  if (user.role === "hirer") {
+  if (user.role === "staff") {
     return {
       sections: [
         {
-          items: [{ labelKey: "nav_my_jobs", href: "/my-jobs", icon: Briefcase }],
+          items: [{ labelKey: "nav_org_home", href: "/qurum", icon: Building2 }],
         },
         {
-          labelKey: "nav_group_hiring",
+          labelKey: "nav_group_org",
+          items: [
+            { labelKey: "nav_org_members", href: "/qurum/members", icon: Users },
+            { labelKey: "nav_org_library", href: "/qurum/library", icon: FolderOpen },
+            { labelKey: "nav_org_jobs", href: "/qurum/jobs", icon: Briefcase },
+            { labelKey: "nav_org_profile", href: "/qurum/settings", icon: UserRound },
+          ],
+        },
+        {
+          labelKey: "nav_group_browse",
           items: [
             { labelKey: "nav_teachers", href: "/teachers", icon: Search },
             { labelKey: "nav_jobs", href: "/jobs", icon: FileText },
@@ -91,11 +102,11 @@ export function navFor(user: User): NavConfig {
         },
       ],
       bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
-      cta: { labelKey: "nav_post_job", href: "/my-jobs", icon: Plus },
+      cta: { labelKey: "nav_post_job", href: "/qurum/jobs?new=1", icon: Plus },
       mobileTabs: [
-        { labelKey: "nav_my_jobs", href: "/my-jobs", icon: Briefcase },
-        { labelKey: "nav_teachers", href: "/teachers", icon: Search },
-        { labelKey: "nav_settings", href: "/profile", icon: Settings },
+        { labelKey: "nav_org_home", href: "/qurum", icon: Building2 },
+        { labelKey: "nav_org_members", href: "/qurum/members", icon: Users },
+        { labelKey: "nav_org_jobs", href: "/qurum/jobs", icon: Briefcase },
       ],
     };
   }
@@ -104,17 +115,23 @@ export function navFor(user: User): NavConfig {
     return {
       sections: [
         {
+          items: [{ labelKey: "nav_home", href: "/student", icon: Home }],
+        },
+        {
+          labelKey: "nav_group_studies",
           items: [
-            { labelKey: "nav_my_lessons", href: "/student", icon: Home },
+            { labelKey: "nav_student_assignments", href: "/student/assignments", icon: ClipboardCheck },
+            { labelKey: "nav_student_materials", href: "/student/materials", icon: FolderOpen },
+            { labelKey: "nav_classes", href: "/student/classes", icon: Users },
             { labelKey: "nav_calendar", href: "/student/calendar", icon: CalendarDays },
           ],
         },
       ],
       bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
       mobileTabs: [
-        { labelKey: "nav_my_lessons", href: "/student", icon: Home },
+        { labelKey: "nav_home", href: "/student", icon: Home },
+        { labelKey: "nav_student_assignments", href: "/student/assignments", icon: ClipboardCheck },
         { labelKey: "nav_calendar", href: "/student/calendar", icon: CalendarDays },
-        { labelKey: "nav_settings", href: "/profile", icon: Settings },
       ],
     };
   }
@@ -129,17 +146,26 @@ export function navFor(user: User): NavConfig {
         labelKey: "nav_group_teaching",
         items: [
           { labelKey: "nav_exams", href: "/exams", icon: FileText },
-          { labelKey: "nav_quizzes", href: "/quizzes", icon: ClipboardCheck },
-          { labelKey: "nav_resources", href: "/resources", icon: FolderOpen },
+          { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
+          { labelKey: "nav_materials", href: "/materials", icon: FolderOpen },
         ],
       },
       {
         labelKey: "nav_group_schedule",
         items: [
+          { labelKey: "nav_classes", href: "/classes", icon: Users },
           { labelKey: "nav_calendar", href: "/calendar", icon: CalendarDays },
-          { labelKey: "nav_students", href: "/roster", icon: Users },
         ],
       },
+      // Qurum entry only for ACTIVE members — most teachers never see it.
+      ...(user.org_memberships?.some((m) => m.status === "active")
+        ? [
+            {
+              labelKey: "nav_group_org" as MessageKey,
+              items: [{ labelKey: "nav_my_org" as MessageKey, href: "/qurum", icon: Building2 }],
+            },
+          ]
+        : []),
       {
         labelKey: "nav_group_career",
         items: [

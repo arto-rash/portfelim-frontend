@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { navFor, type NavItem } from "@/lib/nav";
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/dashboard" || href === "/student" || href === "/my-jobs") {
+  if (href === "/dashboard" || href === "/student" || href === "/qurum") {
     return pathname === href;
   }
   return pathname === href || pathname.startsWith(href + "/");

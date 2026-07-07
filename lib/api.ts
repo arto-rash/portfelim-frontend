@@ -74,7 +74,19 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 // ---- Types ----
-export type Role = "teacher" | "hirer" | "student";
+export type Role = "teacher" | "staff" | "student";
+
+export type OrgRole = "admin" | "teacher";
+
+export type OrgMemberStatus = "pending" | "active" | "suspended";
+
+export type OrgMembership = {
+  id: number;
+  name: string;
+  slug: string;
+  org_role: OrgRole;
+  status: OrgMemberStatus;
+};
 
 export type User = {
   id: number;
@@ -85,6 +97,74 @@ export type User = {
   organization?: string | null;
   credits: number;
   is_admin: boolean;
+  org_memberships?: OrgMembership[];
+};
+
+export type Organization = {
+  id: number;
+  name: string;
+  slug: string;
+  about: string | null;
+  location: string | null;
+  website: string | null;
+  has_logo: boolean;
+  plan: "trial" | "active";
+  plan_until: string | null;
+  plan_active: boolean;
+  members_count: number;
+  my_role: OrgRole;
+  is_owner: boolean;
+  invite_code: string | null;
+};
+
+export type OrgMember = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  org_role: OrgRole;
+  status: OrgMemberStatus;
+  is_owner: boolean;
+  joined_at: string | null;
+  profile_slug: string | null;
+  headline: string | null;
+};
+
+export type OrgOverview = {
+  members: number;
+  teachers: number;
+  admins: number;
+  pending_requests: number;
+  open_jobs: number;
+  applications: number;
+  exams: number;
+};
+
+export type PublicOrg = {
+  name: string;
+  slug: string;
+  about: string | null;
+  location: string | null;
+  website: string | null;
+  has_logo: boolean;
+  members_count: number;
+  jobs: {
+    id: number;
+    title: string;
+    subject: string | null;
+    location: string | null;
+    employment_type: string | null;
+    salary: string | null;
+    created_at: string;
+  }[];
+  teachers: {
+    slug: string;
+    name: string;
+    headline: string | null;
+    subjects: string[];
+    has_avatar: boolean;
+    is_premium: boolean;
+  }[];
 };
 
 export type Question = {
@@ -102,6 +182,7 @@ export type QuestionSet = {
   id: number;
   group_id: string | null;
   variant_number: number;
+  purpose?: "exam" | "homework";
   title: string;
   language: string;
   instructions?: string | null;
@@ -128,6 +209,8 @@ export type CreditTransaction = {
 export type Resource = {
   id: number;
   user_id: number;
+  organization_id?: number | null;
+  shared_by?: string | null;
   title: string | null;
   kind: "file" | "url";
   source_url: string | null;
@@ -138,16 +221,122 @@ export type Resource = {
   created_at: string;
 };
 
+export type MaterialKind = "lesson_plan" | "worksheet" | "notes";
+
+export type Material = {
+  id: number;
+  title: string;
+  kind: MaterialKind;
+  language: string;
+  status: "processing" | "completed" | "failed" | string;
+  error_message: string | null;
+  credits_spent: number;
+  organization_id: number | null;
+  classroom_ids?: number[];
+  created_at: string;
+};
+
+export type StudentMaterial = {
+  id: number;
+  title: string;
+  kind: MaterialKind;
+  language: string;
+  teacher: string | null;
+  classrooms: string[];
+  created_at: string;
+};
+
+export type MaterialDetail = Material & {
+  instructions: string | null;
+  content: string | null;
+  content_html: string | null;
+};
+
+export type OrgLibrary = {
+  documents: {
+    id: number;
+    title: string | null;
+    kind: "file" | "url";
+    original_name: string;
+    source_url: string | null;
+    size: number;
+    shared_by: string | null;
+    is_mine: boolean;
+    created_at: string;
+  }[];
+  materials: {
+    id: number;
+    title: string;
+    kind: MaterialKind;
+    language: string;
+    shared_by: string | null;
+    is_mine: boolean;
+    created_at: string;
+  }[];
+};
+
 export type Quiz = {
   id: number;
   group_id: string;
+  classroom_id?: number | null;
+  classroom?: { id: number; name: string } | null;
+  kind?: "exam" | "homework";
   title: string;
   code: string;
   is_open: boolean;
+  password_required?: boolean;
+  show_results?: boolean;
+  ai_grading?: boolean;
+  opens_at?: string | null;
   expires_at: string | null;
   submissions_count?: number;
   submissions?: QuizSubmission[];
   created_at: string;
+};
+
+export type StudentAssignment = {
+  id: number;
+  title: string;
+  kind: "exam" | "homework";
+  classroom: string | null;
+  teacher: string | null;
+  status: "upcoming" | "open" | "closed" | "submitted" | "graded";
+  started: boolean;
+  opens_at: string | null;
+  expires_at: string | null;
+  show_results: boolean;
+  submission_id: number | null;
+  submitted_at: string | null;
+  total?: number;
+  total_max?: number;
+  fully_graded?: boolean;
+};
+
+export type StudentSubmissionDetail = {
+  id: number;
+  quiz_title: string | null;
+  kind: "exam" | "homework" | null;
+  score: number;
+  max_score: number;
+  submitted_at: string | null;
+  total: number;
+  total_max: number;
+  fully_graded: boolean;
+  questions: {
+    id: number;
+    type: "mcq" | "open";
+    prompt: string;
+    options: string[];
+    points: number;
+    correct_index: number | null;
+    correct_answer: string | null;
+    explanation: string | null;
+    student_index: number | null;
+    student_text: string | null;
+    is_correct: boolean | null;
+    awarded: number | null;
+    feedback?: string | null;
+  }[];
 };
 
 export type SubmissionQuestion = {
@@ -163,6 +352,9 @@ export type SubmissionQuestion = {
   student_text: string | null;
   is_correct: boolean | null;
   awarded: number | null;
+  ai_score?: number | null;
+  ai_feedback?: string | null;
+  effective?: number | null;
 };
 
 export type SubmissionDetail = {
@@ -174,6 +366,7 @@ export type SubmissionDetail = {
   total_max: number;
   fully_graded: boolean;
   submitted_at: string | null;
+  ai_grade_status?: "queued" | "done" | "failed" | null;
   questions: SubmissionQuestion[];
 };
 
@@ -263,16 +456,29 @@ export type AdminOverview = {
   users: {
     total: number;
     teachers: number;
-    hirers: number;
+    staff: number;
     students: number;
     admins: number;
     new_this_week: number;
   };
+  orgs: { total: number; active_plans: number };
   content: { exams: number; quizzes: number; public_profiles: number; global_resources: number };
   jobs: { open: number; total: number; applications: number };
   premium: { active: number; price_azn: number; mrr_azn: number };
   revenue: { total_azn: number; this_month_azn: number };
   recent_users: { id: number; name: string; email: string; role: Role; created_at: string }[];
+};
+
+export type AdminOrg = {
+  id: number;
+  name: string;
+  slug: string;
+  owner: { name: string; email: string } | null;
+  members_count: number;
+  plan: "trial" | "active";
+  plan_until: string | null;
+  plan_active: boolean;
+  created_at: string;
 };
 
 export type AdminUser = {
@@ -309,7 +515,7 @@ export type CreditPack = {
 
 export type RevenueRow = {
   id: number;
-  kind: "credits" | "premium";
+  kind: "credits" | "premium" | "org_plan";
   reference: string | null;
   credits: number | null;
   amount_azn: number;
@@ -371,6 +577,7 @@ export type JobPost = {
   salary: string | null;
   status?: "open" | "closed";
   organization?: string;
+  organization_slug?: string | null;
   is_open?: boolean;
   applications_count?: number;
   expires_at: string | null;
@@ -413,6 +620,27 @@ export type RosterStudent = {
   notes: string | null;
   linked_user_id: number | null;
   lessons_count?: number;
+};
+
+export type Classroom = {
+  id: number;
+  name: string;
+  subject: string | null;
+  join_code: string;
+  students_count?: number;
+  created_at: string;
+};
+
+export type ClassroomDetail = Classroom & {
+  students: { id: number; name: string; email: string | null; linked: boolean }[];
+};
+
+export type StudentClass = {
+  id: number;
+  name: string;
+  subject: string | null;
+  teacher: string;
+  students_count: number;
 };
 
 export type Lesson = {
@@ -500,7 +728,8 @@ export const api = {
   deleteResource: (id: number) =>
     request<{ message: string }>(`/resources/${id}`, { method: "DELETE" }),
 
-  listSets: () => request<QuestionSet[]>("/question-sets"),
+  listSets: (purpose?: "exam" | "homework") =>
+    request<QuestionSet[]>(`/question-sets${purpose ? `?purpose=${purpose}` : ""}`),
 
   getSet: (id: number) => request<QuestionSet>(`/question-sets/${id}`),
 
@@ -517,13 +746,38 @@ export const api = {
     request<{ message: string }>(`/question-sets/${id}`, { method: "DELETE" }),
 
   // ---- Quizzes (teacher) ----
-  shareGroup: (group: string, expiry?: { minutes?: number | null; at?: string | null }) =>
+  shareGroup: (
+    group: string,
+    options?: {
+      classroom_id?: number | null;
+      expires_in_minutes?: number | null;
+      expires_at?: string | null;
+      opens_at?: string | null;
+      password_required?: boolean | null;
+      show_results?: boolean | null;
+      ai_grading?: boolean | null;
+    },
+  ) =>
     request<Quiz>(`/groups/${group}/share`, {
       method: "POST",
-      body: { expires_in_minutes: expiry?.minutes ?? null, expires_at: expiry?.at ?? null },
+      body: {
+        classroom_id: options?.classroom_id ?? null,
+        expires_in_minutes: options?.expires_in_minutes ?? null,
+        expires_at: options?.expires_at ?? null,
+        opens_at: options?.opens_at ?? null,
+        password_required: options?.password_required ?? null,
+        show_results: options?.show_results ?? null,
+        ai_grading: options?.ai_grading ?? null,
+      },
     }),
 
-  listQuizzes: () => request<Quiz[]>("/quizzes"),
+  listQuizzes: (kind?: "exam" | "homework") =>
+    request<Quiz[]>(`/quizzes${kind ? `?kind=${kind}` : ""}`),
+
+  studentAssignments: () => request<StudentAssignment[]>("/student/assignments"),
+
+  studentSubmission: (id: number) =>
+    request<StudentSubmissionDetail>(`/student/submissions/${id}`),
 
   quizResults: (id: number) => request<Quiz>(`/quizzes/${id}`),
 
@@ -539,22 +793,44 @@ export const api = {
   toggleQuiz: (id: number, is_open: boolean) =>
     request<Quiz>(`/quizzes/${id}`, { method: "PATCH", body: { is_open } }),
 
+  retryAiGrading: (quizId: number, submissionId: number) =>
+    request<{ ai_grade_status: string }>(`/quizzes/${quizId}/submissions/${submissionId}/ai-grade`, {
+      method: "POST",
+    }),
+
   deleteQuiz: (id: number) => request<{ message: string }>(`/quizzes/${id}`, { method: "DELETE" }),
 
   // ---- Quiz (public) — /quiz/{id} + password. The token is attached when
   // present so a logged-in student's submission lands in their history;
   // without a token the flow is identical to before (anonymous).
   quizInfo: (id: number) =>
-    request<{ title: string; open: boolean; expired: boolean }>(`/public/quiz/${id}`),
+    request<{
+      title: string;
+      kind: "exam" | "homework";
+      open: boolean;
+      expired: boolean;
+      opens_at: string | null;
+      not_yet_open: boolean;
+      expires_at: string | null;
+      password_required: boolean;
+      requires_login: boolean;
+      show_results: boolean;
+    }>(`/public/quiz/${id}`),
 
   quizStart: (id: number, name: string, password: string) =>
-    request<{ token: string; title: string; questions: PublicQuestion[] }>(
-      `/public/quiz/${id}/start`,
-      { method: "POST", body: { name, password } },
-    ),
+    request<{
+      token: string;
+      title: string;
+      resumed?: boolean;
+      questions: PublicQuestion[];
+      // 409 body when already submitted (thrown as ApiError instead)
+    }>(`/public/quiz/${id}/start`, {
+      method: "POST",
+      body: { name: name || null, password: password || null },
+    }),
 
   quizSubmit: (id: number, token: string, answers: Record<number, number | string>) =>
-    request<{ score: number; max_score: number }>(`/public/quiz/${id}/submit`, {
+    request<{ score?: number; max_score?: number; submitted?: boolean }>(`/public/quiz/${id}/submit`, {
       method: "POST",
       body: { token, answers },
     }),
@@ -599,6 +875,23 @@ export const api = {
 
   adminDeleteJob: (id: number) =>
     request<{ message: string }>(`/admin/jobs/${id}`, { method: "DELETE" }),
+
+  adminOrgs: (params: { q?: string; page?: number } = {}) => {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.page) search.set("page", String(params.page));
+    const qs = search.toString();
+    return request<Paginated<AdminOrg>>(`/admin/orgs${qs ? `?${qs}` : ""}`);
+  },
+
+  adminActivateOrgPlan: (id: number, months: number) =>
+    request<{ id: number; plan: string; plan_until: string | null; plan_active: boolean }>(
+      `/admin/orgs/${id}/plan`,
+      { method: "POST", body: { months } },
+    ),
+
+  adminDeleteOrg: (id: number) =>
+    request<{ message: string }>(`/admin/orgs/${id}`, { method: "DELETE" }),
 
   // ---- Teacher profile (own) ----
   teacherProfile: () => request<TeacherProfile>("/teacher-profile"),
@@ -673,26 +966,188 @@ export const api = {
   withdrawApplication: (id: number) =>
     request<{ message: string }>(`/my-applications/${id}`, { method: "DELETE" }),
 
-  // ---- Hirer: job posts ----
-  myJobs: () => request<JobPost[]>("/my-jobs"),
+  // ---- Qurum (organization) space ----
+  myOrgs: () => request<OrgMembership[]>("/org"),
 
-  createJob: (data: Partial<JobPost>) =>
-    request<JobPost>("/my-jobs", { method: "POST", body: data }),
+  org: (id: number) => request<Organization>(`/org/${id}`),
 
-  updateJob: (id: number, data: Partial<JobPost>) =>
-    request<JobPost>(`/my-jobs/${id}`, { method: "PATCH", body: data }),
+  orgOverview: (id: number) => request<OrgOverview>(`/org/${id}/overview`),
 
-  deleteJob: (id: number) =>
-    request<{ message: string }>(`/my-jobs/${id}`, { method: "DELETE" }),
+  updateOrg: (
+    id: number,
+    data: { name?: string; about?: string | null; location?: string | null; website?: string | null },
+  ) => request<Organization>(`/org/${id}`, { method: "PATCH", body: data }),
 
-  jobApplicants: (id: number) =>
-    request<{ post: JobPost; applications: Applicant[] }>(`/my-jobs/${id}/applications`),
+  orgMembers: (id: number) => request<OrgMember[]>(`/org/${id}/members`),
 
-  setApplicationStatus: (jobId: number, applicationId: number, status: ApplicationStatus) =>
-    request<Applicant>(`/my-jobs/${jobId}/applications/${applicationId}`, {
+  addOrgMember: (orgId: number, email: string) =>
+    request<{ id: number; name: string; email: string; status: OrgMemberStatus }>(
+      `/org/${orgId}/members`,
+      { method: "POST", body: { email } },
+    ),
+
+  updateOrgMember: (
+    orgId: number,
+    userId: number,
+    changes: { org_role?: OrgRole; status?: "active" | "suspended" },
+  ) =>
+    request<{ message: string }>(`/org/${orgId}/members/${userId}`, {
+      method: "PATCH",
+      body: changes,
+    }),
+
+  removeOrgMember: (orgId: number, userId: number) =>
+    request<{ message: string }>(`/org/${orgId}/members/${userId}`, { method: "DELETE" }),
+
+  leaveOrg: (orgId: number) =>
+    request<{ message: string }>(`/org/${orgId}/membership`, { method: "DELETE" }),
+
+  regenerateOrgInvite: (orgId: number) =>
+    request<{ invite_code: string }>(`/org/${orgId}/invite/regenerate`, { method: "POST" }),
+
+  uploadOrgLogo: (orgId: number, formData: FormData) =>
+    request<Organization>(`/org/${orgId}/logo`, { method: "POST", formData }),
+
+  deleteOrgLogo: (orgId: number) =>
+    request<Organization>(`/org/${orgId}/logo`, { method: "DELETE" }),
+
+  publicOrg: (slug: string) => request<PublicOrg>(`/public/orgs/${slug}`, { auth: false }),
+
+  orgInviteInfo: (code: string) =>
+    request<{ name: string; slug: string; location: string | null; members_count: number }>(
+      `/org-invites/${code}`,
+      { auth: false },
+    ),
+
+  joinOrgInvite: (code: string) =>
+    request<{
+      organization: { id: number; name: string; slug: string };
+      status: OrgMemberStatus;
+      message: string;
+    }>(`/org-invites/${code}/join`, { method: "POST" }),
+
+  // ---- Qurum: job posts ----
+  orgJobs: (orgId: number) => request<JobPost[]>(`/org/${orgId}/jobs`),
+
+  createJob: (orgId: number, data: Partial<JobPost>) =>
+    request<JobPost>(`/org/${orgId}/jobs`, { method: "POST", body: data }),
+
+  updateJob: (orgId: number, id: number, data: Partial<JobPost>) =>
+    request<JobPost>(`/org/${orgId}/jobs/${id}`, { method: "PATCH", body: data }),
+
+  deleteJob: (orgId: number, id: number) =>
+    request<{ message: string }>(`/org/${orgId}/jobs/${id}`, { method: "DELETE" }),
+
+  jobApplicants: (orgId: number, id: number) =>
+    request<{ post: JobPost; applications: Applicant[] }>(`/org/${orgId}/jobs/${id}/applications`),
+
+  setApplicationStatus: (orgId: number, jobId: number, applicationId: number, status: ApplicationStatus) =>
+    request<Applicant>(`/org/${orgId}/jobs/${jobId}/applications/${applicationId}`, {
       method: "PATCH",
       body: { status },
     }),
+
+  // ---- Teacher: AI materials ----
+  materials: () => request<Material[]>("/materials"),
+
+  createMaterial: (formData: FormData) =>
+    request<Material>("/materials", { method: "POST", formData }),
+
+  material: (id: number) => request<MaterialDetail>(`/materials/${id}`),
+
+  updateMaterial: (id: number, data: { title?: string; content?: string | null }) =>
+    request<Material>(`/materials/${id}`, { method: "PATCH", body: data }),
+
+  deleteMaterial: (id: number) =>
+    request<{ message: string }>(`/materials/${id}`, { method: "DELETE" }),
+
+  shareMaterial: (id: number, organizationId: number | null) =>
+    request<Material>(`/materials/${id}/share`, {
+      method: "PATCH",
+      body: { organization_id: organizationId },
+    }),
+
+  shareMaterialClasses: (id: number, classroomIds: number[]) =>
+    request<Material>(`/materials/${id}/classes`, {
+      method: "PATCH",
+      body: { classroom_ids: classroomIds },
+    }),
+
+  studentMaterials: () => request<StudentMaterial[]>("/student/materials"),
+
+  studentMaterial: (id: number) =>
+    request<{
+      id: number;
+      title: string;
+      kind: MaterialKind;
+      language: string;
+      teacher: string | null;
+      content_html: string;
+      created_at: string;
+    }>(`/student/materials/${id}`),
+
+  shareResource: (id: number, organizationId: number | null) =>
+    request<Resource>(`/resources/${id}/share`, {
+      method: "PATCH",
+      body: { organization_id: organizationId },
+    }),
+
+  orgLibrary: (orgId: number) => request<OrgLibrary>(`/org/${orgId}/library`),
+
+  orgLibraryMaterial: (orgId: number, materialId: number) =>
+    request<{
+      id: number;
+      title: string;
+      kind: MaterialKind;
+      language: string;
+      shared_by: string | null;
+      content_html: string;
+      created_at: string;
+    }>(`/org/${orgId}/library/materials/${materialId}`),
+
+  // ---- Teacher: classes ----
+  classrooms: () => request<Classroom[]>("/classrooms"),
+
+  createClassroom: (data: { name: string; subject?: string | null }) =>
+    request<Classroom>("/classrooms", { method: "POST", body: data }),
+
+  classroom: (id: number) => request<ClassroomDetail>(`/classrooms/${id}`),
+
+  updateClassroom: (id: number, data: { name?: string; subject?: string | null }) =>
+    request<Classroom>(`/classrooms/${id}`, { method: "PATCH", body: data }),
+
+  deleteClassroom: (id: number) =>
+    request<{ message: string }>(`/classrooms/${id}`, { method: "DELETE" }),
+
+  addClassStudent: (
+    classId: number,
+    data: { roster_student_id?: number; name?: string; email?: string | null },
+  ) =>
+    request<{ id: number; name: string; email: string | null; linked: boolean }>(
+      `/classrooms/${classId}/students`,
+      { method: "POST", body: data },
+    ),
+
+  removeClassStudent: (classId: number, rosterStudentId: number) =>
+    request<{ message: string }>(`/classrooms/${classId}/students/${rosterStudentId}`, {
+      method: "DELETE",
+    }),
+
+  regenerateClassCode: (classId: number) =>
+    request<{ join_code: string }>(`/classrooms/${classId}/code/regenerate`, { method: "POST" }),
+
+  classInviteInfo: (code: string) =>
+    request<{ name: string; subject: string | null; teacher: string }>(`/class-invites/${code}`, {
+      auth: false,
+    }),
+
+  joinClass: (code: string) =>
+    request<{ classroom: { id: number; name: string; teacher: string }; message: string }>(
+      `/class-invites/${code}/join`,
+      { method: "POST" },
+    ),
+
+  studentClasses: () => request<StudentClass[]>("/student/classes"),
 
   // ---- Teacher: roster + calendar ----
   roster: () => request<RosterStudent[]>("/roster"),
@@ -748,6 +1203,11 @@ export const api = {
     }>("/student/overview"),
 };
 
+/** Absolute URL for a public qurum logo (plain <img src>). */
+export function publicOrgLogoUrl(slug: string): string {
+  return `${API_URL}/public/orgs/${slug}/logo`;
+}
+
 /** Absolute URL for a public profile file (avatar images use plain <img src>). */
 export function publicTeacherFileUrl(slug: string, kind: "avatar" | "cv" | { certificate: number }): string {
   if (typeof kind === "object") return `${API_URL}/public/teachers/${slug}/certificates/${kind.certificate}`;
@@ -795,4 +1255,8 @@ export function downloadExport(
 
 export function downloadGroupZip(group: string, format: "pdf" | "docx", filename: string) {
   return downloadFromUrl(`/groups/${group}/download/${format}`, filename, "ZIP");
+}
+
+export function downloadMaterialExport(id: number, format: "pdf" | "docx", filename: string) {
+  return downloadFromUrl(`/materials/${id}/${format}`, filename, format.toUpperCase());
 }

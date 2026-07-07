@@ -52,9 +52,9 @@ export default function JobsBoardPage() {
             {t("my_applications")}
           </Link>
         )}
-        {user?.role === "hirer" && (
+        {user?.role === "staff" && (
           <Link
-            href="/my-jobs"
+            href="/qurum/jobs"
             className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
           >
             {t("nav_post_job")}

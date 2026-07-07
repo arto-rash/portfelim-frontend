@@ -1,12 +1,12 @@
 "use client";
 
-import { Briefcase, GraduationCap, School } from "lucide-react";
+import { Building2, GraduationCap, School } from "lucide-react";
 import type { Role } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 const ICONS: Record<Role, typeof School> = {
   teacher: School,
-  hirer: Briefcase,
+  staff: Building2,
   student: GraduationCap,
 };
 
@@ -29,7 +29,7 @@ export function RolePicker({
 
   const options: { role: Role; label: string; description: string }[] = [
     { role: "teacher", label: t("role_teacher"), description: t("role_teacher_desc") },
-    { role: "hirer", label: t("role_hirer"), description: t("role_hirer_desc") },
+    { role: "staff", label: t("role_staff"), description: t("role_staff_desc") },
     { role: "student", label: t("role_student"), description: t("role_student_desc") },
   ];
 

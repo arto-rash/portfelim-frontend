@@ -1,123 +1,88 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Crown, FileText, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { Button } from "@/components/ui/Button";
-
-function FloatingCard({
-  className,
-  delay,
-  children,
-}: {
-  className: string;
-  delay: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay, ease: "easeOut" }}
-      className={`absolute ${className}`}
-    >
-      <motion.div
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 5, delay, repeat: Infinity, ease: "easeInOut" }}
-        className="rounded-xl border border-line bg-white/90 p-3 shadow-lift backdrop-blur"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
+import HeroStage from "@/components/marketing/HeroStage";
 
 export function Hero() {
   const { user } = useAuth();
   const { t } = useI18n();
 
+  const ticker = [
+    t("nav_exams"),
+    t("nav_homework"),
+    t("ticker_ai_grading"),
+    t("nav_classes"),
+    t("nav_materials"),
+    t("nav_admin_orgs"),
+    t("nav_teachers"),
+    t("nav_jobs"),
+  ];
+
+  const copy = (
+    <>
+      <p className="hero-rise text-xs font-medium uppercase tracking-[0.28em] text-brand-600">
+        {t("brand_tag")}
+      </p>
+      <h1
+        className="hero-rise mt-5 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-ink sm:text-5xl xl:text-6xl"
+        style={{ animationDelay: "80ms" }}
+      >
+        {t("lp_hero_title")}
+      </h1>
+      <p
+        className="hero-rise mx-auto mt-5 max-w-xl text-base text-ink-secondary lg:mx-0 sm:text-lg"
+        style={{ animationDelay: "160ms" }}
+      >
+        {t("lp_hero_sub")}
+      </p>
+      <div className="hero-ctas hero-rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
+        {user ? (
+          <Button href={roleHome(user)} size="lg">
+            {t("lp_dashboard_cta")}
+          </Button>
+        ) : (
+          <>
+            <Button href="/register" size="lg">
+              {t("lp_cta_start")}
+            </Button>
+            <Button href="/teachers" size="lg" variant="secondary">
+              {t("lp_cta_browse")}
+            </Button>
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  const finale = (
+    <p className="mx-auto max-w-3xl font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+      {t("lp_finale_a")} <em className="not-italic text-premium">{t("lp_finale_em")}</em>
+      {t("lp_finale_b")}
+    </p>
+  );
+
   return (
-    <section className="relative overflow-hidden">
-      {/* Gradient mesh backdrop */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-brand-50 via-surface-muted to-surface-muted" />
-      <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-brand-200/40 blur-3xl" />
+    <section className="hero-section relative overflow-clip bg-surface">
+      {/* A whisper of indigo from the top. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_45%_at_50%_0%,_var(--brand-50),_transparent_70%)]" />
 
-      <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-700">
-            <Sparkles size={13} /> {t("brand_tag")}
-          </span>
-          <h1 className="mx-auto mt-5 max-w-3xl font-display text-4xl font-extrabold tracking-tight text-ink sm:text-6xl">
-            {t("lp_hero_title")}
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base text-ink-secondary sm:text-lg">
-            {t("lp_hero_sub")}
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            {user ? (
-              <Button href={roleHome(user)} size="lg">
-                {t("lp_dashboard_cta")}
-              </Button>
-            ) : (
-              <>
-                <Button href="/register" size="lg">
-                  {t("lp_cta_start")}
-                </Button>
-                <Button href="/teachers" size="lg" variant="secondary">
-                  {t("lp_cta_browse")}
-                </Button>
-              </>
-            )}
-          </div>
-        </motion.div>
+      <HeroStage copy={copy} finale={finale} />
 
-        {/* Floating product mini-cards (hidden on small screens) */}
-        <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
-          <FloatingCard className="left-2 top-24" delay={0.3}>
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
-                A
+      {/* The platform, read out loud. */}
+      <div className="border-y border-line py-4">
+        <div className="animate-marquee flex w-max items-center gap-10 whitespace-nowrap text-xs font-medium uppercase tracking-[0.24em] text-ink-muted">
+          {Array.from({ length: 4 }).flatMap((_, dup) =>
+            ticker.map((item, i) => (
+              <span key={`${dup}-${i}`} className="flex items-center gap-10">
+                {item}
+                <span className="h-1 w-1 rounded-full bg-brand-400" aria-hidden />
               </span>
-              <div className="text-left">
-                <div className="flex items-center gap-1 text-xs font-semibold text-ink">
-                  Aysel M.{" "}
-                  <span className="rounded-full px-1.5 text-[8px] font-bold text-white [background:var(--premium-gradient)]">
-                    <Crown size={8} className="inline" />
-                  </span>
-                </div>
-                <div className="text-[10px] text-ink-muted">{t("lp_float_teacher")}</div>
-              </div>
-            </div>
-          </FloatingCard>
-          <FloatingCard className="right-4 top-16" delay={0.5}>
-            <div className="flex items-center gap-2 text-left">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-success-bg text-success">
-                <FileText size={15} />
-              </span>
-              <div>
-                <div className="text-xs font-semibold text-ink">{t("lp_float_exam")}</div>
-                <div className="text-[10px] text-ink-muted">{t("lp_float_exam_sub")}</div>
-              </div>
-            </div>
-          </FloatingCard>
-          <FloatingCard className="bottom-16 right-10" delay={0.7}>
-            <div className="flex items-center gap-2 text-left">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-600">
-                <CalendarDays size={15} />
-              </span>
-              <div>
-                <div className="text-xs font-semibold text-ink">15:00 — Nigar</div>
-                <div className="text-[10px] text-ink-muted">{t("lp_float_lesson")}</div>
-              </div>
-            </div>
-          </FloatingCard>
+            )),
+          )}
         </div>
       </div>
     </section>

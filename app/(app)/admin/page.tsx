@@ -28,7 +28,7 @@ import { FadeIn } from "@/components/ui/motion";
 
 const ROLE_TONE = {
   teacher: "brand",
-  hirer: "info",
+  staff: "info",
   student: "success",
 } as const;
 
@@ -62,13 +62,13 @@ function AdminDashboard() {
             <Wallet size={15} /> {t("admin_revenue_total")}
           </div>
           <div className="mt-1 font-display text-3xl font-bold text-ink">
-            {data ? `${data.revenue.total_azn} AZN` : "—"}
+            {data ? `${data.revenue.total_azn} AZN` : "–"}
           </div>
         </div>
         <div className="text-right text-sm">
           <div className="text-ink-muted">{t("admin_revenue_this_month")}</div>
           <div className="font-display text-lg font-bold text-ink">
-            {data ? `${data.revenue.this_month_azn} AZN` : "—"}
+            {data ? `${data.revenue.this_month_azn} AZN` : "–"}
           </div>
         </div>
       </Link>
@@ -95,7 +95,7 @@ function AdminDashboard() {
             ) : (
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <RoleTile icon={GraduationCap} label={t("role_teacher")} value={data.users.teachers} />
-                <RoleTile icon={Briefcase} label={t("role_hirer")} value={data.users.hirers} />
+                <RoleTile icon={Briefcase} label={t("role_staff")} value={data.users.staff} />
                 <RoleTile icon={UserRound} label={t("role_student")} value={data.users.students} />
               </div>
             )}
@@ -169,7 +169,7 @@ function MiniStat({ icon: Icon, label, value }: { icon: typeof Users; label: str
     <div className="flex items-center gap-2">
       <Icon size={15} className="text-ink-muted" />
       <div>
-        <div className="font-display text-base font-bold text-ink">{value ?? "—"}</div>
+        <div className="font-display text-base font-bold text-ink">{value ?? "–"}</div>
         <div className="text-[11px] text-ink-muted">{label}</div>
       </div>
     </div>

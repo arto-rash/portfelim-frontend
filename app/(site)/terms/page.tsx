@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Use — Portfelim",
+  title: "Terms of Use – Portfelim",
   description:
     "The terms that govern your use of Portfelim, the AI exam generator for teachers.",
 };

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { api, ApiError, type Resource } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -19,15 +19,19 @@ const OTHER = "__other__";
 
 function NewExam() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, refresh } = useAuth();
   const { t } = useI18n();
+
+  // Same generator, two products: exams and homework (smaller by default).
+  const purpose = searchParams.get("purpose") === "homework" ? "homework" : "exam";
 
   const [title, setTitle] = useState("");
   const [langChoice, setLangChoice] = useState(AUTO);
   const [customLang, setCustomLang] = useState("");
   const language = (langChoice === OTHER ? customLang : langChoice).trim();
-  const [numMcq, setNumMcq] = useState<number | "">(5);
-  const [numOpen, setNumOpen] = useState<number | "">(3);
+  const [numMcq, setNumMcq] = useState<number | "">(purpose === "homework" ? 3 : 5);
+  const [numOpen, setNumOpen] = useState<number | "">(purpose === "homework" ? 2 : 3);
   const [numVariants, setNumVariants] = useState<number | "">(1);
   const [instructions, setInstructions] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -65,6 +69,7 @@ function NewExam() {
     try {
       const fd = new FormData();
       fd.append("title", title);
+      fd.append("purpose", purpose);
       fd.append("language", language);
       fd.append("num_mcq", String(mcq));
       fd.append("num_open", String(open));
@@ -75,7 +80,8 @@ function NewExam() {
 
       await api.createSet(fd);
       await refresh();
-      router.push("/exams"); // generation runs in the background; status shows there
+      // Generation runs in the background; status shows on the library page.
+      router.push(purpose === "homework" ? "/homework" : "/exams");
     } catch (err) {
       if (err instanceof ApiError && err.errors) {
         setError(Object.values(err.errors).flat().join(" "));
@@ -95,8 +101,12 @@ function NewExam() {
 
   return (
     <FadeIn className="mx-auto max-w-2xl px-4 py-8 pb-28">
-      <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("new_exam")}</h1>
-      <p className="mt-1 text-sm text-ink-muted">{t("new_exam_sub")}</p>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+        {purpose === "homework" ? t("new_homework") : t("new_exam")}
+      </h1>
+      <p className="mt-1 text-sm text-ink-muted">
+        {purpose === "homework" ? t("new_homework_sub") : t("new_exam_sub")}
+      </p>
 
       <form id="new-exam-form" onSubmit={handleSubmit} className="mt-6 space-y-5">
         {error && <div className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">{error}</div>}
@@ -266,7 +276,9 @@ function NewExam() {
 export default function NewExamPage() {
   return (
     <RequireRole roles={["teacher"]}>
-      <NewExam />
+      <Suspense fallback={null}>
+        <NewExam />
+      </Suspense>
     </RequireRole>
   );
 }

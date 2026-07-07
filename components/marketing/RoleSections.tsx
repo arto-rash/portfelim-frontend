@@ -23,11 +23,11 @@ const SECTIONS: {
   },
   {
     icon: Briefcase,
-    titleKey: "lp_role_hirers_title",
-    textKey: "lp_role_hirers_text",
-    ctaKey: "lp_role_hirers_cta",
+    titleKey: "lp_role_orgs_title",
+    textKey: "lp_role_orgs_text",
+    ctaKey: "lp_role_orgs_cta",
     href: "/teachers",
-    points: ["lp_role_hirers_p1", "lp_role_hirers_p2", "lp_role_hirers_p3"],
+    points: ["lp_role_orgs_p1", "lp_role_orgs_p2", "lp_role_orgs_p3"],
   },
   {
     icon: GraduationCap,

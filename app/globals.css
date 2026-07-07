@@ -245,3 +245,98 @@ math-field::part(menu-toggle) {
 .ProseMirror .selectedCell {
   background: #e0e7ff;
 }
+
+/* ---------------------------------------------------------------------------
+   Landing hero — the exam sheet that fills itself in.
+   The sheet rests beside the copy; scrolling straightens and grows it to
+   center stage while the AI writes and grades it, then indigo ink floods out
+   from behind it into a full-screen field where the finale line lands. JS
+   only feeds progress in via CSS custom properties (all 0 at rest) — first
+   paint is correct with no hydration jump. Touch devices, reduced motion and
+   short viewports get the static stack instead (pinned scrubbing on touch
+   reads as "stuck"); there the sheet plays the story as a timed loop.
+--------------------------------------------------------------------------- */
+
+/* Staggered hero entrance. */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-rise { animation: hero-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise { animation: none; }
+}
+
+/* Pure-CSS gate between the pinned stage and the static stack. */
+.hero-static { display: none; }
+@media (prefers-reduced-motion: reduce), (max-height: 559px), (pointer: coarse) {
+  .hero-static { display: block; }
+  .hero-stage { display: none; }
+  .hero-section { padding-top: 6.5rem; }
+}
+
+/* Stage geometry. --g grows the sheet from its resting slot to center stage;
+   --co fades/drifts the copy away. Rotation/lift are composed inline in JS
+   (they blend with the ink flood); only the resting slot and growth path
+   live here. */
+.hero-sheet {
+  --sw: calc(min(78vw, 22rem) + 4vw * var(--g, 0));
+  width: var(--sw);
+  left: calc(50vw - var(--sw) / 2);
+  top: calc(58vh + 2vh * var(--g, 0));
+}
+.hero-copy {
+  opacity: calc(1 - var(--co, 0));
+  transform: translateY(calc(-24px * var(--co, 0)));
+}
+@media (min-width: 1024px) {
+  .hero-sheet {
+    --sw: calc(min(34vw, 27rem) + 5vw * var(--g, 0));
+    left: calc(70vw - 17vw * var(--g, 0) - var(--sw) / 2);
+    top: 50vh;
+  }
+  .hero-copy { transform: translateX(calc(-6vw * var(--co, 0))); }
+}
+
+/* Infinite feature ticker under the hero. Content is duplicated an even
+   number of times, so -50% loops seamlessly. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 30s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee { animation: none; }
+}
+
+/* The AI demo card's typing caret. */
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.demo-caret { animation: caret-blink 0.9s step-end infinite; }
+
+/* Sheet content lands with a small rise as the AI "writes" it. */
+@keyframes sheet-item-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet-item-in { animation: sheet-item-in 320ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-item-in { animation: none; }
+}
+
+/* Scroll cue: the pill bobs gently; the chevrons cascade downward. */
+@keyframes cue-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+.cue-bob { animation: cue-bob 1.6s ease-in-out infinite; }
+@keyframes cue-chev {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(3px); }
+}
+.cue-chev { animation: cue-chev 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cue-bob, .cue-chev { animation: none; }
+}

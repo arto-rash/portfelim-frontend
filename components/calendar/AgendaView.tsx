@@ -61,7 +61,7 @@ export function AgendaView({
             </div>
 
             {dayOccurrences.length === 0 ? (
-              <p className="mt-1.5 text-xs text-ink-muted">—</p>
+              <p className="mt-1.5 text-xs text-ink-muted">–</p>
             ) : (
               <div className="mt-2 space-y-1.5">
                 {dayOccurrences.map((occ) => (

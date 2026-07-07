@@ -111,7 +111,7 @@ export function LessonModal({
               onChange={(e) => setStudentId(e.target.value ? Number(e.target.value) : "")}
               className={selectedStudent ? "pl-7" : ""}
             >
-              <option value="">—</option>
+              <option value="">–</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}

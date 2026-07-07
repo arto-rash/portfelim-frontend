@@ -81,15 +81,7 @@ export default function LoginPage() {
         <p className="text-center text-xs font-medium uppercase tracking-wide text-ink-muted">
           {t("demo_title")}
         </p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => signInWith("demo.admin@portfelim.app", DEMO_PASSWORD)}
-            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t("demo_admin")}
-          </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={submitting}
@@ -105,6 +97,22 @@ export default function LoginPage() {
             className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
           >
             {t("demo_student")}
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => signInWith("demo.qurum@portfelim.app", DEMO_PASSWORD)}
+            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+          >
+            {t("demo_qurum")}
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => signInWith("demo.admin@portfelim.app", DEMO_PASSWORD)}
+            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+          >
+            {t("demo_admin")}
           </button>
         </div>
       </div>
