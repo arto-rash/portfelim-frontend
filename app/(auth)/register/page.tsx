@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, type Role } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -24,8 +24,15 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [accepted, setAccepted] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Pick up an invite code from the URL (?ref=CODE) so the inviter gets credit.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) setReferralCode(ref);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,6 +47,7 @@ export default function RegisterPage() {
         passwordConfirmation,
         school: role === "teacher" ? school : undefined,
         organization: role === "staff" ? organization : undefined,
+        ref: referralCode,
       });
       router.push(roleHome({ role, is_admin: false }));
     } catch (err) {

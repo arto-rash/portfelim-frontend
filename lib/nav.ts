@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
+  Gift,
   Globe,
   GraduationCap,
   Home,
@@ -174,6 +175,7 @@ export function navFor(user: User): NavConfig {
       {
         labelKey: "nav_group_career",
         items: [
+          { labelKey: "nav_invite", href: "/invite", icon: Gift },
           { labelKey: "nav_my_profile", href: "/profile/public", icon: UserRound },
           { labelKey: "nav_jobs", href: "/jobs", icon: Briefcase },
           { labelKey: "nav_applications", href: "/applications", icon: Send },

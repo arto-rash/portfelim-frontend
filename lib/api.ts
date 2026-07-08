@@ -513,6 +513,15 @@ export type CreditPack = {
   best_value: boolean;
 };
 
+export type ReferralStatus = {
+  code: string;
+  invited: number;
+  max: number;
+  credits_per_referral: number;
+  credits_earned: number;
+  referrals: { name: string; joined_at: string | null }[];
+};
+
 export type RevenueRow = {
   id: number;
   kind: "credits" | "premium" | "org_plan";
@@ -695,6 +704,7 @@ export const api = {
     organization?: string | null;
     password: string;
     password_confirmation: string;
+    ref?: string;
   }) => request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
 
   login: (data: { email: string; password: string }) =>
@@ -714,6 +724,8 @@ export const api = {
   logout: () => request<{ message: string }>("/logout", { method: "POST" }),
 
   credits: () => request<{ credits: number; transactions: CreditTransaction[] }>("/credits"),
+
+  referralStatus: () => request<ReferralStatus>("/referrals"),
 
   creditPacks: () => request<{ packs: CreditPack[] }>("/credits/packs"),
 

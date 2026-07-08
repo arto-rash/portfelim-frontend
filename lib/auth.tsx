@@ -15,6 +15,7 @@ type AuthContextType = {
     passwordConfirmation: string;
     school?: string;
     organization?: string;
+    ref?: string;
   }) => Promise<void>;
   updateProfile: (data: {
     name: string;
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       organization: data.organization || null,
       password: data.password,
       password_confirmation: data.passwordConfirmation,
+      ref: data.ref,
     });
     setToken(token);
     setUser(user);
