@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
+  Globe,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -39,6 +40,9 @@ export type NavConfig = {
   mobileTabs: NavItem[];
 };
 
+/** Link back to the public landing page — shown in every role's bottom nav. */
+const SITE_LINK: NavItem = { labelKey: "nav_site", href: "/", icon: Globe };
+
 /** Single source of truth for the logged-in navigation, per role. */
 export function navFor(user: User): NavConfig {
   // Admins get a dedicated console, not the teacher app with an extra link.
@@ -67,6 +71,7 @@ export function navFor(user: User): NavConfig {
         },
       ],
       bottom: [
+        SITE_LINK,
         { labelKey: "nav_teacher_tools", href: "/dashboard", icon: Home },
         { labelKey: "nav_settings", href: "/profile", icon: Settings },
       ],
@@ -101,7 +106,7 @@ export function navFor(user: User): NavConfig {
           ],
         },
       ],
-      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
       cta: { labelKey: "nav_post_job", href: "/qurum/jobs?new=1", icon: Plus },
       mobileTabs: [
         { labelKey: "nav_org_home", href: "/qurum", icon: Building2 },
@@ -127,7 +132,7 @@ export function navFor(user: User): NavConfig {
           ],
         },
       ],
-      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
       mobileTabs: [
         { labelKey: "nav_home", href: "/student", icon: Home },
         { labelKey: "nav_student_assignments", href: "/student/assignments", icon: ClipboardCheck },
@@ -176,7 +181,7 @@ export function navFor(user: User): NavConfig {
         ],
       },
     ],
-    bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
+    bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
     cta: { labelKey: "nav_new_exam", href: "/new", icon: Plus },
     mobileTabs: [
       { labelKey: "nav_home", href: "/dashboard", icon: Home },
