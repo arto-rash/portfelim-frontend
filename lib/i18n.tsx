@@ -60,6 +60,9 @@ const en = {
   organization: "Organization",
   organization_ph: "School, course center, company…",
   register_subtitle: "Create your account",
+  register_agree_pre: "I have read and agree to the ",
+  register_agree_and: " and ",
+  register_agree_post: "",
 
   // qurum (organization) space
   nav_org_home: "Organization",
@@ -1202,6 +1205,9 @@ const az: Partial<Messages> = {
   organization: "Təşkilat",
   organization_ph: "Məktəb, kurs mərkəzi, şirkət…",
   register_subtitle: "Hesabınızı yaradın",
+  register_agree_pre: "",
+  register_agree_and: " və ",
+  register_agree_post: " ilə tanış oldum və razıyam",
 
   nav_teachers: "Müəllimlər",
   teachers_title: "Müəllimlər",
@@ -2054,6 +2060,9 @@ const ru: Partial<Messages> = {
   organization: "Организация",
   organization_ph: "Школа, учебный центр, компания…",
   register_subtitle: "Создайте аккаунт",
+  register_agree_pre: "Я принимаю: ",
+  register_agree_and: " и ",
+  register_agree_post: "",
 
   nav_teachers: "Учителя",
   teachers_title: "Учителя",

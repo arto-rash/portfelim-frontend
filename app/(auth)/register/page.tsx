@@ -23,6 +23,7 @@ export default function RegisterPage() {
   const [organization, setOrganization] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -128,6 +129,36 @@ export default function RegisterPage() {
             autoComplete="new-password"
           />
         </div>
+        <label className="flex items-start gap-2.5 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            required
+            checked={accepted}
+            onChange={(e) => setAccepted(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <span>
+            {t("register_agree_pre")}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-indigo-600 hover:underline"
+            >
+              {t("footer_terms")}
+            </Link>
+            {t("register_agree_and")}
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-indigo-600 hover:underline"
+            >
+              {t("footer_privacy")}
+            </Link>
+            {t("register_agree_post")}
+          </span>
+        </label>
         <button
           type="submit"
           disabled={submitting}
