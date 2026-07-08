@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`h-full antialiased ${inter.variable} ${manrope.variable}`}>
+    <html lang="az" className={`h-full antialiased ${inter.variable} ${manrope.variable}`}>
       <body className="min-h-full flex flex-col">
         <I18nProvider>
           <MotionProvider>
