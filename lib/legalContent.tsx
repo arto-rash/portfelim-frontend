@@ -83,10 +83,10 @@ export function LegalDocView({
           {UI.contents[lang]}
         </h2>
         <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
-          {doc.sections.map((s, i) => (
+          {doc.sections.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} className={linkClass}>
-                {i + 1}. {s.h[lang]}
+                {s.h[lang]}
               </a>
             </li>
           ))}
