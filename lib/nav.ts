@@ -7,7 +7,6 @@ import {
   FolderOpen,
   FolderUp,
   Gift,
-  Globe,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -41,17 +40,6 @@ export type NavConfig = {
   cta?: NavItem;
   /** 3-4 items for the mobile tab bar (CTA is injected in the middle). */
   mobileTabs: NavItem[];
-};
-
-/**
- * Link to the public landing site — shown in every role's bottom nav. The
- * marketing site is a separate deployment; set NEXT_PUBLIC_SITE_URL to its URL
- * (e.g. https://portfelim.app). Falls back to "/" for local dev.
- */
-const SITE_LINK: NavItem = {
-  labelKey: "nav_site",
-  href: process.env.NEXT_PUBLIC_SITE_URL || "/",
-  icon: Globe,
 };
 
 /** Single source of truth for the logged-in navigation, per role. */
@@ -94,7 +82,6 @@ export function navFor(user: User): NavConfig {
           : []),
       ],
       bottom: [
-        SITE_LINK,
         { labelKey: "nav_teacher_tools", href: "/dashboard", icon: Home },
         { labelKey: "nav_settings", href: "/profile", icon: Settings },
       ],
@@ -129,7 +116,7 @@ export function navFor(user: User): NavConfig {
           ],
         },
       ],
-      bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
       cta: { labelKey: "nav_post_job", href: "/qurum/jobs?new=1", icon: Plus },
       mobileTabs: [
         { labelKey: "nav_org_home", href: "/qurum", icon: Building2 },
@@ -155,7 +142,7 @@ export function navFor(user: User): NavConfig {
           ],
         },
       ],
-      bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
+      bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
       mobileTabs: [
         { labelKey: "nav_home", href: "/student", icon: Home },
         { labelKey: "nav_student_assignments", href: "/student/assignments", icon: ClipboardCheck },
@@ -224,7 +211,7 @@ export function navFor(user: User): NavConfig {
         ? [{ items: [{ labelKey: "nav_invite" as MessageKey, href: "/invite", icon: Gift }] }]
         : []),
     ],
-    bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
+    bottom: [{ labelKey: "nav_settings", href: "/profile", icon: Settings }],
     cta: { labelKey: "nav_new_exam", href: "/new", icon: Plus },
     mobileTabs: [
       { labelKey: "nav_home", href: "/dashboard", icon: Home },
