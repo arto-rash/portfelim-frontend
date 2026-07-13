@@ -43,8 +43,16 @@ export type NavConfig = {
   mobileTabs: NavItem[];
 };
 
-/** Link back to the public landing page — shown in every role's bottom nav. */
-const SITE_LINK: NavItem = { labelKey: "nav_site", href: "/", icon: Globe };
+/**
+ * Link to the public landing site — shown in every role's bottom nav. The
+ * marketing site is a separate deployment; set NEXT_PUBLIC_SITE_URL to its URL
+ * (e.g. https://portfelim.app). Falls back to "/" for local dev.
+ */
+const SITE_LINK: NavItem = {
+  labelKey: "nav_site",
+  href: process.env.NEXT_PUBLIC_SITE_URL || "/",
+  icon: Globe,
+};
 
 /** Single source of truth for the logged-in navigation, per role. */
 export function navFor(user: User): NavConfig {
