@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Pencil, Trash2, Users } from "lucide-react";
 import { api, downloadMaterialExport, type Classroom, type MaterialDetail } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { useOrg } from "@/lib/org";
 import { useI18n } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
@@ -114,21 +115,23 @@ function MaterialView() {
         <div className="flex items-center gap-2">
           {material.status === "completed" && (
             <>
-              <button
-                onClick={openClassModal}
-                disabled={busy}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  (material.classroom_ids?.length ?? 0) > 0
-                    ? "bg-brand-50 text-brand-700 hover:bg-brand-100"
-                    : "border border-line text-ink-secondary hover:bg-surface-muted"
-                }`}
-              >
-                <Users size={14} />
-                {(material.classroom_ids?.length ?? 0) > 0
-                  ? `${t("shared_to_classes")} (${material.classroom_ids?.length})`
-                  : t("share_to_classes")}
-              </button>
-              {membership && (
+              {FEATURES.classes && (
+                <button
+                  onClick={openClassModal}
+                  disabled={busy}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    (material.classroom_ids?.length ?? 0) > 0
+                      ? "bg-brand-50 text-brand-700 hover:bg-brand-100"
+                      : "border border-line text-ink-secondary hover:bg-surface-muted"
+                  }`}
+                >
+                  <Users size={14} />
+                  {(material.classroom_ids?.length ?? 0) > 0
+                    ? `${t("shared_to_classes")} (${material.classroom_ids?.length})`
+                    : t("share_to_classes")}
+                </button>
+              )}
+              {FEATURES.orgs && membership && (
                 <button
                   onClick={toggleShare}
                   disabled={busy}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Building2 } from "lucide-react";
 import { api, ApiError, type Resource } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { useOrg } from "@/lib/org";
 import { useI18n } from "@/lib/i18n";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -160,7 +161,7 @@ export function ResourcesPanel() {
                       {t("shared_badge")}
                     </span>
                   )}
-                  {membership && isMine && (
+                  {FEATURES.orgs && membership && isMine && (
                     <button
                       onClick={() => toggleShare(r)}
                       className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Clock, Link2, Users } from "lucide-react";
 import { api, type Quiz } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Badge } from "@/components/ui/Badge";
@@ -65,7 +66,7 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
             </Link>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
               <span className="flex items-center gap-1">
-                {q.classroom ? (
+                {FEATURES.classes && q.classroom ? (
                   <>
                     <Users size={11} /> {q.classroom.name}
                   </>

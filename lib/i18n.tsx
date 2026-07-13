@@ -209,7 +209,7 @@ const en = {
   // homework + assignments v2
   nav_homework: "Homework",
   homework_title: "Homework",
-  homework_sub: "AI-generated homework you can assign to your classes",
+  homework_sub: "AI-generated homework students can take online",
   new_homework: "New homework",
   new_homework_sub: "Upload material and let AI prepare practice questions",
   no_homework: "No homework yet",
@@ -1099,7 +1099,7 @@ const az: Partial<Messages> = {
   // ev tapşırığı + tapşırıqlar v2
   nav_homework: "Ev tapşırıqları",
   homework_title: "Ev tapşırıqları",
-  homework_sub: "AI ilə hazırlanan, siniflərinizə təyin edə biləcəyiniz tapşırıqlar",
+  homework_sub: "AI ilə hazırlanan, şagirdlərin onlayn həll edə biləcəyi tapşırıqlar",
   new_homework: "Yeni tapşırıq",
   new_homework_sub: "Materialı yükləyin, AI məşq sualları hazırlasın",
   no_homework: "Hələ ev tapşırığı yoxdur",
@@ -1993,7 +1993,7 @@ const ru: Partial<Messages> = {
   // домашние задания + задания v2
   nav_homework: "Домашка",
   homework_title: "Домашние задания",
-  homework_sub: "Задания, созданные ИИ, которые можно назначить классам",
+  homework_sub: "Задания, созданные ИИ, которые ученики решают онлайн",
   new_homework: "Новое задание",
   new_homework_sub: "Загрузите материал – ИИ подготовит практические вопросы",
   no_homework: "Пока нет домашних заданий",
