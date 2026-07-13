@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Classroom, type Quiz } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
@@ -32,9 +33,10 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
   const [customExpiry, setCustomExpiry] = useState("");
   const [opensSelection, setOpensSelection] = useState<"now" | "custom">("now");
   const [customOpens, setCustomOpens] = useState("");
+  const [durationSelection, setDurationSelection] = useState("none"); // minutes | "none"
 
   useEffect(() => {
-    if (open && classes === null) {
+    if (FEATURES.classes && open && classes === null) {
       api.classrooms().then(setClasses).catch(() => setClasses([]));
     }
   }, [open, classes]);
@@ -48,6 +50,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
     customExpiry?: string;
     opensSelection?: "now" | "custom";
     customOpens?: string;
+    durationSelection?: string;
   } = {}) {
     const aud = overrides.audience ?? audience;
     const pw = overrides.passwordRequired !== undefined ? overrides.passwordRequired : passwordRequired;
@@ -57,6 +60,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
     const expiryAt = overrides.customExpiry ?? customExpiry;
     const opens = overrides.opensSelection ?? opensSelection;
     const opensAt = overrides.customOpens ?? customOpens;
+    const duration = overrides.durationSelection ?? durationSelection;
 
     setBusy(true);
     try {
@@ -65,6 +69,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
         expires_in_minutes: expiry === "never" || expiry === "custom" ? null : Number(expiry),
         expires_at: expiry === "custom" && expiryAt ? new Date(expiryAt).toISOString() : null,
         opens_at: opens === "custom" && opensAt ? new Date(opensAt).toISOString() : null,
+        duration_minutes: duration === "none" ? null : Number(duration),
         password_required: pw,
         show_results: results,
         ai_grading: ai,
@@ -74,6 +79,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
       setPasswordRequired(q.password_required ?? null);
       setShowResults(q.show_results ?? true);
       setAiGrading(q.ai_grading ?? false);
+      setDurationSelection(q.duration_minutes ? String(q.duration_minutes) : "none");
     } catch (err) {
       alert(err instanceof ApiError ? err.message : "Could not share.");
     } finally {
@@ -116,19 +122,23 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
       <Modal open={open} onClose={() => setOpen(false)} title={t("share_title")}>
         {quiz ? (
           <>
-            {/* Audience */}
-            <Field label={t("share_audience")}>
-              <Select value={audience} onChange={(e) => onAudienceChange(e.target.value)} disabled={busy}>
-                <option value="link">{t("audience_link")}</option>
-                {(classes ?? []).map((c) => (
-                  <option key={c.id} value={String(c.id)}>
-                    {t("audience_class")}: {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            {audience !== "link" && (
-              <p className="mt-1 text-xs text-ink-muted">{t("audience_class_hint")}</p>
+            {/* Audience — class shares only exist while classes are enabled */}
+            {FEATURES.classes && (
+              <>
+                <Field label={t("share_audience")}>
+                  <Select value={audience} onChange={(e) => onAudienceChange(e.target.value)} disabled={busy}>
+                    <option value="link">{t("audience_link")}</option>
+                    {(classes ?? []).map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {t("audience_class")}: {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                {audience !== "link" && (
+                  <p className="mt-1 text-xs text-ink-muted">{t("audience_class_hint")}</p>
+                )}
+              </>
             )}
 
             {/* Link */}
@@ -246,6 +256,28 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
                 </Button>
               </div>
             )}
+
+            {/* Time limit per attempt */}
+            <div className="mt-3">
+              <Field label={t("duration_label")} hint={t("duration_hint")}>
+                <Select
+                  value={durationSelection}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDurationSelection(v);
+                    share({ durationSelection: v });
+                  }}
+                  disabled={busy}
+                >
+                  <option value="none">{t("duration_none")}</option>
+                  {[10, 15, 20, 30, 45, 60, 90, 120, 180].map((m) => (
+                    <option key={m} value={String(m)}>
+                      {m} {t("duration_minutes_suffix")}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
 
             {/* Results visibility */}
             <div className="mt-4 flex items-center justify-between">

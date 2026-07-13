@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -90,22 +91,26 @@ export default function LoginPage() {
           >
             {t("demo_teacher")}
           </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => signInWith("demo.student@portfelim.app", DEMO_PASSWORD)}
-            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t("demo_student")}
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => signInWith("demo.qurum@portfelim.app", DEMO_PASSWORD)}
-            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t("demo_qurum")}
-          </button>
+          {FEATURES.students && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => signInWith("demo.student@portfelim.app", DEMO_PASSWORD)}
+              className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+            >
+              {t("demo_student")}
+            </button>
+          )}
+          {FEATURES.orgs && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => signInWith("demo.qurum@portfelim.app", DEMO_PASSWORD)}
+              className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
+            >
+              {t("demo_qurum")}
+            </button>
+          )}
           <button
             type="button"
             disabled={submitting}

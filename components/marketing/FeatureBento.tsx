@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  CalendarDays,
   CheckCircle2,
-  FileText,
+  ClipboardCheck,
+  FolderUp,
   Languages,
   PenLine,
-  UserRound,
+  TimerReset,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -18,10 +18,10 @@ const TILES: {
   large?: boolean;
 }[] = [
   { icon: PenLine, titleKey: "feature_ai_title", textKey: "feature_ai_text", large: true },
-  { icon: UserRound, titleKey: "lp_bento_profile_title", textKey: "lp_bento_profile_text" },
-  { icon: FileText, titleKey: "lp_bento_jobs_title", textKey: "lp_bento_jobs_text" },
-  { icon: CalendarDays, titleKey: "lp_bento_calendar_title", textKey: "lp_bento_calendar_text" },
+  { icon: TimerReset, titleKey: "lp_bento_share_title", textKey: "lp_bento_share_text" },
   { icon: CheckCircle2, titleKey: "feature_quiz_title", textKey: "feature_quiz_text" },
+  { icon: ClipboardCheck, titleKey: "lp_bento_hw_title", textKey: "lp_bento_hw_text" },
+  { icon: FolderUp, titleKey: "lp_bento_resources_title", textKey: "lp_bento_resources_text" },
   { icon: Languages, titleKey: "feature_lang_title", textKey: "feature_lang_text" },
 ];
 

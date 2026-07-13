@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Clock } from "lucide-react";
 import { api, ApiError, type PublicQuestion } from "@/lib/api";
 import { Content } from "@/components/Content";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -12,6 +13,16 @@ import { useI18n } from "@/lib/i18n";
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 type Step = "form" | "quiz" | "done";
 type Info = Awaited<ReturnType<typeof api.quizInfo>>;
+
+function fmtCountdown(totalSeconds: number): string {
+  const s = Math.max(0, totalSeconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss.padStart(2, "0")}`;
+}
 
 export default function StudentQuizPage() {
   const params = useParams<{ id: string }>();
@@ -38,6 +49,11 @@ export default function StudentQuizPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Timed attempts: server-provided deadline → countdown → auto-submit at 0.
+  const [deadlineAt, setDeadlineAt] = useState<Date | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const autoSubmitted = useRef(false);
+
   const loadInfo = useCallback(async () => {
     try {
       const data = await api.quizInfo(id);
@@ -61,6 +77,7 @@ export default function StudentQuizPage() {
       setToken(data.token);
       setQuestions(data.questions);
       setTitle(data.title);
+      setDeadlineAt(data.deadline_at ? new Date(data.deadline_at) : null);
       setStep("quiz");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && info?.requires_login) {
@@ -75,8 +92,7 @@ export default function StudentQuizPage() {
     }
   }
 
-  async function submit() {
-    if (!(await confirm({ message: t("confirm_submit"), confirmLabel: t("submit_answers") }))) return;
+  const doSubmit = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
@@ -87,7 +103,28 @@ export default function StudentQuizPage() {
     } finally {
       setBusy(false);
     }
+  }, [id, token, answers]);
+
+  async function submit() {
+    if (!(await confirm({ message: t("confirm_submit"), confirmLabel: t("submit_answers") }))) return;
+    await doSubmit();
   }
+
+  // Tick the countdown once a second; hand in automatically when it hits 0.
+  useEffect(() => {
+    if (step !== "quiz" || !deadlineAt) return;
+    const tick = () => setSecondsLeft(Math.ceil((deadlineAt.getTime() - Date.now()) / 1000));
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [step, deadlineAt]);
+
+  useEffect(() => {
+    if (step === "quiz" && secondsLeft !== null && secondsLeft <= 0 && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      void doSubmit();
+    }
+  }, [step, secondsLeft, doSubmit]);
 
   let mcqNo = 0;
   let openNo = 0;
@@ -130,6 +167,12 @@ export default function StudentQuizPage() {
             <p className="mt-2 text-sm text-slate-600">{t("quiz_students_only")}</p>
           ) : (
             <>
+              {info.duration_minutes != null && (
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-600">
+                  <Clock size={14} className="text-slate-400" />
+                  {t("duration_notice")} <span className="font-semibold">{info.duration_minutes} {t("duration_minutes_suffix")}</span>
+                </p>
+              )}
               {!user && <p className="mt-1 text-sm text-slate-500">{t("enter_name")}</p>}
               {!user && (
                 <input
@@ -160,6 +203,22 @@ export default function StudentQuizPage() {
 
       {step === "quiz" && (
         <div>
+          {secondsLeft !== null && (
+            <div
+              className={`sticky top-3 z-10 mb-4 flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-sm backdrop-blur ${
+                secondsLeft <= 60
+                  ? "border-red-200 bg-red-50/95 text-red-700"
+                  : secondsLeft <= 300
+                    ? "border-amber-200 bg-amber-50/95 text-amber-800"
+                    : "border-slate-200 bg-white/95 text-slate-700"
+              }`}
+              role="timer"
+              aria-live="polite"
+            >
+              <Clock size={15} />
+              {t("time_left")}: <span className="tabular-nums">{fmtCountdown(secondsLeft)}</span>
+            </div>
+          )}
           <h1 className="text-xl font-bold text-slate-900">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{user?.name ?? name}</p>
 

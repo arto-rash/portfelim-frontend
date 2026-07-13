@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/LanguageSelector";
 
@@ -12,24 +13,33 @@ export function SiteFooter() {
       titleKey: "footer_for_teachers",
       links: [
         { href: "/register", labelKey: "footer_link_ai_exams" },
-        { href: "/teachers", labelKey: "footer_link_profiles" },
-        { href: "/jobs", labelKey: "footer_link_find_jobs" },
-      ],
-    },
-    {
-      titleKey: "footer_for_orgs",
-      links: [
-        { href: "/register", labelKey: "footer_link_post_job" },
-        { href: "/teachers", labelKey: "footer_link_browse_teachers" },
-      ],
-    },
-    {
-      titleKey: "footer_for_students",
-      links: [
         { href: "/quiz", labelKey: "footer_link_take_quiz" },
-        { href: "/register", labelKey: "footer_link_my_lessons" },
+        ...(FEATURES.profiles ? [{ href: "/teachers", labelKey: "footer_link_profiles" as const }] : []),
+        ...(FEATURES.jobs ? [{ href: "/jobs", labelKey: "footer_link_find_jobs" as const }] : []),
       ],
     },
+    ...(FEATURES.orgs
+      ? [
+          {
+            titleKey: "footer_for_orgs" as const,
+            links: [
+              { href: "/register", labelKey: "footer_link_post_job" as const },
+              { href: "/teachers", labelKey: "footer_link_browse_teachers" as const },
+            ],
+          },
+        ]
+      : []),
+    ...(FEATURES.students
+      ? [
+          {
+            titleKey: "footer_for_students" as const,
+            links: [
+              { href: "/quiz", labelKey: "footer_link_take_quiz" as const },
+              { href: "/register", labelKey: "footer_link_my_lessons" as const },
+            ],
+          },
+        ]
+      : []),
     {
       titleKey: "footer_company",
       links: [
@@ -54,7 +64,7 @@ export function SiteFooter() {
               <LanguageSelector dropUp className="inline-block" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-8 text-sm sm:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-8 text-sm ${columns.length >= 4 ? "sm:grid-cols-4" : ""}`}>
             {columns.map((column) => (
               <div key={column.titleKey}>
                 <p className="font-semibold text-ink">{t(column.titleKey)}</p>

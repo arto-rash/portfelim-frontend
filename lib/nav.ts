@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
+  FolderUp,
   Gift,
   Globe,
   GraduationCap,
@@ -20,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { User } from "./api";
+import { FEATURES } from "./features";
 import type { MessageKey } from "./i18n";
 
 export type NavItem = {
@@ -58,18 +60,30 @@ export function navFor(user: User): NavConfig {
           items: [
             { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
             { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
-            { labelKey: "nav_admin_orgs", href: "/admin/orgs", icon: Building2 },
-            { labelKey: "nav_admin_jobs", href: "/admin/jobs", icon: Briefcase },
+            ...(FEATURES.orgs
+              ? [{ labelKey: "nav_admin_orgs" as MessageKey, href: "/admin/orgs", icon: Building2 }]
+              : []),
+            ...(FEATURES.jobs
+              ? [{ labelKey: "nav_admin_jobs" as MessageKey, href: "/admin/jobs", icon: Briefcase }]
+              : []),
             { labelKey: "nav_admin_resources", href: "/admin/resources", icon: FolderOpen },
           ],
         },
-        {
-          labelKey: "nav_group_browse",
-          items: [
-            { labelKey: "nav_teachers", href: "/teachers", icon: GraduationCap },
-            { labelKey: "nav_jobs", href: "/jobs", icon: FileText },
-          ],
-        },
+        ...(FEATURES.profiles || FEATURES.jobs
+          ? [
+              {
+                labelKey: "nav_group_browse" as MessageKey,
+                items: [
+                  ...(FEATURES.profiles
+                    ? [{ labelKey: "nav_teachers" as MessageKey, href: "/teachers", icon: GraduationCap }]
+                    : []),
+                  ...(FEATURES.jobs
+                    ? [{ labelKey: "nav_jobs" as MessageKey, href: "/jobs", icon: FileText }]
+                    : []),
+                ],
+              },
+            ]
+          : []),
       ],
       bottom: [
         SITE_LINK,
@@ -79,7 +93,7 @@ export function navFor(user: User): NavConfig {
       mobileTabs: [
         { labelKey: "nav_admin_home", href: "/admin", icon: LayoutDashboard },
         { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
-        { labelKey: "nav_admin_jobs", href: "/admin/jobs", icon: Briefcase },
+        { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
       ],
     };
   }
@@ -142,7 +156,7 @@ export function navFor(user: User): NavConfig {
     };
   }
 
-  // teacher
+  // Teacher — the AI-first core: create tests, homework, and resources.
   return {
     sections: [
       {
@@ -154,17 +168,22 @@ export function navFor(user: User): NavConfig {
           { labelKey: "nav_exams", href: "/exams", icon: FileText },
           { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
           { labelKey: "nav_materials", href: "/materials", icon: FolderOpen },
+          { labelKey: "nav_resources", href: "/resources", icon: FolderUp },
         ],
       },
-      {
-        labelKey: "nav_group_schedule",
-        items: [
-          { labelKey: "nav_classes", href: "/classes", icon: Users },
-          { labelKey: "nav_calendar", href: "/calendar", icon: CalendarDays },
-        ],
-      },
+      ...(FEATURES.classes
+        ? [
+            {
+              labelKey: "nav_group_schedule" as MessageKey,
+              items: [
+                { labelKey: "nav_classes" as MessageKey, href: "/classes", icon: Users },
+                { labelKey: "nav_calendar" as MessageKey, href: "/calendar", icon: CalendarDays },
+              ],
+            },
+          ]
+        : []),
       // Qurum entry only for ACTIVE members — most teachers never see it.
-      ...(user.org_memberships?.some((m) => m.status === "active")
+      ...(FEATURES.orgs && user.org_memberships?.some((m) => m.status === "active")
         ? [
             {
               labelKey: "nav_group_org" as MessageKey,
@@ -172,23 +191,37 @@ export function navFor(user: User): NavConfig {
             },
           ]
         : []),
-      {
-        labelKey: "nav_group_career",
-        items: [
-          { labelKey: "nav_invite", href: "/invite", icon: Gift },
-          { labelKey: "nav_my_profile", href: "/profile/public", icon: UserRound },
-          { labelKey: "nav_jobs", href: "/jobs", icon: Briefcase },
-          { labelKey: "nav_applications", href: "/applications", icon: Send },
-          { labelKey: "nav_teachers", href: "/teachers", icon: GraduationCap },
-        ],
-      },
+      ...(FEATURES.profiles || FEATURES.jobs
+        ? [
+            {
+              labelKey: "nav_group_career" as MessageKey,
+              items: [
+                ...(FEATURES.profiles
+                  ? [{ labelKey: "nav_my_profile" as MessageKey, href: "/profile/public", icon: UserRound }]
+                  : []),
+                ...(FEATURES.jobs
+                  ? [
+                      { labelKey: "nav_jobs" as MessageKey, href: "/jobs", icon: Briefcase },
+                      { labelKey: "nav_applications" as MessageKey, href: "/applications", icon: Send },
+                    ]
+                  : []),
+                ...(FEATURES.profiles
+                  ? [{ labelKey: "nav_teachers" as MessageKey, href: "/teachers", icon: GraduationCap }]
+                  : []),
+              ],
+            },
+          ]
+        : []),
+      ...(FEATURES.referrals
+        ? [{ items: [{ labelKey: "nav_invite" as MessageKey, href: "/invite", icon: Gift }] }]
+        : []),
     ],
     bottom: [SITE_LINK, { labelKey: "nav_settings", href: "/profile", icon: Settings }],
     cta: { labelKey: "nav_new_exam", href: "/new", icon: Plus },
     mobileTabs: [
       { labelKey: "nav_home", href: "/dashboard", icon: Home },
       { labelKey: "nav_exams", href: "/exams", icon: FileText },
-      { labelKey: "nav_calendar", href: "/calendar", icon: CalendarDays },
+      { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
     ],
   };
 }

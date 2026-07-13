@@ -289,6 +289,7 @@ export type Quiz = {
   ai_grading?: boolean;
   opens_at?: string | null;
   expires_at: string | null;
+  duration_minutes?: number | null;
   submissions_count?: number;
   submissions?: QuizSubmission[];
   created_at: string;
@@ -765,6 +766,7 @@ export const api = {
       expires_in_minutes?: number | null;
       expires_at?: string | null;
       opens_at?: string | null;
+      duration_minutes?: number | null;
       password_required?: boolean | null;
       show_results?: boolean | null;
       ai_grading?: boolean | null;
@@ -777,6 +779,7 @@ export const api = {
         expires_in_minutes: options?.expires_in_minutes ?? null,
         expires_at: options?.expires_at ?? null,
         opens_at: options?.opens_at ?? null,
+        duration_minutes: options?.duration_minutes ?? null,
         password_required: options?.password_required ?? null,
         show_results: options?.show_results ?? null,
         ai_grading: options?.ai_grading ?? null,
@@ -824,6 +827,7 @@ export const api = {
       opens_at: string | null;
       not_yet_open: boolean;
       expires_at: string | null;
+      duration_minutes: number | null;
       password_required: boolean;
       requires_login: boolean;
       show_results: boolean;
@@ -834,6 +838,7 @@ export const api = {
       token: string;
       title: string;
       resumed?: boolean;
+      deadline_at?: string | null;
       questions: PublicQuestion[];
       // 409 body when already submitted (thrown as ApiError instead)
     }>(`/public/quiz/${id}/start`, {

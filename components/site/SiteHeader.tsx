@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -20,8 +21,8 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   const links = [
-    { href: "/teachers", label: t("nav_teachers") },
-    { href: "/jobs", label: t("nav_jobs") },
+    ...(FEATURES.profiles ? [{ href: "/teachers", label: t("nav_teachers") }] : []),
+    ...(FEATURES.jobs ? [{ href: "/jobs", label: t("nav_jobs") }] : []),
     { href: "/blog", label: t("footer_blog") },
   ];
 

@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ApiError, type Role } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { RolePicker } from "@/components/RolePicker";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
-const ENABLED_ROLES: Role[] = ["teacher", "staff", "student"];
+// Staff/student signup is dormant while the product focuses on the AI
+// creators for teachers — flip the flags in lib/features.ts to restore.
+const ENABLED_ROLES: Role[] = [
+  "teacher",
+  ...(FEATURES.orgs ? (["staff"] as Role[]) : []),
+  ...(FEATURES.students ? (["student"] as Role[]) : []),
+];
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -24,15 +31,15 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [accepted, setAccepted] = useState(false);
-  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
+  // Invite code from the URL (?ref=CODE) so the inviter gets credit. Read
+  // lazily on the client only — never rendered, so hydration stays clean.
+  const [referralCode] = useState<string | undefined>(() =>
+    typeof window === "undefined"
+      ? undefined
+      : new URLSearchParams(window.location.search).get("ref") ?? undefined,
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  // Pick up an invite code from the URL (?ref=CODE) so the inviter gets credit.
-  useEffect(() => {
-    const ref = new URLSearchParams(window.location.search).get("ref");
-    if (ref) setReferralCode(ref);
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,7 +79,9 @@ export default function RegisterPage() {
         {error && (
           <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
         )}
-        <RolePicker value={role} onChange={setRole} enabledRoles={ENABLED_ROLES} />
+        {ENABLED_ROLES.length > 1 && (
+          <RolePicker value={role} onChange={setRole} enabledRoles={ENABLED_ROLES} />
+        )}
         <div>
           <label className="block text-sm font-medium text-slate-700">{t("full_name")}</label>
           <input

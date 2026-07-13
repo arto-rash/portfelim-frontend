@@ -15,11 +15,9 @@ export function Hero() {
     t("nav_exams"),
     t("nav_homework"),
     t("ticker_ai_grading"),
-    t("nav_classes"),
     t("nav_materials"),
-    t("nav_admin_orgs"),
-    t("nav_teachers"),
-    t("nav_jobs"),
+    t("nav_resources"),
+    t("feature_lang_title"),
   ];
 
   const copy = (
@@ -49,8 +47,8 @@ export function Hero() {
             <Button href="/register" size="lg">
               {t("lp_cta_start")}
             </Button>
-            <Button href="/teachers" size="lg" variant="secondary">
-              {t("lp_cta_browse")}
+            <Button href="/login" size="lg" variant="secondary">
+              {t("lp_cta_demo")}
             </Button>
           </>
         )}
