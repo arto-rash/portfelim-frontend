@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
-import { roleHome } from "@/lib/roleHome";
+import { roleHome, roleSupported } from "@/lib/roleHome";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
 // Public demo accounts (created by the backend DemoSeeder). Credentials are
@@ -15,7 +15,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 const DEMO_PASSWORD = "demopass123";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -28,6 +28,12 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(emailToUse, passwordToUse);
+      // Student / qurum accounts are dormant in the AI-first app.
+      if (!roleSupported(user)) {
+        await logout();
+        setError(t("login_unsupported_role"));
+        return;
+      }
       router.push(roleHome(user));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
