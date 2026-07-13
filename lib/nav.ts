@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
-  FolderUp,
   Gift,
   GraduationCap,
   Home,
@@ -162,8 +161,8 @@ export function navFor(user: User): NavConfig {
         items: [
           { labelKey: "nav_exams", href: "/exams", icon: FileText },
           { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
+          // Resources (uploads) live as a tab inside Materials — no separate item.
           { labelKey: "nav_materials", href: "/materials", icon: FolderOpen },
-          { labelKey: "nav_resources", href: "/resources", icon: FolderUp },
         ],
       },
       ...(FEATURES.classes

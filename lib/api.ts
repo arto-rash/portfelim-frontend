@@ -540,6 +540,17 @@ export type RevenueReport = {
   purchases: Paginated<RevenueRow>;
 };
 
+export type RecentSet = {
+  id: number;
+  group_id: string | null;
+  title: string;
+  language: string;
+  variant_count: number;
+  processing: boolean;
+  failed: boolean;
+  created_at: string;
+};
+
 export type TeacherOverview = {
   credits: number;
   premium: PremiumState;
@@ -548,16 +559,12 @@ export type TeacherOverview = {
   exams: {
     total: number;
     processing: number;
-    recent: {
-      id: number;
-      group_id: string | null;
-      title: string;
-      language: string;
-      variant_count: number;
-      processing: boolean;
-      failed: boolean;
-      created_at: string;
-    }[];
+    recent: RecentSet[];
+  };
+  homework: {
+    total: number;
+    processing: number;
+    recent: RecentSet[];
   };
   quizzes: { total: number; ungraded_submissions: number };
   applications: {

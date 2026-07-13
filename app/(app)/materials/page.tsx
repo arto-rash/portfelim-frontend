@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BookOpen, FileText, ListChecks, Sparkles } from "lucide-react";
 import { api, type Material, type MaterialKind } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -90,7 +91,9 @@ function MaterialsTab() {
                 </Badge>
               )}
               {m.status === "failed" && <Badge tone="danger">{t("failed_status")}</Badge>}
-              {m.organization_id && <Badge tone="brand" size="sm">{t("shared_to_org")}</Badge>}
+              {FEATURES.orgs && m.organization_id && (
+                <Badge tone="brand" size="sm">{t("shared_to_org")}</Badge>
+              )}
             </div>
             <div className="mt-3 font-semibold text-ink">{m.title}</div>
             <p className="mt-0.5 text-xs text-ink-muted">
