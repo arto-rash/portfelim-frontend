@@ -7,6 +7,7 @@ import { api, downloadGroupZip, type QuestionSet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Badge } from "@/components/ui/Badge";
@@ -136,15 +137,23 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                       >
                         {t("variants")} {v.variant_number}
                       </Link>
+                    ) : v.status === "failed" ? (
+                      <span
+                        key={v.id}
+                        className="inline-flex items-center gap-1 rounded-md border border-danger/30 px-2 py-1 text-xs font-medium text-danger"
+                      >
+                        <span title={v.error_message ?? ""}>
+                          {t("variants")} {v.variant_number} ✕
+                        </span>
+                        <RetryButton id={v.id} onDone={load} compact />
+                      </span>
                     ) : (
                       <span
                         key={v.id}
                         title={v.error_message ?? ""}
-                        className={`rounded-md border px-2 py-1 text-xs font-medium ${
-                          v.status === "failed" ? "border-danger/30 text-danger" : "border-warning/30 text-warning"
-                        }`}
+                        className="rounded-md border border-warning/30 px-2 py-1 text-xs font-medium text-warning"
                       >
-                        {t("variants")} {v.variant_number} {v.status === "failed" ? "✕" : "⏳"}
+                        {t("variants")} {v.variant_number} ⏳
                       </span>
                     ),
                   )}
@@ -169,8 +178,11 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                     {t("open_edit")}
                   </Link>
                 ) : first.status === "failed" ? (
-                  <span className="text-danger" title={first.error_message ?? ""}>
-                    {t("failed_status")}
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-danger" title={first.error_message ?? ""}>
+                      {t("failed_status")}
+                    </span>
+                    <RetryButton id={first.id} onDone={load} />
                   </span>
                 ) : (
                   <span className="text-warning">{t("preparing")}</span>

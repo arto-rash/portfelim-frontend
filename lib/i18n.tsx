@@ -748,6 +748,8 @@ const en = {
   preparing_sub: "The AI is generating questions – this updates automatically.",
   gen_failed: "Generation failed",
   credits_refunded: "Your credits were refunded.",
+  retrying: "Retrying…",
+  retry_failed: "Retry failed. Please try again.",
 
   // resources / admin
   resources_sub: "Upload teaching material once and reuse it across exams. Images, PDF, DOCX, PPTX and web pages.",
@@ -1655,6 +1657,8 @@ const az: Partial<Messages> = {
   preparing_sub: "Süni intellekt suallar yaradır – avtomatik yenilənir.",
   gen_failed: "Yaratma alınmadı",
   credits_refunded: "Kreditləriniz qaytarıldı.",
+  retrying: "Yenidən...",
+  retry_failed: "Alınmadı, bir daha yoxlayın.",
 
   resources_sub: "Tədris materialını bir dəfə yükləyin və imtahanlarda təkrar istifadə edin. Şəkil, PDF, DOCX, PPTX və veb səhifələr.",
   upload_files: "Faylları yüklə",
@@ -2549,6 +2553,8 @@ const ru: Partial<Messages> = {
   preparing_sub: "ИИ создаёт вопросы – обновится автоматически.",
   gen_failed: "Не удалось создать",
   credits_refunded: "Кредиты возвращены.",
+  retrying: "Повтор…",
+  retry_failed: "Не удалось повторить.",
 
   resources_sub: "Загрузите материал один раз и используйте в разных экзаменах. Изображения, PDF, DOCX, PPTX и веб-страницы.",
   upload_files: "Загрузить файлы",

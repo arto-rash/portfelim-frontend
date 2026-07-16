@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { RetryButton } from "@/components/RetryButton";
 
 type EditQ = {
   type: "mcq" | "open";
@@ -216,9 +217,12 @@ function Editor() {
         <p className="mt-1 text-sm text-slate-500">
           {set.error_message || ""} {t("credits_refunded")}
         </p>
-        <Link href="/exams" className="mt-4 inline-block text-sm text-indigo-600 hover:underline">
-          ← {t("back_to_exams")}
-        </Link>
+        <div className="mt-4 flex items-center justify-center gap-4">
+          <RetryButton id={id} onDone={load} />
+          <Link href="/exams" className="text-sm text-indigo-600 hover:underline">
+            ← {t("back_to_exams")}
+          </Link>
+        </div>
       </div>
     );
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ChevronRight,
   ClipboardCheck,
@@ -18,6 +18,7 @@ import { FEATURES } from "@/lib/features";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { BuyCreditsButton } from "@/components/BuyCreditsButton";
+import { RetryButton } from "@/components/RetryButton";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -64,6 +65,7 @@ function RecentColumn({
   listHref,
   newHref,
   emptyKey,
+  onRetried,
 }: {
   icon: LucideIcon;
   titleKey: MessageKey;
@@ -73,6 +75,7 @@ function RecentColumn({
   listHref: string;
   newHref: string;
   emptyKey: MessageKey;
+  onRetried?: () => void;
 }) {
   const { t } = useI18n();
   return (
@@ -120,7 +123,14 @@ function RecentColumn({
                   {t("preparing")}
                 </Badge>
               ) : item.failed ? (
-                <Badge tone="danger">{t("failed_status")}</Badge>
+                item.variant_count === 1 ? (
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Badge tone="danger">{t("failed_status")}</Badge>
+                    <RetryButton id={item.id} onDone={onRetried} />
+                  </span>
+                ) : (
+                  <Badge tone="danger">{t("failed_status")}</Badge>
+                )
               ) : (
                 <ChevronRight size={15} className="shrink-0 text-ink-muted" />
               )}
@@ -137,9 +147,13 @@ function TeacherHome() {
   const { t } = useI18n();
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
 
-  useEffect(() => {
+  const loadOverview = useCallback(() => {
     api.teacherOverview().then(setOverview).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t("greeting_morning") : hour < 18 ? t("greeting_day") : t("greeting_evening");
@@ -203,6 +217,7 @@ function TeacherHome() {
           listHref="/exams"
           newHref="/new"
           emptyKey="no_exams"
+          onRetried={loadOverview}
         />
         <RecentColumn
           icon={ClipboardCheck}
@@ -213,6 +228,7 @@ function TeacherHome() {
           listHref="/homework"
           newHref="/new?purpose=homework"
           emptyKey="no_homework"
+          onRetried={loadOverview}
         />
       </div>
 

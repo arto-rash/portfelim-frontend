@@ -765,6 +765,9 @@ export const api = {
   deleteSet: (id: number) =>
     request<{ message: string }>(`/question-sets/${id}`, { method: "DELETE" }),
 
+  retrySet: (id: number) =>
+    request<QuestionSet>(`/question-sets/${id}/retry`, { method: "POST" }),
+
   // ---- Quizzes (teacher) ----
   shareGroup: (
     group: string,
