@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
 import type { MatchPair, QuestionType } from "@/lib/api";
@@ -117,7 +118,7 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
               <span className="text-slate-700">
                 {li + 1}. <Content source={item} />
               </span>
-              <span className="text-slate-400">→</span>
+              <ChevronRight size={14} className="shrink-0 text-slate-400" />
               <span className={ok ? "text-emerald-800" : "text-slate-800"}>{chosen ?? "–"}</span>
               {!ok && (
                 <span className="ml-auto text-xs text-emerald-700">

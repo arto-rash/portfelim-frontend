@@ -28,7 +28,9 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
   const [audience, setAudience] = useState<string>("link"); // "link" | classroom id
   const [passwordRequired, setPasswordRequired] = useState<boolean | null>(null); // null = backend default
   const [showResults, setShowResults] = useState(true);
-  const [aiGrading, setAiGrading] = useState(false);
+  // null = "don't change" — so re-sharing on modal open never resets a teacher's
+  // saved choice (the backend only overwrites ai_grading when sent non-null).
+  const [aiGrading, setAiGrading] = useState<boolean | null>(null);
   const [expirySelection, setExpirySelection] = useState("60");
   const [customExpiry, setCustomExpiry] = useState("");
   const [opensSelection, setOpensSelection] = useState<"now" | "custom">("now");
@@ -45,7 +47,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
     audience?: string;
     passwordRequired?: boolean | null;
     showResults?: boolean;
-    aiGrading?: boolean;
+    aiGrading?: boolean | null;
     expirySelection?: string;
     customExpiry?: string;
     opensSelection?: "now" | "custom";
@@ -55,7 +57,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
     const aud = overrides.audience ?? audience;
     const pw = overrides.passwordRequired !== undefined ? overrides.passwordRequired : passwordRequired;
     const results = overrides.showResults ?? showResults;
-    const ai = overrides.aiGrading ?? aiGrading;
+    const ai = overrides.aiGrading !== undefined ? overrides.aiGrading : aiGrading;
     const expiry = overrides.expirySelection ?? expirySelection;
     const expiryAt = overrides.customExpiry ?? customExpiry;
     const opens = overrides.opensSelection ?? opensSelection;

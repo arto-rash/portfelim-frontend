@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clock } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Clock } from "lucide-react";
 import { api, ApiError, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { Content } from "@/components/Content";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -353,7 +353,7 @@ export default function StudentQuizPage() {
                             className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
                             aria-label="Up"
                           >
-                            ↑
+                            <ChevronUp size={16} />
                           </button>
                           <button
                             type="button"
@@ -362,7 +362,7 @@ export default function StudentQuizPage() {
                             className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
                             aria-label="Down"
                           >
-                            ↓
+                            <ChevronDown size={16} />
                           </button>
                         </div>
                       ))}
@@ -413,8 +413,8 @@ export default function StudentQuizPage() {
             <p className="mt-2 text-sm text-slate-500">{t("submitted_no_results")}</p>
           )}
           {user?.role === "student" && (
-            <Link href="/student" className="mt-4 inline-block text-sm font-medium text-indigo-600 hover:underline">
-              {t("back_to_dashboard")} →
+            <Link href="/student" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
+              {t("back_to_dashboard")} <ChevronRight size={15} />
             </Link>
           )}
         </div>

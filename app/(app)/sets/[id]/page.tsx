@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import {
   api,
   ApiError,
@@ -279,7 +280,7 @@ function Editor() {
         <p className="mt-4 font-medium text-slate-700">{t("preparing_exam")}</p>
         <p className="mt-1 text-sm text-slate-500">{t("preparing_sub")}</p>
         <Link href="/exams" className="mt-4 inline-block text-sm text-indigo-600 hover:underline">
-          ← {t("back_to_exams")}
+          <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
         </Link>
       </div>
     );
@@ -294,7 +295,7 @@ function Editor() {
         <div className="mt-4 flex items-center justify-center gap-4">
           <RetryButton id={id} onDone={load} />
           <Link href="/exams" className="text-sm text-indigo-600 hover:underline">
-            ← {t("back_to_exams")}
+            <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
           </Link>
         </div>
       </div>
@@ -314,7 +315,7 @@ function Editor() {
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-4 flex items-center justify-between">
         <Link href="/exams" className="text-sm text-slate-500 hover:text-slate-900">
-          ← {t("back_to_exams")}
+          <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
         </Link>
         <div className="flex items-center gap-2">
           <DownloadMenu label={t("download_test")} onSelect={(f) => handleDownload("test", f)} />
@@ -364,10 +365,10 @@ function Editor() {
                 </div>
                 <div className="flex items-center gap-1 text-slate-400">
                   <button onClick={() => move(i, -1)} className="px-1 hover:text-slate-700" title="Move up">
-                    ↑
+                    <ChevronUp size={16} />
                   </button>
                   <button onClick={() => move(i, 1)} className="px-1 hover:text-slate-700" title="Move down">
-                    ↓
+                    <ChevronDown size={16} />
                   </button>
                   <button
                     onClick={() => removeQuestion(i)}
@@ -488,7 +489,7 @@ function Editor() {
                         placeholder={t("match_left")}
                         className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
                       />
-                      <span className="text-slate-400">→</span>
+                      <ChevronRight size={16} className="shrink-0 text-slate-400" />
                       <input
                         value={pair.r}
                         onChange={(e) => patchPair(i, pi, "r", e.target.value)}
@@ -535,7 +536,7 @@ function Editor() {
                         className="px-1 text-slate-400 hover:text-slate-700"
                         title="Move up"
                       >
-                        ↑
+                        <ChevronUp size={16} />
                       </button>
                       <button
                         onClick={() => {
@@ -546,7 +547,7 @@ function Editor() {
                         className="px-1 text-slate-400 hover:text-slate-700"
                         title="Move down"
                       >
-                        ↓
+                        <ChevronDown size={16} />
                       </button>
                       <button
                         onClick={() => removeOption(i, oi)}
