@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Quiz, type SubmissionDetail } from "@/lib/api";
+import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
@@ -209,42 +210,8 @@ function Results() {
                               <Content source={q.prompt} />
                             </div>
 
-                            {q.type === "mcq" ? (
-                              <div className="mt-2 space-y-1">
-                                {q.options.map((opt, oi) => {
-                                  const isCorrect = oi === q.correct_index;
-                                  const isStudent = oi === q.student_index;
-                                  return (
-                                    <div
-                                      key={oi}
-                                      className={`flex items-center gap-2 rounded border px-2 py-1 text-sm ${
-                                        isCorrect
-                                          ? "border-emerald-300 bg-emerald-50"
-                                          : isStudent
-                                            ? "border-red-300 bg-red-50"
-                                            : "border-transparent"
-                                      }`}
-                                    >
-                                      <span className="w-4 text-slate-400">{LETTERS[oi] ?? oi + 1}</span>
-                                      <Content source={opt} />
-                                      {isCorrect && (
-                                        <span className="ml-auto text-xs font-medium text-emerald-700">
-                                          {t("correct")}
-                                          {isStudent ? ` ✓ ${t("chosen")}` : ""}
-                                        </span>
-                                      )}
-                                      {isStudent && !isCorrect && (
-                                        <span className="ml-auto text-xs font-medium text-red-700">
-                                          {t("chosen")} ✗
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                                {q.student_index === null && (
-                                  <p className="text-xs text-slate-400">{t("no_answer_given")}</p>
-                                )}
-                              </div>
+                            {q.type !== "open" ? (
+                              <AnswerReview q={q} />
                             ) : (
                               <div className="mt-2 space-y-2 text-sm">
                                 <div>

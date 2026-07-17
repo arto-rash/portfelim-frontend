@@ -2,20 +2,52 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { api, ApiError, type Resource } from "@/lib/api";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Settings2 } from "lucide-react";
+import { api, ApiError, type AssessmentType, type BloomLevel, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
+import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Chips } from "@/components/ui/Chips";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { FileInput } from "@/components/ui/FileInput";
+import { Switch } from "@/components/ui/Switch";
 import { FadeIn } from "@/components/ui/motion";
 
 const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
 const AUTO = "auto";
 const OTHER = "__other__";
+
+const SUBJECT_KEYS: MessageKey[] = [
+  "subj_math", "subj_azlang", "subj_azlit", "subj_english", "subj_russian",
+  "subj_physics", "subj_chemistry", "subj_biology", "subj_history", "subj_geography",
+  "subj_informatics", "subj_science",
+];
+
+const CURRICULA = [
+  "Azerbaijani national curriculum",
+  "Cambridge",
+  "IB",
+  "GCSE",
+  "SAT",
+  "AP",
+];
+
+const PURPOSES: AssessmentType[] = ["diagnostic", "formative", "summative", "exam_prep", "homework", "competition"];
+const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard", "olympiad"];
+
+/** Stable segment colors for the balance bar, one per question type. */
+const TYPE_COLORS: Record<QuestionType, string> = {
+  mcq: "bg-brand-600",
+  true_false: "bg-sky-500",
+  fill_blank: "bg-amber-500",
+  matching: "bg-violet-500",
+  ordering: "bg-teal-500",
+  open: "bg-rose-500",
+};
 
 function NewExam() {
   const router = useRouter();
@@ -26,53 +58,102 @@ function NewExam() {
   // Same generator, two products: exams and homework (smaller by default).
   const purpose = searchParams.get("purpose") === "homework" ? "homework" : "exam";
 
-  const [title, setTitle] = useState("");
+  // ── What ──────────────────────────────────────────────────────────────
+  const [subject, setSubject] = useState("");
+  const [customSubject, setCustomSubject] = useState("");
+  const [grade, setGrade] = useState("");
+  const [topic, setTopic] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+  // ── How ───────────────────────────────────────────────────────────────
+  const [assessType, setAssessType] = useState<AssessmentType>(purpose === "homework" ? "homework" : "formative");
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [total, setTotal] = useState<number | "">(purpose === "homework" ? 8 : 12);
+
+  // Balance: auto-proposed until the teacher edits it in the advanced panel.
+  const [customCounts, setCustomCounts] = useState<Partial<Record<QuestionType, number>> | null>(null);
+  const [customBloom, setCustomBloom] = useState<Partial<Record<BloomLevel, number>> | null>(null);
+  const [usePassage, setUsePassage] = useState(false);
+
+  // ── Advanced ──────────────────────────────────────────────────────────
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [langChoice, setLangChoice] = useState(AUTO);
   const [customLang, setCustomLang] = useState("");
   const language = (langChoice === OTHER ? customLang : langChoice).trim();
-  const [numMcq, setNumMcq] = useState<number | "">(purpose === "homework" ? 3 : 5);
-  const [numOpen, setNumOpen] = useState<number | "">(purpose === "homework" ? 2 : 3);
+  const [curriculum, setCurriculum] = useState(CURRICULA[0]);
   const [numVariants, setNumVariants] = useState<number | "">(1);
   const [instructions, setInstructions] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [resources, setResources] = useState<Resource[]>([]);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   useEffect(() => {
     api.listResources().then(setResources).catch(() => {});
   }, []);
 
-  const mcq = numMcq === "" ? 0 : numMcq;
-  const open = numOpen === "" ? 0 : numOpen;
+  const totalNum = total === "" ? 0 : total;
+  const proposed = useMemo(
+    () => proposeBalance(assessType, difficulty, totalNum),
+    [assessType, difficulty, totalNum],
+  );
+  const counts = customCounts ?? proposed.counts;
+  const bloom = customBloom ?? proposed.bloom;
+  const effectiveTotal = totalOf(counts);
+
   const variants = numVariants === "" ? 1 : numVariants;
-  const perVariant = Math.max(1, mcq + open);
-  const cost = perVariant * variants;
+  const cost = Math.max(1, effectiveTotal) * variants;
   const notEnough = (user?.credits ?? 0) < cost;
+  const canGenerate = topic.trim() !== "" || files.length > 0 || selectedIds.length > 0;
+
+  function setCount(type: QuestionType, n: number) {
+    setCustomCounts({ ...counts, [type]: Math.max(0, Math.min(50, n)) });
+  }
+
+  function setBloomPct(level: BloomLevel, n: number) {
+    setCustomBloom({ ...bloom, [level]: Math.max(0, Math.min(100, n)) });
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (mcq + open < 1) {
-      setError("Request at least one question.");
+    if (effectiveTotal < 1) {
+      setError(t("need_one_question"));
+      return;
+    }
+    if (!canGenerate) {
+      setError(t("need_topic_or_material"));
+      return;
+    }
+    if (langChoice === OTHER && !customLang.trim()) {
+      setError(t("specify_language"));
       return;
     }
 
-    if (langChoice === OTHER && !customLang.trim()) {
-      setError("Please specify the language.");
-      return;
-    }
+    const subjectValue = (subject === OTHER ? customSubject : subject).trim();
 
     setSubmitting(true);
     try {
       const fd = new FormData();
-      fd.append("title", title);
+      fd.append("title", topic.trim() || subjectValue || t("new_exam"));
       fd.append("purpose", purpose);
       fd.append("language", language);
-      fd.append("num_mcq", String(mcq));
-      fd.append("num_open", String(open));
+      if (subjectValue) fd.append("subject", subjectValue);
+      if (grade) fd.append("grade", grade);
+      if (curriculum) fd.append("curriculum", curriculum);
+      fd.append("assessment_type", assessType);
+      fd.append("difficulty", difficulty);
+      for (const type of QUESTION_TYPES) {
+        const n = counts[type] ?? 0;
+        if (n > 0) fd.append(`counts[${type}]`, String(n));
+      }
+      for (const level of BLOOM_LEVELS) {
+        const pct = bloom[level] ?? 0;
+        if (pct > 0) fd.append(`bloom[${level}]`, String(pct));
+      }
+      fd.append("use_passage", usePassage ? "1" : "0");
       if (instructions) fd.append("instructions", instructions);
       fd.append("num_variants", String(variants));
       files.forEach((f) => fd.append("files[]", f));
@@ -99,6 +180,9 @@ function NewExam() {
     </span>
   );
 
+  const typeLabel = (type: QuestionType) => t(`qt_${type}` as MessageKey);
+  const bloomLabel = (level: BloomLevel) => t(`bloom_${level}` as MessageKey);
+
   return (
     <FadeIn className="mx-auto max-w-2xl px-4 py-8 pb-28">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
@@ -111,11 +195,54 @@ function NewExam() {
       <form id="new-exam-form" onSubmit={handleSubmit} className="mt-6 space-y-5">
         {error && <div className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">{error}</div>}
 
-        {/* ① Material */}
+        {/* ① What are you teaching? */}
         <Card className="space-y-4">
           <h2 className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-            {stepBadge(1)} {t("step_material")}
+            {stepBadge(1)} {t("step_what")}
           </h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("subject")}>
+              <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <option value="">{t("subject_optional")}</option>
+                {SUBJECT_KEYS.map((key) => (
+                  <option key={key} value={t(key)}>
+                    {t(key)}
+                  </option>
+                ))}
+                <option value={OTHER}>{t("other_subject")}</option>
+              </Select>
+              {subject === OTHER && (
+                <Input
+                  type="text"
+                  value={customSubject}
+                  onChange={(e) => setCustomSubject(e.target.value)}
+                  placeholder={t("subject")}
+                  className="mt-2"
+                />
+              )}
+            </Field>
+            <Field label={t("grade")}>
+              <Select value={grade} onChange={(e) => setGrade(e.target.value)}>
+                <option value="">—</option>
+                {Array.from({ length: 11 }, (_, i) => String(i + 1)).map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+                <option value="university">{t("grade_university")}</option>
+              </Select>
+            </Field>
+          </div>
+
+          <Field label={t("topic_label")} hint={t("topic_hint")}>
+            <Input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder={t("topic_ph")}
+            />
+          </Field>
 
           {resources.length > 0 && (
             <div>
@@ -151,9 +278,7 @@ function NewExam() {
             </div>
           )}
 
-          <Field
-            label={`${t("upload_material")} (images, PDF, DOCX, PPTX)`}
-          >
+          <Field label={`${t("upload_material")} (images, PDF, DOCX, PPTX)`}>
             <FileInput
               multiple
               accept="image/*,application/pdf,.docx,.pptx"
@@ -164,92 +289,235 @@ function NewExam() {
           </Field>
         </Card>
 
-        {/* ② Exam settings */}
+        {/* ② Assessment goal + balance */}
         <Card className="space-y-4">
           <h2 className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-            {stepBadge(2)} {t("step_settings")}
+            {stepBadge(2)} {t("step_goal")}
           </h2>
 
-          <Field label={t("exam_title")}>
-            <Input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("exam_title_ph")}
+          <Field label={t("assess_purpose")}>
+            <Chips
+              options={PURPOSES.map((p) => ({ id: p, label: t(`ap_${p}` as MessageKey) }))}
+              value={assessType}
+              onChange={(v) => {
+                setAssessType(v);
+                setCustomCounts(null);
+                setCustomBloom(null);
+              }}
             />
           </Field>
 
-          <Field label={t("test_language")}>
-            <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
-              <option value={AUTO}>{t("auto_detect")}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-              <option value={OTHER}>{t("other_lang")}</option>
-            </Select>
-            {langChoice === OTHER && (
-              <Input
-                type="text"
-                required
-                value={customLang}
-                onChange={(e) => setCustomLang(e.target.value)}
-                placeholder={t("specify_language")}
-                className="mt-2"
-              />
-            )}
-          </Field>
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label={t("mcq_count")}>
-              <Input
-                type="number"
-                min={0}
-                max={50}
-                value={numMcq}
-                onChange={(e) =>
-                  setNumMcq(e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))))
-                }
-              />
-            </Field>
-            <Field label={t("open_count")}>
-              <Input
-                type="number"
-                min={0}
-                max={50}
-                value={numOpen}
-                onChange={(e) =>
-                  setNumOpen(e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))))
-                }
-              />
-            </Field>
-            <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="grow">
+              <Field label={t("difficulty")}>
+                <Chips
+                  options={DIFFICULTIES.map((d) => ({ id: d, label: t(`diff_${d}` as MessageKey) }))}
+                  value={difficulty}
+                  onChange={(v) => {
+                    setDifficulty(v);
+                    setCustomBloom(null);
+                  }}
+                />
+              </Field>
+            </div>
+            <Field label={t("question_count")}>
               <Input
                 type="number"
                 min={1}
-                max={10}
-                value={numVariants}
-                onChange={(e) =>
-                  setNumVariants(
-                    e.target.value === ""
-                      ? ""
-                      : Math.min(10, Math.max(1, Math.floor(Number(e.target.value)))),
-                  )
-                }
+                max={50}
+                className="w-24"
+                value={total}
+                onChange={(e) => {
+                  setTotal(e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))));
+                  setCustomCounts(null);
+                }}
               />
             </Field>
           </div>
 
-          <Field label={`${t("extra_instructions")} (${t("optional")})`}>
-            <Textarea
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              rows={3}
-              placeholder="e.g. Focus on chapter 4, target 9th-grade level, mix easy and hard questions."
-            />
-          </Field>
+          {/* Balance preview — always visible, edits live in Advanced */}
+          {effectiveTotal > 0 && (
+            <div className="rounded-[var(--radius-control)] border border-line bg-surface-subtle p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  {t("balance_title")}
+                  {customCounts && <span className="ml-1 normal-case">({t("balance_custom")})</span>}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((s) => !s)}
+                  className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+                >
+                  <Settings2 size={13} /> {t("customize")}
+                </button>
+              </div>
+
+              <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full">
+                {QUESTION_TYPES.map((type) =>
+                  (counts[type] ?? 0) > 0 ? (
+                    <div
+                      key={type}
+                      className={TYPE_COLORS[type]}
+                      style={{ width: `${((counts[type] ?? 0) / effectiveTotal) * 100}%` }}
+                    />
+                  ) : null,
+                )}
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                {QUESTION_TYPES.map((type) =>
+                  (counts[type] ?? 0) > 0 ? (
+                    <span key={type} className="flex items-center gap-1 text-xs text-ink-secondary">
+                      <span className={`h-2 w-2 rounded-full ${TYPE_COLORS[type]}`} />
+                      {counts[type]} {typeLabel(type)}
+                    </span>
+                  ) : null,
+                )}
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-1">
+                {BLOOM_LEVELS.map((level) =>
+                  (bloom[level] ?? 0) > 0 ? (
+                    <span
+                      key={level}
+                      className="rounded-full bg-surface px-2 py-0.5 text-[11px] text-ink-muted"
+                      title={t("bloom_hint")}
+                    >
+                      {bloom[level]}% {bloomLabel(level)}
+                    </span>
+                  ) : null,
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Advanced — progressive disclosure */}
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((s) => !s)}
+            className="flex w-full items-center justify-between rounded-[var(--radius-control)] border border-line px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle"
+          >
+            <span className="flex items-center gap-2">
+              <Settings2 size={15} /> {t("advanced")}
+            </span>
+            <ChevronDown size={15} className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
+          </button>
+
+          {showAdvanced && (
+            <div className="space-y-4 rounded-[var(--radius-control)] border border-line p-3">
+              <div>
+                <label className="block text-sm font-medium text-ink-secondary">{t("type_mix")}</label>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {QUESTION_TYPES.map((type) => (
+                    <label key={type} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                      <span className="flex items-center gap-1.5 text-ink-secondary">
+                        <span className={`h-2 w-2 rounded-full ${TYPE_COLORS[type]}`} />
+                        {typeLabel(type)}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={counts[type] ?? 0}
+                        onChange={(e) => setCount(type, Math.floor(Number(e.target.value || 0)))}
+                        className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
+                  <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
+                </div>
+                <Switch checked={usePassage} onChange={setUsePassage} />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-ink-secondary">
+                  {t("bloom_mix")} <span className="font-normal text-ink-muted">({t("bloom_hint")})</span>
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {BLOOM_LEVELS.map((level) => (
+                    <label key={level} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                      <span className="text-ink-secondary">{bloomLabel(level)}</span>
+                      <span className="flex items-center gap-0.5">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={bloom[level] ?? 0}
+                          onChange={(e) => setBloomPct(level, Math.floor(Number(e.target.value || 0)))}
+                          className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                        />
+                        <span className="text-xs text-ink-muted">%</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t("curriculum")}>
+                  <Select value={curriculum} onChange={(e) => setCurriculum(e.target.value)}>
+                    {CURRICULA.map((c) => (
+                      <option key={c} value={c}>
+                        {c === "Azerbaijani national curriculum" ? t("curriculum_az") : c}
+                      </option>
+                    ))}
+                    <option value="">{t("curriculum_none")}</option>
+                  </Select>
+                </Field>
+                <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={numVariants}
+                    onChange={(e) =>
+                      setNumVariants(
+                        e.target.value === ""
+                          ? ""
+                          : Math.min(10, Math.max(1, Math.floor(Number(e.target.value)))),
+                      )
+                    }
+                  />
+                </Field>
+              </div>
+
+              <Field label={t("test_language")}>
+                <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
+                  <option value={AUTO}>{t("auto_detect")}</option>
+                  {LANGUAGES.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                  <option value={OTHER}>{t("other_lang")}</option>
+                </Select>
+                {langChoice === OTHER && (
+                  <Input
+                    type="text"
+                    value={customLang}
+                    onChange={(e) => setCustomLang(e.target.value)}
+                    placeholder={t("specify_language")}
+                    className="mt-2"
+                  />
+                )}
+              </Field>
+
+              <Field label={`${t("extra_instructions")} (${t("optional")})`}>
+                <Textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  rows={3}
+                  placeholder={t("instructions_ph")}
+                />
+              </Field>
+            </div>
+          )}
         </Card>
       </form>
 
@@ -264,7 +532,14 @@ function NewExam() {
             · {t("you_have")} {user?.credits ?? 0}
             {notEnough && <span className="ml-2 font-medium text-danger">{t("not_enough")}</span>}
           </div>
-          <Button type="submit" form="new-exam-form" size="lg" loading={submitting} disabled={notEnough}>
+          <Button
+            type="submit"
+            form="new-exam-form"
+            size="lg"
+            loading={submitting}
+            disabled={notEnough || !canGenerate}
+            title={!canGenerate ? t("need_topic_or_material") : undefined}
+          >
             {submitting ? t("generating") : t("generate")}
           </Button>
         </div>

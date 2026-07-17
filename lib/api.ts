@@ -167,15 +167,43 @@ export type PublicOrg = {
   }[];
 };
 
+export type QuestionType = "mcq" | "open" | "true_false" | "fill_blank" | "matching" | "ordering";
+
+export type BloomLevel = "remember" | "understand" | "apply" | "analyze" | "evaluate" | "create";
+
+export type Difficulty = "easy" | "medium" | "hard" | "olympiad";
+
+export type AssessmentType = "diagnostic" | "formative" | "summative" | "exam_prep" | "homework" | "competition";
+
+export type MatchPair = { l: string; r: string };
+
+export type QuestionMeta = {
+  bloom?: BloomLevel;
+  difficulty?: Difficulty;
+  standard?: string;
+  skill?: string;
+  minutes?: number;
+  accept?: string[];
+};
+
 export type Question = {
   id?: number;
-  type: "mcq" | "open";
+  type: QuestionType;
   position?: number;
   prompt: string;
-  options: string[];
+  passage?: string | null;
+  /** string[] for mcq/true_false/ordering; MatchPair[] for matching; [] otherwise */
+  options: string[] | MatchPair[];
   answer: string;
   explanation?: string | null;
+  meta?: QuestionMeta | null;
   points: number;
+};
+
+export type Blueprint = {
+  counts: Partial<Record<QuestionType, number>>;
+  bloom?: Partial<Record<BloomLevel, number>>;
+  use_passage?: boolean;
 };
 
 export type QuestionSet = {
@@ -184,6 +212,12 @@ export type QuestionSet = {
   variant_number: number;
   purpose?: "exam" | "homework";
   title: string;
+  subject?: string | null;
+  grade?: string | null;
+  curriculum?: string | null;
+  assessment_type?: AssessmentType | null;
+  difficulty?: Difficulty | null;
+  blueprint?: Blueprint | null;
   language: string;
   instructions?: string | null;
   num_mcq: number;
@@ -325,15 +359,20 @@ export type StudentSubmissionDetail = {
   fully_graded: boolean;
   questions: {
     id: number;
-    type: "mcq" | "open";
+    type: QuestionType;
     prompt: string;
-    options: string[];
+    passage?: string | null;
+    options: string[] | MatchPair[];
     points: number;
     correct_index: number | null;
     correct_answer: string | null;
     explanation: string | null;
     student_index: number | null;
     student_text: string | null;
+    left?: string[];
+    student_list?: (string | null)[] | null;
+    correct_list?: string[] | null;
+    earned?: number | null;
     is_correct: boolean | null;
     awarded: number | null;
     feedback?: string | null;
@@ -342,15 +381,25 @@ export type StudentSubmissionDetail = {
 
 export type SubmissionQuestion = {
   id: number;
-  type: "mcq" | "open";
+  type: QuestionType;
   prompt: string;
-  options: string[];
+  passage?: string | null;
+  meta?: QuestionMeta | null;
+  options: string[] | MatchPair[];
   points: number;
   correct_index: number | null;
   correct_answer: string;
   explanation: string | null;
   student_index: number | null;
   student_text: string | null;
+  /** matching: left column · empty otherwise */
+  left?: string[];
+  /** matching: chosen right texts by left row · ordering: student's sequence */
+  student_list?: (string | null)[] | null;
+  /** matching: correct right texts by left row · ordering: correct sequence */
+  correct_list?: string[] | null;
+  /** auto-graded points earned (all objective types) */
+  earned?: number | null;
   is_correct: boolean | null;
   awarded: number | null;
   ai_score?: number | null;
@@ -386,11 +435,18 @@ export type QuizSubmission = {
 
 export type PublicQuestion = {
   id: number;
-  type: "mcq" | "open";
+  type: QuestionType;
   prompt: string;
+  passage?: string | null;
+  /** mcq/tf: choices · matching: shuffled right column · ordering: shuffled items */
   options: string[];
+  /** matching only: the left column, in fixed order */
+  left?: string[];
   points: number;
 };
+
+/** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
+export type QuizAnswerValue = number | string | number[];
 
 export type Paginated<T> = {
   data: T[];
@@ -856,7 +912,7 @@ export const api = {
       body: { name: name || null, password: password || null },
     }),
 
-  quizSubmit: (id: number, token: string, answers: Record<number, number | string>) =>
+  quizSubmit: (id: number, token: string, answers: Record<number, QuizAnswerValue>) =>
     request<{ score?: number; max_score?: number; submitted?: boolean }>(`/public/quiz/${id}/submit`, {
       method: "POST",
       body: { token, answers },

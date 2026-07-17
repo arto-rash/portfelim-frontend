@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react";
-import { api, ApiError, type PublicQuestion } from "@/lib/api";
+import { api, ApiError, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { Content } from "@/components/Content";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuth } from "@/lib/auth";
@@ -43,7 +43,7 @@ export default function StudentQuizPage() {
   }, [user]);
   const [token, setToken] = useState("");
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
-  const [answers, setAnswers] = useState<Record<number, number | string>>({});
+  const [answers, setAnswers] = useState<Record<number, QuizAnswerValue>>({});
   const [result, setResult] = useState<{ score?: number; max_score?: number; submitted?: boolean } | null>(null);
   const [alreadyDone, setAlreadyDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +76,17 @@ export default function StudentQuizPage() {
       const data = await api.quizStart(id, name.trim(), password.trim());
       setToken(data.token);
       setQuestions(data.questions);
+      // Ordering questions: the displayed arrangement IS the answer, so
+      // register the initial (shuffled) order — untouched still submits.
+      setAnswers((prev) => {
+        const next = { ...prev };
+        for (const q of data.questions) {
+          if (q.type === "ordering" && !Array.isArray(next[q.id])) {
+            next[q.id] = q.options.map((_: string, i: number) => i);
+          }
+        }
+        return next;
+      });
       setTitle(data.title);
       setDeadlineAt(data.deadline_at ? new Date(data.deadline_at) : null);
       setStep("quiz");
@@ -126,8 +137,27 @@ export default function StudentQuizPage() {
     }
   }, [step, secondsLeft, doSubmit]);
 
-  let mcqNo = 0;
-  let openNo = 0;
+  // Ordering: the student's current arrangement, as display indexes. Starts in
+  // the served (shuffled) order and is registered as the answer immediately.
+  function orderArrangement(q: PublicQuestion): number[] {
+    const current = answers[q.id];
+    return Array.isArray(current) ? current : q.options.map((_, i) => i);
+  }
+
+  function moveOrderItem(q: PublicQuestion, pos: number, dir: -1 | 1) {
+    const arr = [...orderArrangement(q)];
+    const j = pos + dir;
+    if (j < 0 || j >= arr.length) return;
+    [arr[pos], arr[j]] = [arr[j], arr[pos]];
+    setAnswers((a) => ({ ...a, [q.id]: arr }));
+  }
+
+  function setMatch(q: PublicQuestion, leftIndex: number, display: number) {
+    const current = answers[q.id];
+    const arr = Array.isArray(current) ? [...current] : (q.left ?? []).map(() => -1);
+    arr[leftIndex] = display;
+    setAnswers((a) => ({ ...a, [q.id]: arr }));
+  }
 
   const needsPassword = info?.password_required ?? true;
   const needsLogin = info?.requires_login ?? false;
@@ -223,18 +253,27 @@ export default function StudentQuizPage() {
           <p className="mt-1 text-sm text-slate-500">{user?.name ?? name}</p>
 
           <div className="mt-5 space-y-4">
-            {questions.map((q) => {
-              const label = q.type === "mcq" ? `Q${++mcqNo}` : `Q${++openNo}`;
-              return (
-                <div key={q.id} className="rounded-xl border border-slate-200 bg-white p-5">
+            {questions.map((q, qi) => (
+              <div key={q.id}>
+                {/* Shared reading passage — shown once per consecutive group */}
+                {q.passage && q.passage !== questions[qi - 1]?.passage && (
+                  <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      {t("read_passage")}
+                    </div>
+                    <Content source={q.passage} />
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
                   <div className="font-medium text-slate-800">
                     <span className="mr-2 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-                      {label}
+                      Q{qi + 1}
                     </span>
                     <Content source={q.prompt} />
                   </div>
 
-                  {q.type === "mcq" ? (
+                  {(q.type === "mcq" || q.type === "true_false") && (
                     <div className="mt-3 space-y-2">
                       {q.options.map((opt, oi) => (
                         <label
@@ -255,7 +294,83 @@ export default function StudentQuizPage() {
                         </label>
                       ))}
                     </div>
-                  ) : (
+                  )}
+
+                  {q.type === "fill_blank" && (
+                    <input
+                      value={(answers[q.id] as string) ?? ""}
+                      onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                      placeholder={t("your_answer")}
+                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    />
+                  )}
+
+                  {q.type === "matching" && (
+                    <div className="mt-3 space-y-2">
+                      {(q.left ?? []).map((leftItem, li) => {
+                        const chosen = Array.isArray(answers[q.id]) ? (answers[q.id] as number[])[li] ?? -1 : -1;
+                        return (
+                          <div key={li} className="flex items-center gap-2 text-sm">
+                            <span className="min-w-0 flex-1 text-slate-700">
+                              {li + 1}. <Content source={leftItem} />
+                            </span>
+                            <select
+                              value={chosen}
+                              onChange={(e) => setMatch(q, li, Number(e.target.value))}
+                              className={`w-40 shrink-0 rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-indigo-500 ${
+                                chosen >= 0 ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200"
+                              }`}
+                            >
+                              <option value={-1}>—</option>
+                              {q.options.map((opt, oi) => (
+                                <option key={oi} value={oi}>
+                                  {LETTERS[oi] ?? oi + 1}. {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })}
+                      <p className="text-xs text-slate-400">{t("match_pick_hint")}</p>
+                    </div>
+                  )}
+
+                  {q.type === "ordering" && (
+                    <div className="mt-3 space-y-2">
+                      {orderArrangement(q).map((display, pos) => (
+                        <div
+                          key={display}
+                          className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                        >
+                          <span className="w-5 shrink-0 font-semibold text-indigo-600">{pos + 1}.</span>
+                          <span className="min-w-0 flex-1 text-slate-700">
+                            <Content source={q.options[display] ?? ""} />
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => moveOrderItem(q, pos, -1)}
+                            disabled={pos === 0}
+                            className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                            aria-label="Up"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveOrderItem(q, pos, 1)}
+                            disabled={pos === orderArrangement(q).length - 1}
+                            className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                            aria-label="Down"
+                          >
+                            ↓
+                          </button>
+                        </div>
+                      ))}
+                      <p className="text-xs text-slate-400">{t("order_pick_hint")}</p>
+                    </div>
+                  )}
+
+                  {q.type === "open" && (
                     <textarea
                       value={(answers[q.id] as string) ?? ""}
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
@@ -265,8 +380,8 @@ export default function StudentQuizPage() {
                     />
                   )}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
 
           <button

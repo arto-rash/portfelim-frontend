@@ -6,11 +6,10 @@ import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { api, ApiError, type StudentSubmissionDetail } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
+import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-
-const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 function ResultDetail() {
   const params = useParams<{ id: string }>();
@@ -64,14 +63,14 @@ function ResultDetail() {
                 </span>
                 <Content source={q.prompt} />
               </div>
-              {q.type === "mcq" ? (
+              {q.type !== "open" ? (
                 q.is_correct ? (
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-xs font-medium text-success">
                     <Check size={12} /> {q.points}
                   </span>
                 ) : (
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger">
-                    <X size={12} /> 0 / {q.points}
+                    <X size={12} /> {q.earned ?? 0} / {q.points}
                   </span>
                 )
               ) : (
@@ -81,30 +80,8 @@ function ResultDetail() {
               )}
             </div>
 
-            {q.type === "mcq" ? (
-              <div className="mt-3 space-y-1.5">
-                {q.options.map((opt, oi) => {
-                  const isCorrect = oi === q.correct_index;
-                  const isChosen = oi === q.student_index;
-                  return (
-                    <div
-                      key={oi}
-                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                        isCorrect
-                          ? "border-success/40 bg-success-bg"
-                          : isChosen
-                            ? "border-danger/40 bg-danger-bg"
-                            : "border-line"
-                      }`}
-                    >
-                      <span className="font-medium text-ink-muted">{LETTERS[oi] ?? oi + 1}.</span>
-                      <Content source={opt} />
-                      {isCorrect && <Check size={14} className="ml-auto shrink-0 text-success" />}
-                      {!isCorrect && isChosen && <X size={14} className="ml-auto shrink-0 text-danger" />}
-                    </div>
-                  );
-                })}
-              </div>
+            {q.type !== "open" ? (
+              <AnswerReview q={q} />
             ) : (
               <div className="mt-3 space-y-2 text-sm">
                 <div className="rounded-lg bg-surface-muted px-3 py-2">

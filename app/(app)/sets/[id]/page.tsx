@@ -3,43 +3,79 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, downloadExport, type Question, type QuestionSet } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import {
+  api,
+  ApiError,
+  downloadExport,
+  type MatchPair,
+  type Question,
+  type QuestionMeta,
+  type QuestionSet,
+  type QuestionType,
+} from "@/lib/api";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { RetryButton } from "@/components/RetryButton";
 
 type EditQ = {
-  type: "mcq" | "open";
+  type: QuestionType;
   prompt: string;
-  options: string[];
-  correctIndex: number; // for mcq
-  answer: string; // model answer for open
+  passage: string;
+  options: string[]; // mcq/true_false choices; ordering items (correct order)
+  pairs: MatchPair[]; // matching only
+  correctIndex: number; // for mcq/true_false
+  answer: string; // model answer (open) / expected text (fill_blank)
+  accept: string; // fill_blank alternates, comma-separated in the UI
   explanation: string;
+  meta: QuestionMeta;
   points: number;
 };
 
+const CHOICE_TYPES: QuestionType[] = ["mcq", "true_false"];
+
+function isPairArray(options: Question["options"]): options is MatchPair[] {
+  return options.length > 0 && typeof options[0] === "object";
+}
+
 function toEdit(q: Question): EditQ {
-  const options = q.options ?? [];
+  const raw = q.options ?? [];
+  const pairs = q.type === "matching" && isPairArray(raw) ? raw : [];
+  const options = q.type !== "matching" && !isPairArray(raw) ? raw : [];
   return {
     type: q.type,
     prompt: q.prompt,
+    passage: q.passage ?? "",
     options,
-    correctIndex: Math.max(0, options.indexOf(q.answer)),
-    answer: q.type === "open" ? q.answer : "",
+    pairs,
+    correctIndex: Math.max(0, (options as string[]).indexOf(q.answer)),
+    answer: q.type === "open" || q.type === "fill_blank" ? q.answer : "",
+    accept: (q.meta?.accept ?? []).join(", "),
     explanation: q.explanation ?? "",
+    meta: q.meta ?? {},
     points: q.points ?? 1,
   };
 }
 
 function toApi(q: EditQ): Question {
+  const isChoice = CHOICE_TYPES.includes(q.type);
+  const accept = q.accept
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const meta: QuestionMeta = { ...q.meta };
+  if (q.type === "fill_blank" && accept.length) meta.accept = accept;
+  else delete meta.accept;
+
   return {
     type: q.type,
     prompt: q.prompt,
-    options: q.type === "mcq" ? q.options : [],
-    answer: q.type === "mcq" ? q.options[q.correctIndex] ?? "" : q.answer,
+    passage: q.passage.trim() || null,
+    options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options : [],
+    answer: isChoice ? q.options[q.correctIndex] ?? "" : q.answer,
     explanation: q.explanation,
+    meta,
     points: q.points >= 1 ? q.points : 1,
   };
 }
@@ -133,12 +169,50 @@ function Editor() {
     setDirty(true);
   }
 
-  function addQuestion(type: "mcq" | "open") {
-    const blank: EditQ =
-      type === "mcq"
-        ? { type, prompt: "", options: ["", "", "", ""], correctIndex: 0, answer: "", explanation: "", points: 1 }
-        : { type, prompt: "", options: [], correctIndex: 0, answer: "", explanation: "", points: 1 };
-    setQuestions((prev) => [...prev, blank]);
+  function addQuestion(type: QuestionType) {
+    const base: EditQ = {
+      type,
+      prompt: "",
+      passage: "",
+      options: [],
+      pairs: [],
+      correctIndex: 0,
+      answer: "",
+      accept: "",
+      explanation: "",
+      meta: {},
+      points: 1,
+    };
+    if (type === "mcq") base.options = ["", "", "", ""];
+    if (type === "true_false") base.options = [t("tf_true"), t("tf_false")];
+    if (type === "matching") base.pairs = [{ l: "", r: "" }, { l: "", r: "" }, { l: "", r: "" }];
+    if (type === "ordering") base.options = ["", "", ""];
+    setQuestions((prev) => [...prev, base]);
+    setDirty(true);
+  }
+
+  function patchPair(qi: number, pi: number, side: "l" | "r", value: string) {
+    setQuestions((prev) =>
+      prev.map((q, idx) =>
+        idx === qi
+          ? { ...q, pairs: q.pairs.map((p, j) => (j === pi ? { ...p, [side]: value } : p)) }
+          : q,
+      ),
+    );
+    setDirty(true);
+  }
+
+  function patchMeta(i: number, patch: Partial<QuestionMeta>) {
+    setQuestions((prev) =>
+      prev.map((q, idx) => {
+        if (idx !== i) return q;
+        const meta = { ...q.meta, ...patch };
+        for (const key of Object.keys(meta) as (keyof QuestionMeta)[]) {
+          if (meta[key] === "" || meta[key] === undefined) delete meta[key];
+        }
+        return { ...q, meta };
+      }),
+    );
     setDirty(true);
   }
 
@@ -226,8 +300,15 @@ function Editor() {
       </div>
     );
 
-  let mcqNo = 0;
-  let openNo = 0;
+  const TYPE_BADGE: Record<QuestionType, string> = {
+    mcq: "bg-indigo-50 text-indigo-700",
+    true_false: "bg-sky-50 text-sky-700",
+    fill_blank: "bg-amber-50 text-amber-700",
+    matching: "bg-violet-50 text-violet-700",
+    ordering: "bg-teal-50 text-teal-700",
+    open: "bg-emerald-50 text-emerald-700",
+  };
+  const typeLabel = (type: QuestionType) => t(`qt_${type}` as MessageKey);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -270,20 +351,15 @@ function Editor() {
 
       <div className="mt-5 space-y-4">
         {questions.map((q, i) => {
-          const label = q.type === "mcq" ? `Q${++mcqNo}` : `Q${++openNo}`;
           return (
             <div key={i} className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-                    {label}
+                    Q{i + 1}
                   </span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-                      q.type === "mcq" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"
-                    }`}
-                  >
-                    {q.type === "mcq" ? t("mc_badge") : t("open_badge")}
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${TYPE_BADGE[q.type]}`}>
+                    {typeLabel(q.type)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-slate-400">
@@ -303,6 +379,33 @@ function Editor() {
                 </div>
               </div>
 
+              {q.passage !== "" ? (
+                <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-slate-500">{t("passage_label")}</label>
+                    <button
+                      onClick={() => patchQuestion(i, { passage: "" })}
+                      className="text-xs text-slate-400 hover:text-red-600"
+                    >
+                      ✕ {t("remove_passage")}
+                    </button>
+                  </div>
+                  <textarea
+                    value={q.passage}
+                    onChange={(e) => patchQuestion(i, { passage: e.target.value })}
+                    rows={4}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-indigo-500"
+                  />
+                </div>
+              ) : (
+                <button
+                  onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage || t("passage_ph") })}
+                  className="mb-2 text-xs text-slate-400 hover:text-indigo-600"
+                >
+                  + {t("add_passage")}
+                </button>
+              )}
+
               <RichField
                 value={q.prompt}
                 onChange={(v) => patchQuestion(i, { prompt: v })}
@@ -310,7 +413,7 @@ function Editor() {
                 placeholder="Question text"
               />
 
-              {q.type === "mcq" && (
+              {(q.type === "mcq" || q.type === "true_false") && (
                 <div className="mt-3 space-y-2">
                   {q.options.map((opt, oi) => (
                     <div key={oi} className="flex items-start gap-2">
@@ -328,10 +431,127 @@ function Editor() {
                       >
                         <RichField value={opt} onChange={(v) => patchOption(i, oi, v)} compact />
                       </div>
+                      {q.type === "mcq" && (
+                        <button
+                          onClick={() => removeOption(i, oi)}
+                          className="mt-7 px-1 text-slate-400 hover:text-red-600"
+                          title="Remove option"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {q.type === "mcq" && (
+                    <button
+                      onClick={() => addOption(i)}
+                      className="text-xs font-medium text-indigo-600 hover:underline"
+                    >
+                      + {t("add_option")}
+                    </button>
+                  )}
+                  <p className="text-xs text-slate-400">{t("correct_hint")}</p>
+                </div>
+              )}
+
+              {q.type === "fill_blank" && (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500">{t("fill_answer")}</label>
+                    <input
+                      value={q.answer}
+                      onChange={(e) => patchQuestion(i, { answer: e.target.value })}
+                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500">{t("fill_accept")}</label>
+                    <input
+                      value={q.accept}
+                      onChange={(e) => patchQuestion(i, { accept: e.target.value })}
+                      placeholder={t("fill_accept_ph")}
+                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <p className="text-xs text-slate-400 sm:col-span-2">{t("fill_hint")}</p>
+                </div>
+              )}
+
+              {q.type === "matching" && (
+                <div className="mt-3 space-y-2">
+                  {q.pairs.map((pair, pi) => (
+                    <div key={pi} className="flex items-center gap-2">
+                      <span className="w-5 text-sm font-medium text-slate-400">{pi + 1}.</span>
+                      <input
+                        value={pair.l}
+                        onChange={(e) => patchPair(i, pi, "l", e.target.value)}
+                        placeholder={t("match_left")}
+                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                      />
+                      <span className="text-slate-400">→</span>
+                      <input
+                        value={pair.r}
+                        onChange={(e) => patchPair(i, pi, "r", e.target.value)}
+                        placeholder={t("match_right")}
+                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                      />
+                      <button
+                        onClick={() => {
+                          patchQuestion(i, { pairs: q.pairs.filter((_, j) => j !== pi) });
+                        }}
+                        className="px-1 text-slate-400 hover:text-red-600"
+                        title="Remove pair"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => patchQuestion(i, { pairs: [...q.pairs, { l: "", r: "" }] })}
+                    className="text-xs font-medium text-indigo-600 hover:underline"
+                  >
+                    + {t("add_pair")}
+                  </button>
+                  <p className="text-xs text-slate-400">{t("match_edit_hint")}</p>
+                </div>
+              )}
+
+              {q.type === "ordering" && (
+                <div className="mt-3 space-y-2">
+                  {q.options.map((item, oi) => (
+                    <div key={oi} className="flex items-center gap-2">
+                      <span className="w-5 text-sm font-medium text-slate-400">{oi + 1}.</span>
+                      <input
+                        value={item}
+                        onChange={(e) => patchOption(i, oi, e.target.value)}
+                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                      />
+                      <button
+                        onClick={() => {
+                          const options = [...q.options];
+                          if (oi > 0) [options[oi - 1], options[oi]] = [options[oi], options[oi - 1]];
+                          patchQuestion(i, { options });
+                        }}
+                        className="px-1 text-slate-400 hover:text-slate-700"
+                        title="Move up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        onClick={() => {
+                          const options = [...q.options];
+                          if (oi < options.length - 1) [options[oi + 1], options[oi]] = [options[oi], options[oi + 1]];
+                          patchQuestion(i, { options });
+                        }}
+                        className="px-1 text-slate-400 hover:text-slate-700"
+                        title="Move down"
+                      >
+                        ↓
+                      </button>
                       <button
                         onClick={() => removeOption(i, oi)}
-                        className="mt-7 px-1 text-slate-400 hover:text-red-600"
-                        title="Remove option"
+                        className="px-1 text-slate-400 hover:text-red-600"
+                        title="Remove item"
                       >
                         ✕
                       </button>
@@ -341,9 +561,9 @@ function Editor() {
                     onClick={() => addOption(i)}
                     className="text-xs font-medium text-indigo-600 hover:underline"
                   >
-                    + {t("add_option")}
+                    + {t("add_item")}
                   </button>
-                  <p className="text-xs text-slate-400">{t("correct_hint")}</p>
+                  <p className="text-xs text-slate-400">{t("order_edit_hint")}</p>
                 </div>
               )}
 
@@ -382,24 +602,73 @@ function Editor() {
                   className="flex-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
                 />
               </div>
+
+              {/* Assessment metadata — Bloom, difficulty, standard, minutes */}
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">
+                <select
+                  value={q.meta.bloom ?? ""}
+                  onChange={(e) => patchMeta(i, { bloom: (e.target.value || undefined) as QuestionMeta["bloom"] })}
+                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  title={t("bloom_mix")}
+                >
+                  <option value="">Bloom —</option>
+                  {(["remember", "understand", "apply", "analyze", "evaluate", "create"] as const).map((b) => (
+                    <option key={b} value={b}>
+                      {t(`bloom_${b}` as MessageKey)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={q.meta.difficulty ?? ""}
+                  onChange={(e) =>
+                    patchMeta(i, { difficulty: (e.target.value || undefined) as QuestionMeta["difficulty"] })
+                  }
+                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  title={t("difficulty")}
+                >
+                  <option value="">{t("difficulty")} —</option>
+                  {(["easy", "medium", "hard", "olympiad"] as const).map((d) => (
+                    <option key={d} value={d}>
+                      {t(`diff_${d}` as MessageKey)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={q.meta.standard ?? ""}
+                  onChange={(e) => patchMeta(i, { standard: e.target.value || undefined })}
+                  placeholder={t("standard_ph")}
+                  className="w-28 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  title={t("standard_label")}
+                />
+                <label className="flex items-center gap-1 text-slate-400">
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={q.meta.minutes ?? ""}
+                    onChange={(e) =>
+                      patchMeta(i, { minutes: e.target.value === "" ? undefined : Math.max(1, Number(e.target.value)) })
+                    }
+                    className="w-14 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  />
+                  min
+                </label>
+              </div>
             </div>
           );
         })}
       </div>
 
-      <div className="mt-5 flex gap-2">
-        <button
-          onClick={() => addQuestion("mcq")}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          + {t("add_mcq")}
-        </button>
-        <button
-          onClick={() => addQuestion("open")}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          + {t("add_open")}
-        </button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {(["mcq", "true_false", "fill_blank", "matching", "ordering", "open"] as QuestionType[]).map((type) => (
+          <button
+            key={type}
+            onClick={() => addQuestion(type)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            + {typeLabel(type)}
+          </button>
+        ))}
       </div>
     </div>
   );
