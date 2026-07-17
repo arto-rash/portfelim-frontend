@@ -119,10 +119,12 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
                 {li + 1}. <Content source={item} />
               </span>
               <ChevronRight size={14} className="shrink-0 text-slate-400" />
-              <span className={ok ? "text-emerald-800" : "text-slate-800"}>{chosen ?? "–"}</span>
+              <span className={ok ? "text-emerald-800" : "text-slate-800"}>
+                {chosen ? <Content source={chosen} /> : "–"}
+              </span>
               {!ok && (
                 <span className="ml-auto text-xs text-emerald-700">
-                  {t("correct")}: {correct}
+                  {t("correct")}: <Content source={correct} />
                 </span>
               )}
               {ok && <span className="ml-auto text-xs font-medium text-emerald-700">✓</span>}
@@ -150,7 +152,7 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
                     ok ? "border-emerald-300 bg-emerald-50" : "border-red-200 bg-red-50/50"
                   }`}
                 >
-                  {i + 1}. {item ?? "–"}
+                  {i + 1}. {item ? <Content source={item} /> : "–"}
                 </li>
               );
             })}
@@ -161,7 +163,7 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
           <ol className="mt-1 space-y-1">
             {correct.map((item, i) => (
               <li key={i} className="rounded bg-emerald-50 px-2 py-1 text-slate-800">
-                {i + 1}. {item}
+                {i + 1}. <Content source={item} />
               </li>
             ))}
           </ol>

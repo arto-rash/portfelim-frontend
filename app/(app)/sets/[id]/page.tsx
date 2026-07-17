@@ -17,8 +17,10 @@ import {
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
+import { Markup } from "@/components/Markup";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { RetryButton } from "@/components/RetryButton";
+import { hasMarkup } from "@/lib/examMarkup";
 
 type EditQ = {
   type: QuestionType;
@@ -481,26 +483,32 @@ function Editor() {
               {q.type === "matching" && (
                 <div className="mt-3 space-y-2">
                   {q.pairs.map((pair, pi) => (
-                    <div key={pi} className="flex items-center gap-2">
-                      <span className="w-5 text-sm font-medium text-slate-400">{pi + 1}.</span>
-                      <input
-                        value={pair.l}
-                        onChange={(e) => patchPair(i, pi, "l", e.target.value)}
-                        placeholder={t("match_left")}
-                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
-                      />
-                      <ChevronRight size={16} className="shrink-0 text-slate-400" />
-                      <input
-                        value={pair.r}
-                        onChange={(e) => patchPair(i, pi, "r", e.target.value)}
-                        placeholder={t("match_right")}
-                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
-                      />
+                    <div key={pi} className="flex items-start gap-2">
+                      <span className="mt-2 w-5 text-sm font-medium text-slate-400">{pi + 1}.</span>
+                      <div className="flex-1">
+                        <input
+                          value={pair.l}
+                          onChange={(e) => patchPair(i, pi, "l", e.target.value)}
+                          placeholder={t("match_left")}
+                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                        />
+                        {hasMarkup(pair.l) && <Markup source={pair.l} className="mt-1 block px-1 text-sm text-slate-500" />}
+                      </div>
+                      <ChevronRight size={16} className="mt-2 shrink-0 text-slate-400" />
+                      <div className="flex-1">
+                        <input
+                          value={pair.r}
+                          onChange={(e) => patchPair(i, pi, "r", e.target.value)}
+                          placeholder={t("match_right")}
+                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                        />
+                        {hasMarkup(pair.r) && <Markup source={pair.r} className="mt-1 block px-1 text-sm text-slate-500" />}
+                      </div>
                       <button
                         onClick={() => {
                           patchQuestion(i, { pairs: q.pairs.filter((_, j) => j !== pi) });
                         }}
-                        className="px-1 text-slate-400 hover:text-red-600"
+                        className="mt-2 px-1 text-slate-400 hover:text-red-600"
                         title="Remove pair"
                       >
                         ✕
@@ -520,20 +528,23 @@ function Editor() {
               {q.type === "ordering" && (
                 <div className="mt-3 space-y-2">
                   {q.options.map((item, oi) => (
-                    <div key={oi} className="flex items-center gap-2">
-                      <span className="w-5 text-sm font-medium text-slate-400">{oi + 1}.</span>
-                      <input
-                        value={item}
-                        onChange={(e) => patchOption(i, oi, e.target.value)}
-                        className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
-                      />
+                    <div key={oi} className="flex items-start gap-2">
+                      <span className="mt-2 w-5 text-sm font-medium text-slate-400">{oi + 1}.</span>
+                      <div className="flex-1">
+                        <input
+                          value={item}
+                          onChange={(e) => patchOption(i, oi, e.target.value)}
+                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                        />
+                        {hasMarkup(item) && <Markup source={item} className="mt-1 block px-1 text-sm text-slate-500" />}
+                      </div>
                       <button
                         onClick={() => {
                           const options = [...q.options];
                           if (oi > 0) [options[oi - 1], options[oi]] = [options[oi], options[oi - 1]];
                           patchQuestion(i, { options });
                         }}
-                        className="px-1 text-slate-400 hover:text-slate-700"
+                        className="mt-2 px-1 text-slate-400 hover:text-slate-700"
                         title="Move up"
                       >
                         <ChevronUp size={16} />
@@ -544,14 +555,14 @@ function Editor() {
                           if (oi < options.length - 1) [options[oi + 1], options[oi]] = [options[oi], options[oi + 1]];
                           patchQuestion(i, { options });
                         }}
-                        className="px-1 text-slate-400 hover:text-slate-700"
+                        className="mt-2 px-1 text-slate-400 hover:text-slate-700"
                         title="Move down"
                       >
                         <ChevronDown size={16} />
                       </button>
                       <button
                         onClick={() => removeOption(i, oi)}
-                        className="px-1 text-slate-400 hover:text-red-600"
+                        className="mt-2 px-1 text-slate-400 hover:text-red-600"
                         title="Remove item"
                       >
                         ✕

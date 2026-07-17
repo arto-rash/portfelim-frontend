@@ -306,31 +306,43 @@ export default function StudentQuizPage() {
                   )}
 
                   {q.type === "matching" && (
-                    <div className="mt-3 space-y-2">
-                      {(q.left ?? []).map((leftItem, li) => {
-                        const chosen = Array.isArray(answers[q.id]) ? (answers[q.id] as number[])[li] ?? -1 : -1;
-                        return (
-                          <div key={li} className="flex items-center gap-2 text-sm">
-                            <span className="min-w-0 flex-1 text-slate-700">
-                              {li + 1}. <Content source={leftItem} />
-                            </span>
-                            <select
-                              value={chosen}
-                              onChange={(e) => setMatch(q, li, Number(e.target.value))}
-                              className={`w-40 shrink-0 rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-indigo-500 ${
-                                chosen >= 0 ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200"
-                              }`}
-                            >
-                              <option value={-1}>—</option>
-                              {q.options.map((opt, oi) => (
-                                <option key={oi} value={oi}>
-                                  {LETTERS[oi] ?? oi + 1}. {opt}
-                                </option>
-                              ))}
-                            </select>
+                    <div className="mt-3 space-y-3">
+                      {/* Right column rendered once as a lettered legend, so math
+                          shows properly (a <select> can only display plain text). */}
+                      <div className="grid gap-1 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
+                        {q.options.map((opt, oi) => (
+                          <div key={oi} className="flex gap-1.5">
+                            <span className="font-semibold text-slate-500">{LETTERS[oi] ?? oi + 1}.</span>
+                            <Content source={opt} />
                           </div>
-                        );
-                      })}
+                        ))}
+                      </div>
+                      <div className="space-y-2">
+                        {(q.left ?? []).map((leftItem, li) => {
+                          const chosen = Array.isArray(answers[q.id]) ? (answers[q.id] as number[])[li] ?? -1 : -1;
+                          return (
+                            <div key={li} className="flex items-center gap-2 text-sm">
+                              <span className="min-w-0 flex-1 text-slate-700">
+                                {li + 1}. <Content source={leftItem} />
+                              </span>
+                              <select
+                                value={chosen}
+                                onChange={(e) => setMatch(q, li, Number(e.target.value))}
+                                className={`w-20 shrink-0 rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-indigo-500 ${
+                                  chosen >= 0 ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200"
+                                }`}
+                              >
+                                <option value={-1}>—</option>
+                                {q.options.map((_, oi) => (
+                                  <option key={oi} value={oi}>
+                                    {LETTERS[oi] ?? oi + 1}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          );
+                        })}
+                      </div>
                       <p className="text-xs text-slate-400">{t("match_pick_hint")}</p>
                     </div>
                   )}
