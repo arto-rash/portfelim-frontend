@@ -204,6 +204,15 @@ export type Blueprint = {
   counts: Partial<Record<QuestionType, number>>;
   bloom?: Partial<Record<BloomLevel, number>>;
   use_passage?: boolean;
+  use_curriculum?: boolean;
+};
+
+export type CurriculumLookup = {
+  available: boolean;
+  subject?: string | null;
+  grade?: number;
+  topic_count?: number;
+  sample_topics?: string[];
 };
 
 export type QuestionSet = {
@@ -814,6 +823,11 @@ export const api = {
       method: "POST",
       formData,
     }),
+
+  curriculumLookup: (subject: string, grade: number, curriculum: string) =>
+    request<CurriculumLookup>(
+      `/curriculum/lookup?subject=${encodeURIComponent(subject)}&grade=${grade}&curriculum=${encodeURIComponent(curriculum)}`,
+    ),
 
   updateSet: (id: number, data: { title?: string; language?: string; questions: Question[] }) =>
     request<QuestionSet>(`/question-sets/${id}`, { method: "PUT", body: data }),

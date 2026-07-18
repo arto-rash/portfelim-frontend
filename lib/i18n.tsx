@@ -836,6 +836,8 @@ const en = {
   read_passage: "Read the text",
   match_pick_hint: "Pick the matching item for each row.",
   order_pick_hint: "Use the arrows to put the items in the correct order.",
+  curriculum_using: "Official {grade}. grade {subject} curriculum",
+  curriculum_topics: "topics",
 
   // resources / admin
   resources_sub: "Upload teaching material once and reuse it across exams. Images, PDF, DOCX, PPTX and web pages.",
@@ -1831,6 +1833,8 @@ const az: Partial<Messages> = {
   read_passage: "Mətni oxuyun",
   match_pick_hint: "Hər sətir üçün uyğun bəndi seçin.",
   order_pick_hint: "Oxlarla bəndləri düzgün ardıcıllığa düzün.",
+  curriculum_using: "Rəsmi {grade}. sinif {subject} kurikulumu",
+  curriculum_topics: "mövzu",
 
   resources_sub: "Tədris materialını bir dəfə yükləyin və imtahanlarda təkrar istifadə edin. Şəkil, PDF, DOCX, PPTX və veb səhifələr.",
   upload_files: "Faylları yüklə",
@@ -2813,6 +2817,8 @@ const ru: Partial<Messages> = {
   read_passage: "Прочитайте текст",
   match_pick_hint: "Выберите соответствие для каждой строки.",
   order_pick_hint: "Стрелками расставьте элементы в правильном порядке.",
+  curriculum_using: "Официальная программа {subject}, {grade} класс",
+  curriculum_topics: "тем",
 
   resources_sub: "Загрузите материал один раз и используйте в разных экзаменах. Изображения, PDF, DOCX, PPTX и веб-страницы.",
   upload_files: "Загрузить файлы",

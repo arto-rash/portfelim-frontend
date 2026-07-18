@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Settings2 } from "lucide-react";
-import { api, ApiError, type AssessmentType, type BloomLevel, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
+import { BookCheck, ChevronDown, Settings2 } from "lucide-react";
+import { api, ApiError, type AssessmentType, type BloomLevel, type CurriculumLookup, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
 import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -86,12 +86,38 @@ function NewExam() {
   const [numVariants, setNumVariants] = useState<number | "">(1);
   const [instructions, setInstructions] = useState("");
 
+  // ── Official curriculum grounding ─────────────────────────────────────
+  const [curriculumInfo, setCurriculumInfo] = useState<CurriculumLookup | null>(null);
+  const [useCurriculum, setUseCurriculum] = useState(true);
+
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const subjectValue = (subject === OTHER ? customSubject : subject).trim();
 
   useEffect(() => {
     api.listResources().then(setResources).catch(() => {});
   }, []);
+
+  // Is there an official textbook for this subject + grade? (national curriculum)
+  useEffect(() => {
+    const gradeNum = Number(grade);
+    if (!subjectValue || !gradeNum || curriculum !== "Azerbaijani national curriculum") {
+      setCurriculumInfo(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .curriculumLookup(subjectValue, gradeNum, curriculum)
+        .then((r) => !cancelled && setCurriculumInfo(r))
+        .catch(() => !cancelled && setCurriculumInfo(null));
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [subjectValue, grade, curriculum]);
 
   const totalNum = total === "" ? 0 : total;
   const proposed = useMemo(
@@ -132,8 +158,6 @@ function NewExam() {
       return;
     }
 
-    const subjectValue = (subject === OTHER ? customSubject : subject).trim();
-
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -154,6 +178,7 @@ function NewExam() {
         if (pct > 0) fd.append(`bloom[${level}]`, String(pct));
       }
       fd.append("use_passage", usePassage ? "1" : "0");
+      fd.append("use_curriculum", curriculumInfo?.available && useCurriculum ? "1" : "0");
       if (instructions) fd.append("instructions", instructions);
       fd.append("num_variants", String(variants));
       files.forEach((f) => fd.append("files[]", f));
@@ -243,6 +268,27 @@ function NewExam() {
               placeholder={t("topic_ph")}
             />
           </Field>
+
+          {/* Official curriculum grounding — auto-detected for national curriculum */}
+          {curriculumInfo?.available && (
+            <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-success/30 bg-success-bg px-3 py-2.5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-success">
+                  <BookCheck size={15} className="shrink-0" />
+                  {t("curriculum_using")
+                    .replace("{grade}", String(grade))
+                    .replace("{subject}", subjectValue)}
+                </div>
+                <div className="mt-0.5 truncate text-xs text-ink-muted">
+                  {curriculumInfo.topic_count} {t("curriculum_topics")}
+                  {curriculumInfo.sample_topics?.length
+                    ? ` · ${curriculumInfo.sample_topics.slice(0, 2).join(", ")}…`
+                    : ""}
+                </div>
+              </div>
+              <Switch checked={useCurriculum} onChange={setUseCurriculum} />
+            </div>
+          )}
 
           {resources.length > 0 && (
             <div>
