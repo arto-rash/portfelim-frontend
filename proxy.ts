@@ -11,7 +11,9 @@ const BLOCKED: { flag: keyof typeof FEATURES; prefixes: string[] }[] = [
   { flag: "students", prefixes: ["/student"] },
   { flag: "orgs", prefixes: ["/qurum", "/q", "/join", "/admin/orgs"] },
   { flag: "jobs", prefixes: ["/jobs", "/applications", "/my-jobs", "/admin/jobs"] },
-  { flag: "profiles", prefixes: ["/teachers", "/profile/public"] },
+  // /teachers is deliberately absent: the public directory moved to the
+  // marketing site, so this app no longer has that route to block.
+  { flag: "profiles", prefixes: ["/profile/public"] },
 ];
 
 /** Segment-aware prefix match, so "/q" never swallows "/quiz". */
@@ -47,7 +49,6 @@ export const config = {
     "/jobs/:path*",
     "/applications/:path*",
     "/my-jobs/:path*",
-    "/teachers/:path*",
     "/profile/public/:path*",
   ],
 };

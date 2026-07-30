@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { publicProfileUrl } from "@/lib/links";
 
 function MemberRow({
   m,
@@ -30,7 +31,7 @@ function MemberRow({
         <div className="flex flex-wrap items-center gap-2">
           {m.profile_slug ? (
             <Link
-              href={`/teachers/${m.profile_slug}`}
+              href={publicProfileUrl(m.profile_slug)}
               className="flex items-center gap-1 font-semibold text-brand-600 hover:underline"
             >
               {m.name} <ExternalLink size={12} />

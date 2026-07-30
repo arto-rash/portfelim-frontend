@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FEATURES } from "@/lib/features";
+import { directoryUrl } from "@/lib/links";
 import { useI18n } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/LanguageSelector";
 
@@ -14,7 +15,7 @@ export function SiteFooter() {
       links: [
         { href: "/register", labelKey: "footer_link_ai_exams" },
         { href: "/quiz", labelKey: "footer_link_take_quiz" },
-        ...(FEATURES.profiles ? [{ href: "/teachers", labelKey: "footer_link_profiles" as const }] : []),
+        ...(FEATURES.profiles ? [{ href: directoryUrl(), labelKey: "footer_link_profiles" as const }] : []),
         ...(FEATURES.jobs ? [{ href: "/jobs", labelKey: "footer_link_find_jobs" as const }] : []),
       ],
     },
@@ -24,7 +25,7 @@ export function SiteFooter() {
             titleKey: "footer_for_orgs" as const,
             links: [
               { href: "/register", labelKey: "footer_link_post_job" as const },
-              { href: "/teachers", labelKey: "footer_link_browse_teachers" as const },
+              { href: directoryUrl(), labelKey: "footer_link_browse_teachers" as const },
             ],
           },
         ]

@@ -13,6 +13,7 @@ import { SkeletonPage } from "@/components/ui/Skeleton";
 import { PremiumBadge } from "@/components/premium/PremiumBadge";
 import { employmentTypeLabel } from "@/lib/jobs";
 import type { EmploymentType } from "@/lib/api";
+import { publicProfileUrl } from "@/lib/links";
 
 export default function PublicOrgPage() {
   const params = useParams<{ slug: string }>();
@@ -122,7 +123,7 @@ export default function PublicOrgPage() {
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {org.teachers.map((teacher) => (
-              <Link key={teacher.slug} href={`/teachers/${teacher.slug}`}>
+              <Link key={teacher.slug} href={publicProfileUrl(teacher.slug)}>
                 <Card hover className="h-full">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-ink">{teacher.name}</span>

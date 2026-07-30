@@ -15,8 +15,15 @@ export const FEATURES = {
   orgs: false,
   /** Job board, applications, and hiring. */
   jobs: false,
-  /** Public teacher profiles + directory (and premium placement). */
-  profiles: false,
+  /**
+   * The teacher's own public-profile editor and premium placement.
+   *
+   * The public directory itself is no longer served by this app — it lives on
+   * the marketing site, where it can be server-rendered and indexed (this app
+   * renders an auth skeleton during SSR, so a crawler saw nothing). Use
+   * siteUrl() from lib/links for links to it.
+   */
+  profiles: true,
   /** Referral programme (invite & earn). */
   referrals: true,
 } as const;

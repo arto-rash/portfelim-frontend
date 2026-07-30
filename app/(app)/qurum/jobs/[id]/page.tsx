@@ -10,6 +10,7 @@ import { roleHome } from "@/lib/roleHome";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { statusBadgeClasses } from "@/lib/jobs";
+import { publicProfileUrl } from "@/lib/links";
 
 function Applicants() {
   const params = useParams<{ id: string }>();
@@ -77,7 +78,7 @@ function Applicants() {
                   <div className="flex flex-wrap items-center gap-2">
                     {app.profile_slug ? (
                       <Link
-                        href={`/teachers/${app.profile_slug}`}
+                        href={publicProfileUrl(app.profile_slug)}
                         className="flex items-center gap-1 font-semibold text-brand-600 hover:underline"
                       >
                         {app.name} <ExternalLink size={12} />

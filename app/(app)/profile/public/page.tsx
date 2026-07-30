@@ -8,19 +8,103 @@ import {
   ApiError,
   publicTeacherFileUrl,
   type Certificate,
+  type Taxonomy,
+  type TaxonomyOption,
   type TeacherProfile,
+  type TeachingMode,
   type WorkExperience,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
+import { publicProfileUrl } from "@/lib/links";
 
 const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500";
 const label = "block text-sm font-medium text-slate-700";
 const card = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
+
+/**
+ * Contact channels, split so the form leads with the three that matter here and
+ * tucks the rest behind a disclosure. Only the phone is required to publish.
+ */
+const PRIMARY_CONTACTS: { field: string; labelKey: MessageKey }[] = [
+  { field: "phone", labelKey: "contact_phone" },
+  { field: "whatsapp", labelKey: "contact_whatsapp" },
+  { field: "telegram", labelKey: "contact_telegram" },
+];
+
+const EXTRA_CONTACTS: { field: string; labelKey: MessageKey }[] = [
+  { field: "contact_email", labelKey: "contact_email_label" },
+  { field: "instagram", labelKey: "contact_instagram" },
+  { field: "facebook", labelKey: "contact_facebook" },
+  { field: "linkedin", labelKey: "contact_linkedin" },
+];
+
+/** Multi-select as toggleable pills — shorter than a list of checkboxes and it
+ *  shows the whole vocabulary at a glance. */
+function TagPicker({
+  options,
+  selected,
+  onToggle,
+}: {
+  options: TaxonomyOption[];
+  selected: string[];
+  onToggle: (slug: string) => void;
+}) {
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {options.map((option) => {
+        const on = selected.includes(option.slug);
+
+        return (
+          <button
+            key={option.slug}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onToggle(option.slug)}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+              on
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ContactField({
+  labelText,
+  value,
+  onChange,
+  required = false,
+}: {
+  labelText: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-3">
+      <span className="w-24 shrink-0 text-sm text-slate-600">
+        {labelText}
+        {required && <span className="text-rose-500"> *</span>}
+      </span>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-indigo-500"
+      />
+    </label>
+  );
+}
 
 function errText(err: unknown): string {
   if (err instanceof ApiError && err.errors) return Object.values(err.errors).flat().join(" ");
@@ -51,10 +135,20 @@ function PublicProfileEditor() {
   // Basics form state
   const [headline, setHeadline] = useState("");
   const [bio, setBio] = useState("");
-  const [subjects, setSubjects] = useState("");
-  const [location, setLocation] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+
+  // Marketplace fields. Subjects and grades are taxonomy slugs now, not free
+  // text, so the directory can filter on them exactly.
+  const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [grades, setGrades] = useState<string[]>([]);
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  /** mode -> price as typed. A missing key means the mode isn't offered. */
+  const [rates, setRates] = useState<Record<string, string>>({});
+  const [contacts, setContacts] = useState<Record<string, string>>({});
+  const [moreContacts, setMoreContacts] = useState(false);
 
   // Cache-buster so a replaced avatar refreshes immediately.
   const [avatarVersion, setAvatarVersion] = useState(0);
@@ -71,12 +165,19 @@ function PublicProfileEditor() {
     setProfile(p);
     setHeadline(p.headline ?? "");
     setBio(p.bio ?? "");
-    setSubjects((p.subjects ?? []).join(", "));
-    setLocation(p.location ?? "");
+    setSubjects(p.subjects ?? []);
+    setGrades(p.grades ?? []);
+    setCity(p.city ?? "");
+    setDistrict(p.district ?? "");
+    setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])));
+    setContacts(
+      Object.fromEntries(Object.entries(p.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
+    );
   }, []);
 
   useEffect(() => {
     api.teacherProfile().then(applyProfile).catch((err) => setError(errText(err)));
+    api.taxonomy().then(setTaxonomy).catch(() => setTaxonomy(null));
   }, [applyProfile]);
 
   function flashSaved() {
@@ -93,8 +194,17 @@ function PublicProfileEditor() {
         await api.updateTeacherProfile({
           headline: headline || null,
           bio: bio || null,
-          subjects: subjects.split(",").map((s) => s.trim()).filter(Boolean),
-          location: location || null,
+          city: city || null,
+          district: district || null,
+          subjects,
+          grades,
+          // Only modes with a usable number are sent; the rest are withdrawn.
+          rates: Object.entries(rates)
+            .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
+            .map(([mode, price]) => ({ mode: mode as TeachingMode, price_azn: Number(price) })),
+          ...Object.fromEntries(
+            Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
+          ),
         }),
       );
       flashSaved();
@@ -165,7 +275,9 @@ function PublicProfileEditor() {
           <p className="mt-1 text-sm text-slate-500">{t("public_profile_sub")}</p>
         </div>
         <Link
-          href={`/teachers/${profile.slug}`}
+          href={publicProfileUrl(profile.slug)}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-1 text-sm text-indigo-600 hover:underline"
         >
           {t("view_public_page")} <ExternalLink size={13} />
@@ -306,26 +418,158 @@ function PublicProfileEditor() {
               className={field}
             />
           </div>
+          {/* Subjects and grades: pick-lists, not free text, because the public
+              directory filters on them exactly. */}
           <div>
             <label className={label}>{t("subjects")}</label>
-            <input
-              type="text"
-              value={subjects}
-              onChange={(e) => setSubjects(e.target.value)}
-              placeholder={t("subjects_ph")}
-              className={field}
+            <TagPicker
+              options={taxonomy?.subjects ?? []}
+              selected={subjects}
+              onToggle={(slug) =>
+                setSubjects((prev) =>
+                  prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+                )
+              }
             />
-            <p className="mt-1 text-xs text-slate-400">{t("subjects_hint")}</p>
           </div>
+
           <div>
-            <label className={label}>{t("location")}</label>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder={t("location_ph")}
-              className={field}
+            <label className={label}>{t("grades_taught")}</label>
+            <TagPicker
+              options={taxonomy?.grades ?? []}
+              selected={grades}
+              onToggle={(slug) =>
+                setGrades((prev) =>
+                  prev.includes(slug) ? prev.filter((g) => g !== slug) : [...prev, slug],
+                )
+              }
             />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={label}>{t("city_label")}</label>
+              <select
+                value={city}
+                onChange={(e) => {
+                  setCity(e.target.value);
+                  // Districts belong to one city, so a change invalidates it.
+                  setDistrict("");
+                }}
+                className={field}
+              >
+                <option value="">—</option>
+                {(taxonomy?.cities ?? []).map((o) => (
+                  <option key={o.slug} value={o.slug}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Only Baku has districts, so this appears only when relevant. */}
+            {(taxonomy?.districts?.[city]?.length ?? 0) > 0 && (
+              <div>
+                <label className={label}>{t("district_label")}</label>
+                <select value={district} onChange={(e) => setDistrict(e.target.value)} className={field}>
+                  <option value="">—</option>
+                  {(taxonomy?.districts?.[city] ?? []).map((o) => (
+                    <option key={o.slug} value={o.slug}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* One hourly rate per way of teaching. Clearing the price withdraws
+              that mode — the row existing IS the offer. */}
+          <div>
+            <label className={label}>{t("modes_and_rates")}</label>
+            <p className="mb-2 text-xs text-slate-400">{t("modes_and_rates_hint")}</p>
+            <div className="space-y-2">
+              {(taxonomy?.modes ?? []).map((mode) => {
+                const on = rates[mode.slug] !== undefined;
+
+                return (
+                  <div
+                    key={mode.slug}
+                    className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                  >
+                    <input
+                      type="checkbox"
+                      id={`mode-${mode.slug}`}
+                      checked={on}
+                      onChange={(e) =>
+                        setRates((prev) => {
+                          const next = { ...prev };
+                          if (e.target.checked) next[mode.slug] = "";
+                          else delete next[mode.slug];
+                          return next;
+                        })
+                      }
+                      className="h-4 w-4"
+                    />
+                    <label htmlFor={`mode-${mode.slug}`} className="flex-1 text-sm text-slate-700">
+                      {mode.label}
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.5"
+                      disabled={!on}
+                      value={rates[mode.slug] ?? ""}
+                      onChange={(e) =>
+                        setRates((prev) => ({ ...prev, [mode.slug]: e.target.value }))
+                      }
+                      placeholder="0"
+                      aria-label={mode.label}
+                      className="w-24 rounded-lg border border-slate-200 px-2 py-1 text-sm disabled:bg-slate-50 disabled:text-slate-400"
+                    />
+                    <span className="text-xs text-slate-400">{t("azn_per_hour")}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Contact details. Never rendered on the public page until a visitor
+              clicks to reveal them, so they stay out of crawled HTML. */}
+          <div>
+            <label className={label}>{t("contacts_section")}</label>
+            <p className="mb-2 text-xs text-slate-400">{t("contacts_hint")}</p>
+            <div className="space-y-2">
+              {PRIMARY_CONTACTS.map((c) => (
+                <ContactField
+                  key={c.field}
+                  labelText={t(c.labelKey)}
+                  value={contacts[c.field] ?? ""}
+                  onChange={(v) => setContacts((prev) => ({ ...prev, [c.field]: v }))}
+                  required={c.field === "phone"}
+                />
+              ))}
+
+              {moreContacts ? (
+                EXTRA_CONTACTS.map((c) => (
+                  <ContactField
+                    key={c.field}
+                    labelText={t(c.labelKey)}
+                    value={contacts[c.field] ?? ""}
+                    onChange={(v) => setContacts((prev) => ({ ...prev, [c.field]: v }))}
+                  />
+                ))
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMoreContacts(true)}
+                  className="text-sm font-medium text-indigo-600 hover:underline"
+                >
+                  {t("contacts_add_more")}
+                </button>
+              )}
+            </div>
           </div>
           <button
             type="submit"

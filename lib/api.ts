@@ -485,13 +485,36 @@ export type WorkExperience = {
   description: string | null;
 };
 
+/** One of config('teaching.modes') on the backend. */
+export type TeachingMode = "online" | "teacher_place" | "student_place";
+
+export type TeacherRate = { mode: TeachingMode; price_azn: string };
+
+/** Contact channels. Only `phone` is required to publish. */
+export type TeacherContacts = {
+  phone: string | null;
+  whatsapp: string | null;
+  telegram: string | null;
+  contact_email: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  linkedin: string | null;
+};
+
 export type TeacherProfile = {
   id: number;
   slug: string;
   headline: string | null;
   bio: string | null;
-  subjects: string[] | null;
-  location: string | null;
+  /** Slugs from the taxonomy, not free text — see api.taxonomy(). */
+  subjects: string[];
+  grades: string[];
+  city: string | null;
+  district: string | null;
+  rates: TeacherRate[];
+  /** Present on the owner's own payload only; public ones carry has_* flags. */
+  contacts: TeacherContacts;
+  listing: { is_free: boolean; price_azn: number; until: string | null };
   avatar_path: string | null;
   cv_path: string | null;
   cv_original_name: string | null;
@@ -500,6 +523,17 @@ export type TeacherProfile = {
   premium_until: string | null;
   certificates?: Certificate[];
   experiences?: WorkExperience[];
+};
+
+export type TaxonomyOption = { slug: string; label: string };
+
+export type Taxonomy = {
+  subjects: TaxonomyOption[];
+  grades: TaxonomyOption[];
+  modes: TaxonomyOption[];
+  cities: TaxonomyOption[];
+  districts: Record<string, TaxonomyOption[]>;
+  in_person_modes: string[];
 };
 
 export type TeacherCard = {
@@ -996,10 +1030,24 @@ export const api = {
   updateTeacherProfile: (data: {
     headline?: string | null;
     bio?: string | null;
+    city?: string | null;
+    district?: string | null;
     subjects?: string[];
-    location?: string | null;
+    grades?: string[];
+    /** Sending this replaces the whole rate set — a mode without a rate is withdrawn. */
+    rates?: { mode: TeachingMode; price_azn: number }[];
+    phone?: string | null;
+    whatsapp?: string | null;
+    telegram?: string | null;
+    contact_email?: string | null;
+    instagram?: string | null;
+    facebook?: string | null;
+    linkedin?: string | null;
     is_public?: boolean;
   }) => request<TeacherProfile>("/teacher-profile", { method: "PATCH", body: data }),
+
+  /** Subject/grade/city/mode vocabulary, localised by Accept-Language. */
+  taxonomy: () => request<Taxonomy>("/public/taxonomy", { auth: false }),
 
   uploadAvatar: (formData: FormData) =>
     request<TeacherProfile>("/teacher-profile/avatar", { method: "POST", formData }),
