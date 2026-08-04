@@ -5,6 +5,7 @@ import { FEATURES } from "@/lib/features";
 import { directoryUrl } from "@/lib/links";
 import { useI18n } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { Logo } from "@/components/brand/Logo";
 
 export function SiteFooter() {
   const { t } = useI18n();
@@ -56,10 +57,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-12">
         <div className="flex flex-col gap-10 lg:flex-row lg:justify-between">
           <div className="max-w-xs">
-            <div className="flex items-center gap-2 font-display font-bold text-ink">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-600 text-sm text-white">P</span>
-              Portfelim
-            </div>
+            <Logo markClassName="h-8 w-8" />
             <p className="mt-2 text-sm text-ink-muted">{t("footer_tagline")}</p>
             <div className="mt-4">
               <LanguageSelector dropUp className="inline-block" />

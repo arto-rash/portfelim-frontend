@@ -10,6 +10,7 @@ import { directoryUrl } from "@/lib/links";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 
 /** Public marketing/platform header. Logged-in users get one "Open app" CTA. */
@@ -30,9 +31,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-display font-bold text-ink">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-white">P</span>
-          Portfelim
+        <Link href="/" className="shrink-0">
+          <Logo />
         </Link>
 
         {/* Desktop */}

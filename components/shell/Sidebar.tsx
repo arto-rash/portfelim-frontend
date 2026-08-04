@@ -6,6 +6,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { User } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { navFor, type NavItem } from "@/lib/nav";
+import { Logo } from "@/components/brand/Logo";
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/dashboard" || href === "/student" || href === "/qurum") {
@@ -67,14 +68,11 @@ export function Sidebar({
       {/* Logo */}
       <Link
         href="/dashboard"
-        className={`flex h-14 items-center gap-2 border-b border-line px-3.5 font-display font-bold text-ink ${
+        className={`flex h-14 items-center border-b border-line px-3.5 ${
           collapsed ? "justify-center" : ""
         }`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-white">
-          P
-        </span>
-        {!collapsed && <span>Portfelim</span>}
+        <Logo markOnly={collapsed} />
       </Link>
 
       {/* CTA */}

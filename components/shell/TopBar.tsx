@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { titleKeyFor } from "@/lib/nav";
 import { Avatar } from "@/components/ui/Avatar";
+import { LogoMark } from "@/components/brand/Logo";
 import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
 import { BuyCreditsButton } from "@/components/BuyCreditsButton";
 
@@ -57,9 +58,14 @@ export function TopBar({ user }: { user: User }) {
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur lg:px-6">
-      <h1 className="truncate font-display text-base font-bold text-ink">
-        {titleKey ? t(titleKey) : "Portfelim"}
-      </h1>
+      <div className="flex min-w-0 items-center gap-2.5">
+        {/* Below lg the sidebar is hidden, so this is the only place the mark
+            appears in the app chrome. Above lg the sidebar already has it. */}
+        <LogoMark className="h-7 w-7 shrink-0 lg:hidden" title="Portfelim" />
+        <h1 className="truncate font-display text-base font-bold text-ink">
+          {titleKey ? t(titleKey) : "Portfelim"}
+        </h1>
+      </div>
 
       <div className="flex items-center gap-2.5">
         {user.role === "teacher" && (

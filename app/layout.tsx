@@ -18,10 +18,35 @@ const manrope = Manrope({
   display: "swap",
 });
 
+const TITLE = "Portfelim – The platform for teachers";
+const DESCRIPTION =
+  "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.";
+
 export const metadata: Metadata = {
-  title: "Portfelim – The platform for teachers",
-  description:
-    "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.",
+  // The app/opengraph-image.png convention emits a relative URL, and og:image
+  // has to be absolute to survive a scrape. Vercel exposes the production host
+  // without a scheme; the literal is the fallback for everywhere else.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "https://app.portfelim.com"),
+  ),
+  title: TITLE,
+  description: DESCRIPTION,
+  // Without an openGraph block Next emits the image but no og:title/description,
+  // which renders as a bare card with the URL as its heading.
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    siteName: "Portfelim",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
