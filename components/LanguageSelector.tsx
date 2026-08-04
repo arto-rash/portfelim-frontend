@@ -51,7 +51,7 @@ export function LanguageSelector({ className, dropUp = false }: { className?: st
                 setOpen(false);
               }}
               className={`flex w-full items-center justify-between px-3 py-2 text-sm hover:bg-slate-50 ${
-                lang === l.code ? "font-medium text-indigo-600" : "text-slate-700"
+                lang === l.code ? "font-medium text-brand-600" : "text-slate-700"
               }`}
             >
               {NAMES[l.code] ?? l.label}

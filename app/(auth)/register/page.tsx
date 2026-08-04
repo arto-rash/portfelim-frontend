@@ -89,7 +89,7 @@ export default function RegisterPage() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
           />
         </div>
         <div>
@@ -99,7 +99,7 @@ export default function RegisterPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
           />
         </div>
         {role === "teacher" && (
@@ -110,7 +110,7 @@ export default function RegisterPage() {
               value={school}
               onChange={(e) => setSchool(e.target.value)}
               placeholder={t("school_ph")}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
             />
           </div>
         )}
@@ -123,7 +123,7 @@ export default function RegisterPage() {
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
               placeholder={t("organization_ph")}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
             />
           </div>
         )}
@@ -152,7 +152,7 @@ export default function RegisterPage() {
             required
             checked={accepted}
             onChange={(e) => setAccepted(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
           />
           <span>
             {t("register_agree_pre")}
@@ -160,7 +160,7 @@ export default function RegisterPage() {
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-indigo-600 hover:underline"
+              className="font-medium text-brand-600 hover:underline"
             >
               {t("footer_terms")}
             </Link>
@@ -169,7 +169,7 @@ export default function RegisterPage() {
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-indigo-600 hover:underline"
+              className="font-medium text-brand-600 hover:underline"
             >
               {t("footer_privacy")}
             </Link>
@@ -179,7 +179,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="w-full rounded-lg bg-brand-600 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {submitting ? "…" : t("sign_up")}
         </button>
@@ -187,7 +187,7 @@ export default function RegisterPage() {
 
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("have_account")}{" "}
-        <Link href="/login" className="font-medium text-indigo-600 hover:underline">
+        <Link href="/login" className="font-medium text-brand-600 hover:underline">
           {t("log_in")}
         </Link>
       </p>

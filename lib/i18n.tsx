@@ -852,7 +852,9 @@ const en = {
   // Quiz player
   read_passage: "Read the text",
   match_pick_hint: "Pick the matching item for each row.",
-  order_pick_hint: "Use the arrows to put the items in the correct order.",
+  order_pick_hint: "Drag the items into the correct order — or focus a handle and use the arrow keys.",
+  order_move_handle: "Reorder item",
+  order_moved_to: "Moved to position",
   curriculum_using: "Official {grade}. grade {subject} curriculum",
   curriculum_topics: "topics",
 
@@ -1865,7 +1867,9 @@ const az: Partial<Messages> = {
   // Quiz player
   read_passage: "Mətni oxuyun",
   match_pick_hint: "Hər sətir üçün uyğun bəndi seçin.",
-  order_pick_hint: "Oxlarla bəndləri düzgün ardıcıllığa düzün.",
+  order_pick_hint: "Bəndləri sürüşdürərək düzgün ardıcıllığa düzün — və ya tutacağı seçib ox düymələrindən istifadə edin.",
+  order_move_handle: "Bəndin yerini dəyişin",
+  order_moved_to: "Yeni mövqe",
   curriculum_using: "Rəsmi {grade}. sinif {subject} kurikulumu",
   curriculum_topics: "mövzu",
 
@@ -2865,7 +2869,9 @@ const ru: Partial<Messages> = {
   // Quiz player
   read_passage: "Прочитайте текст",
   match_pick_hint: "Выберите соответствие для каждой строки.",
-  order_pick_hint: "Стрелками расставьте элементы в правильном порядке.",
+  order_pick_hint: "Перетащите элементы в правильном порядке — или выберите маркер и используйте стрелки.",
+  order_move_handle: "Переместить элемент",
+  order_moved_to: "Новая позиция",
   curriculum_using: "Официальная программа {subject}, {grade} класс",
   curriculum_topics: "тем",
 

@@ -35,7 +35,7 @@ export function MathInput({ value, onChange }: Props) {
       mf.style.padding = "6px 8px";
       // Remove MathLive's grey "containing group" box and darken-on-select look.
       mf.style.setProperty("--contains-highlight-background-color", "transparent");
-      mf.style.setProperty("--selection-background-color", "#e0e7ff");
+      mf.style.setProperty("--selection-background-color", "var(--brand-100)");
       // Drop MathLive's (untranslated) right-click/hamburger menu.
       try {
         (mf as unknown as { menuItems: unknown[] }).menuItems = [];

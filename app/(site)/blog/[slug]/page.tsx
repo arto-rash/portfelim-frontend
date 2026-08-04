@@ -101,7 +101,7 @@ export default async function BlogPostPage({
     <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
       <Link
         href="/blog"
-        className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+        className="text-sm font-medium text-brand-600 hover:text-brand-700"
       >
         ← Back to blog
       </Link>
@@ -128,7 +128,7 @@ export default async function BlogPostPage({
       <div className="mt-12 border-t border-slate-200 pt-6">
         <Link
           href="/blog"
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+          className="text-sm font-medium text-brand-600 hover:text-brand-700"
         >
           ← Back to blog
         </Link>

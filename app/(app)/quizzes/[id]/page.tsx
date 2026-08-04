@@ -191,7 +191,7 @@ function Results() {
                     ) : (
                       <div className="space-y-3">
                         {detail.ai_grade_status === "queued" && (
-                          <div className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700">
+                          <div className="rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-700">
                             {t("ai_grading_pending")}
                           </div>
                         )}
@@ -227,12 +227,12 @@ function Results() {
                                   </div>
                                 </div>
                                 {q.ai_score !== null && q.ai_score !== undefined && (
-                                  <div className="rounded bg-indigo-50 px-2 py-1.5">
-                                    <p className="text-xs font-medium text-indigo-700">
+                                  <div className="rounded bg-brand-50 px-2 py-1.5">
+                                    <p className="text-xs font-medium text-brand-700">
                                       {t("ai_suggested")}: {q.ai_score} / {q.points}
                                     </p>
                                     {q.ai_feedback && (
-                                      <p className="mt-0.5 text-xs text-indigo-900/80">{q.ai_feedback}</p>
+                                      <p className="mt-0.5 text-xs text-brand-900/80">{q.ai_feedback}</p>
                                     )}
                                   </div>
                                 )}
@@ -251,7 +251,7 @@ function Results() {
                                         e.target.value === "" ? 0 : Math.min(q.points, Math.max(0, Number(e.target.value))),
                                       )
                                     }
-                                    className="w-16 rounded border border-slate-300 px-2 py-1 text-sm outline-none focus:border-indigo-500"
+                                    className="w-16 rounded border border-slate-300 px-2 py-1 text-sm outline-none focus:border-brand-500"
                                   />
                                   <span className="text-xs text-slate-500">/ {q.points}</span>
                                   {q.awarded === null && q.ai_score !== null && q.ai_score !== undefined && (

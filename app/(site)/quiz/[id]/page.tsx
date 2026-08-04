@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, Clock } from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 import { api, ApiError, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { Content } from "@/components/Content";
+import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -144,14 +145,6 @@ export default function StudentQuizPage() {
     return Array.isArray(current) ? current : q.options.map((_, i) => i);
   }
 
-  function moveOrderItem(q: PublicQuestion, pos: number, dir: -1 | 1) {
-    const arr = [...orderArrangement(q)];
-    const j = pos + dir;
-    if (j < 0 || j >= arr.length) return;
-    [arr[pos], arr[j]] = [arr[j], arr[pos]];
-    setAnswers((a) => ({ ...a, [q.id]: arr }));
-  }
-
   function setMatch(q: PublicQuestion, leftIndex: number, display: number) {
     const current = answers[q.id];
     const arr = Array.isArray(current) ? [...current] : (q.left ?? []).map(() => -1);
@@ -188,7 +181,7 @@ export default function StudentQuizPage() {
               <p className="text-sm text-slate-600">{t("quiz_login_first")}</p>
               <Link
                 href="/login"
-                className="mt-3 block w-full rounded-lg bg-indigo-600 py-2.5 text-center font-semibold text-white hover:bg-indigo-700"
+                className="mt-3 block w-full rounded-lg bg-brand-600 py-2.5 text-center font-semibold text-white hover:bg-brand-700"
               >
                 {t("log_in")}
               </Link>
@@ -209,7 +202,7 @@ export default function StudentQuizPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("your_full_name")}
-                  className="mt-4 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+                  className="mt-4 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
                 />
               )}
               {needsPassword && (
@@ -217,12 +210,12 @@ export default function StudentQuizPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t("password")}
-                  className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono tracking-widest outline-none focus:border-indigo-500"
+                  className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono tracking-widest outline-none focus:border-brand-500"
                 />
               )}
               <button
                 disabled={busy || !canStart}
-                className="mt-4 w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="mt-4 w-full rounded-lg bg-brand-600 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 {busy ? t("starting") : t("start_quiz")}
               </button>
@@ -279,7 +272,7 @@ export default function StudentQuizPage() {
                         <label
                           key={oi}
                           className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                            answers[q.id] === oi ? "border-indigo-400 bg-indigo-50" : "border-slate-200 hover:bg-slate-50"
+                            answers[q.id] === oi ? "border-brand-400 bg-brand-50" : "border-slate-200 hover:bg-slate-50"
                           }`}
                         >
                           <input
@@ -287,7 +280,7 @@ export default function StudentQuizPage() {
                             name={`q-${q.id}`}
                             checked={answers[q.id] === oi}
                             onChange={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
-                            className="h-4 w-4 accent-indigo-600"
+                            className="h-4 w-4 accent-brand-600"
                           />
                           <span className="font-medium text-slate-400">{LETTERS[oi] ?? oi + 1}.</span>
                           <Content source={opt} />
@@ -301,7 +294,7 @@ export default function StudentQuizPage() {
                       value={(answers[q.id] as string) ?? ""}
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
                       placeholder={t("your_answer")}
-                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
                     />
                   )}
 
@@ -328,8 +321,8 @@ export default function StudentQuizPage() {
                               <select
                                 value={chosen}
                                 onChange={(e) => setMatch(q, li, Number(e.target.value))}
-                                className={`w-20 shrink-0 rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-indigo-500 ${
-                                  chosen >= 0 ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200"
+                                className={`w-20 shrink-0 rounded-lg border px-2 py-1.5 text-sm outline-none focus:border-brand-500 ${
+                                  chosen >= 0 ? "border-brand-300 bg-brand-50/50" : "border-slate-200"
                                 }`}
                               >
                                 <option value={-1}>—</option>
@@ -348,37 +341,29 @@ export default function StudentQuizPage() {
                   )}
 
                   {q.type === "ordering" && (
-                    <div className="mt-3 space-y-2">
-                      {orderArrangement(q).map((display, pos) => (
-                        <div
-                          key={display}
-                          className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                        >
-                          <span className="w-5 shrink-0 font-semibold text-indigo-600">{pos + 1}.</span>
-                          <span className="min-w-0 flex-1 text-slate-700">
-                            <Content source={q.options[display] ?? ""} />
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => moveOrderItem(q, pos, -1)}
-                            disabled={pos === 0}
-                            className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                            aria-label="Up"
-                          >
-                            <ChevronUp size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveOrderItem(q, pos, 1)}
-                            disabled={pos === orderArrangement(q).length - 1}
-                            className="px-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                            aria-label="Down"
-                          >
-                            <ChevronDown size={16} />
-                          </button>
-                        </div>
-                      ))}
-                      <p className="text-xs text-slate-400">{t("order_pick_hint")}</p>
+                    <div className="mt-3">
+                      <SortableList
+                        keys={orderArrangement(q)}
+                        onReorder={(next) =>
+                          setAnswers((a) => ({ ...a, [q.id]: next as number[] }))
+                        }
+                        handleLabel={(pos, total) =>
+                          `${t("order_move_handle")} — ${pos + 1}/${total}`
+                        }
+                        announce={(pos, total) => `${t("order_moved_to")} ${pos + 1}/${total}`}
+                        rowClassName="px-2 py-2 text-sm"
+                        renderRow={(display, pos) => (
+                          <>
+                            <span className="w-5 shrink-0 font-semibold text-brand-600">
+                              {pos + 1}.
+                            </span>
+                            <span className="min-w-0 flex-1 text-slate-700">
+                              <Content source={q.options[display as number] ?? ""} />
+                            </span>
+                          </>
+                        )}
+                      />
+                      <p className="mt-2 text-xs text-slate-400">{t("order_pick_hint")}</p>
                     </div>
                   )}
 
@@ -388,7 +373,7 @@ export default function StudentQuizPage() {
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
                       rows={3}
                       placeholder={t("your_answer")}
-                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
                     />
                   )}
                 </div>
@@ -399,7 +384,7 @@ export default function StudentQuizPage() {
           <button
             onClick={submit}
             disabled={busy}
-            className="mt-5 w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="mt-5 w-full rounded-lg bg-brand-600 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {busy ? t("submitting") : t("submit_answers")}
           </button>
@@ -416,7 +401,7 @@ export default function StudentQuizPage() {
               <p className="mt-2 text-sm text-slate-500">
                 {user?.name ?? name} — {t("thanks_score")}
               </p>
-              <p className="mt-3 text-4xl font-bold text-indigo-600">
+              <p className="mt-3 text-4xl font-bold text-brand-600">
                 {result.score} / {result.max_score}
               </p>
               <p className="mt-3 text-xs text-slate-400">{t("open_reviewed")}</p>
@@ -425,7 +410,7 @@ export default function StudentQuizPage() {
             <p className="mt-2 text-sm text-slate-500">{t("submitted_no_results")}</p>
           )}
           {user?.role === "student" && (
-            <Link href="/student" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
+            <Link href="/student" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
               {t("back_to_dashboard")} <ChevronRight size={15} />
             </Link>
           )}

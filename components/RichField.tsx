@@ -249,7 +249,7 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
         </>
       )}
 
-      <div className="rounded-lg border border-slate-200 focus-within:border-indigo-500">
+      <div className="rounded-lg border border-slate-200 focus-within:border-brand-500">
         <EditorContent editor={editor} />
       </div>
 
@@ -302,7 +302,7 @@ function Btn({
       title={title}
       onClick={onClick}
       className={`grid h-7 w-7 place-items-center rounded ${
-        active ? "bg-indigo-100 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
+        active ? "bg-brand-100 text-brand-700" : "text-slate-600 hover:bg-slate-100"
       }`}
     >
       {children}
@@ -343,7 +343,7 @@ function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) =
               onMouseEnter={() => setHover({ r, c })}
               onClick={() => onPick(r, c)}
               className={`h-4 w-4 rounded-[2px] border ${
-                on ? "border-indigo-500 bg-indigo-300" : "border-slate-200 bg-white"
+                on ? "border-brand-500 bg-brand-300" : "border-slate-200 bg-white"
               }`}
             />
           );
@@ -434,7 +434,7 @@ function LinkModal({
         onChange={(ev) => onChange(ev.target.value)}
         onKeyDown={(ev) => ev.key === "Enter" && onSubmit()}
         placeholder="https://…"
-        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
       />
       <ModalButtons onClose={onClose} onSubmit={onSubmit} submitLabel={t("insert_btn")} cancel={t("cancel")} />
     </Modal>
@@ -469,7 +469,7 @@ function ModalButtons({
       </button>
       <button
         onClick={onSubmit}
-        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+        className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
       >
         {submitLabel}
       </button>

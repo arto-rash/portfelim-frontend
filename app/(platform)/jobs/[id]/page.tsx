@@ -55,7 +55,7 @@ export default function PublicJobPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
         <h1 className="text-xl font-bold text-slate-900">{t("job_not_found")}</h1>
-        <Link href="/jobs" className="mt-3 inline-block text-sm text-indigo-600 hover:underline">
+        <Link href="/jobs" className="mt-3 inline-block text-sm text-brand-600 hover:underline">
           {t("back_to_jobs")}
         </Link>
       </div>
@@ -90,7 +90,7 @@ export default function PublicJobPage() {
           <span className="flex items-center gap-1.5">
             <Briefcase size={14} />
             {job.organization_slug ? (
-              <Link href={`/q/${job.organization_slug}`} className="text-indigo-600 hover:underline">
+              <Link href={`/q/${job.organization_slug}`} className="text-brand-600 hover:underline">
                 {job.organization}
               </Link>
             ) : (
@@ -113,7 +113,7 @@ export default function PublicJobPage() {
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">{job.subject}</span>
           )}
           {job.employment_type && (
-            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-600">
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-600">
               {employmentTypeLabel(t, job.employment_type)}
             </span>
           )}
@@ -131,7 +131,7 @@ export default function PublicJobPage() {
           {job.is_owner ? (
             <Link
               href={`/qurum/jobs/${job.id}`}
-              className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
             >
               {t("manage_applicants")}
             </Link>
@@ -146,13 +146,13 @@ export default function PublicJobPage() {
           ) : !job.is_open ? (
             <span className="text-sm text-slate-400">{t("job_closed_banner")}</span>
           ) : !user ? (
-            <Link href="/login" className="text-sm font-medium text-indigo-600 hover:underline">
+            <Link href="/login" className="text-sm font-medium text-brand-600 hover:underline">
               {t("login_to_apply")}
             </Link>
           ) : user.role === "teacher" ? (
             <button
               onClick={() => setApplyOpen(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
             >
               {t("apply_btn")}
             </button>
@@ -176,7 +176,7 @@ export default function PublicJobPage() {
                   onChange={(e) => setCoverMessage(e.target.value)}
                   rows={5}
                   placeholder={t("cover_message_ph")}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -190,7 +190,7 @@ export default function PublicJobPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
                   {busy ? t("saving") : t("apply_btn")}
                 </button>

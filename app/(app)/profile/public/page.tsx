@@ -22,7 +22,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
 import { publicProfileUrl } from "@/lib/links";
 
-const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500";
+const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500";
 const label = "block text-sm font-medium text-slate-700";
 const card = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
 
@@ -67,7 +67,7 @@ function TagPicker({
             onClick={() => onToggle(option.slug)}
             className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
               on
-                ? "bg-indigo-600 text-white"
+                ? "bg-brand-600 text-white"
                 : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
             }`}
           >
@@ -100,7 +100,7 @@ function ContactField({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-indigo-500"
+        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand-500"
       />
     </label>
   );
@@ -278,7 +278,7 @@ function PublicProfileEditor() {
           href={publicProfileUrl(profile.slug)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-sm text-indigo-600 hover:underline"
+          className="flex items-center gap-1 text-sm text-brand-600 hover:underline"
         >
           {t("view_public_page")} <ExternalLink size={13} />
         </Link>
@@ -338,7 +338,7 @@ function PublicProfileEditor() {
                 className="h-16 w-16 rounded-full object-cover"
               />
             ) : (
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-indigo-100 text-indigo-600">
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-brand-100 text-brand-600">
                 <UserRound size={26} />
               </span>
             )}
@@ -564,7 +564,7 @@ function PublicProfileEditor() {
                 <button
                   type="button"
                   onClick={() => setMoreContacts(true)}
-                  className="text-sm font-medium text-indigo-600 hover:underline"
+                  className="text-sm font-medium text-brand-600 hover:underline"
                 >
                   {t("contacts_add_more")}
                 </button>
@@ -574,7 +574,7 @@ function PublicProfileEditor() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {saving ? t("saving") : t("save_changes")}
           </button>
@@ -588,7 +588,7 @@ function PublicProfileEditor() {
             </h2>
             <button
               onClick={() => setExpModal({ open: true, editing: null })}
-              className="flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline"
+              className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"
             >
               <Plus size={14} /> {t("add")}
             </button>
@@ -637,7 +637,7 @@ function PublicProfileEditor() {
             </h2>
             <button
               onClick={() => setCertModal(true)}
-              className="flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline"
+              className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"
             >
               <Plus size={14} /> {t("add")}
             </button>
@@ -753,7 +753,7 @@ function CertificateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {busy ? t("saving") : t("add")}
           </button>
@@ -850,7 +850,7 @@ function ExperienceModal({
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {busy ? t("saving") : editing ? t("save_changes") : t("add")}
           </button>

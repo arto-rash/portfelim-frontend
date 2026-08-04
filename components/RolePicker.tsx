@@ -49,12 +49,12 @@ export function RolePicker({
                 onClick={() => onChange(o.role)}
                 className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
                   active
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                    ? "border-brand-600 bg-brand-50 text-brand-900"
                     : "border-slate-300 text-slate-700 hover:border-slate-400"
                 }`}
               >
                 <span className="flex items-center gap-2 text-sm font-semibold">
-                  <Icon size={16} className={active ? "text-indigo-600" : "text-slate-400"} />
+                  <Icon size={16} className={active ? "text-brand-600" : "text-slate-400"} />
                   {o.label}
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">{o.description}</span>

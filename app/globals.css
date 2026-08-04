@@ -5,17 +5,21 @@
  * override block; utilities map through @theme.
  */
 :root {
-  /* brand (indigo family) */
-  --brand-50: #eef2ff;
-  --brand-100: #e0e7ff;
-  --brand-200: #c7d2fe;
-  --brand-300: #a5b4fc;
-  --brand-400: #818cf8;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --brand-800: #3730a3;
-  --brand-900: #312e81;
+  /* brand — the mark's violet (logo-assets/README.md), not Tailwind indigo.
+     Step 600 is #4F36DD exactly: the SVG hardcodes it, so any drift here would
+     show as two different purples side by side. The rest of the ramp keeps
+     indigo's lightness curve and moves only hue and chroma, so every contrast
+     pairing the UI was built against still holds. */
+  --brand-50: #eff1ff;
+  --brand-100: #e3e6ff;
+  --brand-200: #cbd0fe;
+  --brand-300: #abb2fd;
+  --brand-400: #868afa;
+  --brand-500: #6963f3;
+  --brand-600: #4f36dd;
+  --brand-700: #4933cc;
+  --brand-800: #3b2da5;
+  --brand-900: #322d83;
 
   /* neutrals */
   --surface: #ffffff;
@@ -155,9 +159,9 @@ body {
   padding: 0 1px;
 }
 .math-node--selected {
-  background: #e0e7ff;
+  background: var(--brand-100);
   border-radius: 3px;
-  box-shadow: 0 0 0 1px #818cf8;
+  box-shadow: 0 0 0 1px var(--brand-400);
 }
 .math-node-wrap {
   display: inline;
@@ -214,7 +218,7 @@ math-field::part(menu-toggle) {
 }
 .ProseMirror a,
 .fa-content a {
-  color: #4f46e5;
+  color: var(--brand-600);
   text-decoration: underline;
 }
 .ProseMirror hr,
@@ -243,7 +247,7 @@ math-field::part(menu-toggle) {
   font-weight: 600;
 }
 .ProseMirror .selectedCell {
-  background: #e0e7ff;
+  background: var(--brand-100);
 }
 
 /* ---------------------------------------------------------------------------

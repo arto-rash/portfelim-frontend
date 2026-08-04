@@ -8,9 +8,11 @@
  * knockouts take the ground colour on non-white grounds — the shipped white
  * variant hardcodes violet, which is only right on a violet ground.
  *
- * Colours are literals, not brand tokens: the UI palette is indigo (#4f46e5)
- * and the mark is violet (#4F36DD). Wiring the mark to the token would recolour
- * it, which the brand rules forbid.
+ * Colours stay literals even though --brand-600 now resolves to the same
+ * violet. The token tracks the UI palette and the mark's colour is fixed by the
+ * brand; they coincide today, but wiring the mark to the token would let a
+ * future palette change silently recolour the logo, which the brand rules
+ * forbid.
  */
 
 const TONES = {

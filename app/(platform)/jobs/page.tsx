@@ -48,14 +48,14 @@ export default function JobsBoardPage() {
           <p className="mt-1 text-sm text-slate-500">{t("jobs_sub")}</p>
         </div>
         {user?.role === "teacher" && (
-          <Link href="/applications" className="text-sm font-medium text-indigo-600 hover:underline">
+          <Link href="/applications" className="text-sm font-medium text-brand-600 hover:underline">
             {t("my_applications")}
           </Link>
         )}
         {user?.role === "staff" && (
           <Link
             href="/qurum/jobs"
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+            className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
           >
             {t("nav_post_job")}
           </Link>
@@ -70,13 +70,13 @@ export default function JobsBoardPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("jobs_search_ph")}
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 outline-none focus:border-indigo-500"
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 outline-none focus:border-brand-500"
           />
         </div>
         <select
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500"
         >
           <option value="">{t("emp_any")}</option>
           <option value="full_time">{t("emp_full_time")}</option>
@@ -86,7 +86,7 @@ export default function JobsBoardPage() {
         </select>
         <button
           type="submit"
-          className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+          className="rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
         >
           {t("search")}
         </button>
@@ -125,7 +125,7 @@ export default function JobsBoardPage() {
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">{job.subject}</span>
                   )}
                   {job.employment_type && (
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-600">
+                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-600">
                       {employmentTypeLabel(t, job.employment_type)}
                     </span>
                   )}

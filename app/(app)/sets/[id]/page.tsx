@@ -19,6 +19,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { Markup } from "@/components/Markup";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { OrderingItemsEditor } from "@/components/OrderingItemsEditor";
 import { RetryButton } from "@/components/RetryButton";
 import { hasMarkup } from "@/lib/examMarkup";
 
@@ -278,10 +279,10 @@ function Editor() {
   if (set.status === "processing")
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
         <p className="mt-4 font-medium text-slate-700">{t("preparing_exam")}</p>
         <p className="mt-1 text-sm text-slate-500">{t("preparing_sub")}</p>
-        <Link href="/exams" className="mt-4 inline-block text-sm text-indigo-600 hover:underline">
+        <Link href="/exams" className="mt-4 inline-block text-sm text-brand-600 hover:underline">
           <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
         </Link>
       </div>
@@ -296,7 +297,7 @@ function Editor() {
         </p>
         <div className="mt-4 flex items-center justify-center gap-4">
           <RetryButton id={id} onDone={load} />
-          <Link href="/exams" className="text-sm text-indigo-600 hover:underline">
+          <Link href="/exams" className="text-sm text-brand-600 hover:underline">
             <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
           </Link>
         </div>
@@ -304,7 +305,7 @@ function Editor() {
     );
 
   const TYPE_BADGE: Record<QuestionType, string> = {
-    mcq: "bg-indigo-50 text-indigo-700",
+    mcq: "bg-brand-50 text-brand-700",
     true_false: "bg-sky-50 text-sky-700",
     fill_blank: "bg-amber-50 text-amber-700",
     matching: "bg-violet-50 text-violet-700",
@@ -325,7 +326,7 @@ function Editor() {
           <button
             onClick={handleSave}
             disabled={saving || !dirty}
-            className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
           </button>
@@ -397,13 +398,13 @@ function Editor() {
                     value={q.passage}
                     onChange={(e) => patchQuestion(i, { passage: e.target.value })}
                     rows={4}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-500"
                   />
                 </div>
               ) : (
                 <button
                   onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage || t("passage_ph") })}
-                  className="mb-2 text-xs text-slate-400 hover:text-indigo-600"
+                  className="mb-2 text-xs text-slate-400 hover:text-brand-600"
                 >
                   + {t("add_passage")}
                 </button>
@@ -448,7 +449,7 @@ function Editor() {
                   {q.type === "mcq" && (
                     <button
                       onClick={() => addOption(i)}
-                      className="text-xs font-medium text-indigo-600 hover:underline"
+                      className="text-xs font-medium text-brand-600 hover:underline"
                     >
                       + {t("add_option")}
                     </button>
@@ -464,7 +465,7 @@ function Editor() {
                     <input
                       value={q.answer}
                       onChange={(e) => patchQuestion(i, { answer: e.target.value })}
-                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
                     />
                   </div>
                   <div>
@@ -473,7 +474,7 @@ function Editor() {
                       value={q.accept}
                       onChange={(e) => patchQuestion(i, { accept: e.target.value })}
                       placeholder={t("fill_accept_ph")}
-                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
                     />
                   </div>
                   <p className="text-xs text-slate-400 sm:col-span-2">{t("fill_hint")}</p>
@@ -490,7 +491,7 @@ function Editor() {
                           value={pair.l}
                           onChange={(e) => patchPair(i, pi, "l", e.target.value)}
                           placeholder={t("match_left")}
-                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
                         />
                         {hasMarkup(pair.l) && <Markup source={pair.l} className="mt-1 block px-1 text-sm text-slate-500" />}
                       </div>
@@ -500,7 +501,7 @@ function Editor() {
                           value={pair.r}
                           onChange={(e) => patchPair(i, pi, "r", e.target.value)}
                           placeholder={t("match_right")}
-                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
+                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
                         />
                         {hasMarkup(pair.r) && <Markup source={pair.r} className="mt-1 block px-1 text-sm text-slate-500" />}
                       </div>
@@ -517,7 +518,7 @@ function Editor() {
                   ))}
                   <button
                     onClick={() => patchQuestion(i, { pairs: [...q.pairs, { l: "", r: "" }] })}
-                    className="text-xs font-medium text-indigo-600 hover:underline"
+                    className="text-xs font-medium text-brand-600 hover:underline"
                   >
                     + {t("add_pair")}
                   </button>
@@ -526,57 +527,13 @@ function Editor() {
               )}
 
               {q.type === "ordering" && (
-                <div className="mt-3 space-y-2">
-                  {q.options.map((item, oi) => (
-                    <div key={oi} className="flex items-start gap-2">
-                      <span className="mt-2 w-5 text-sm font-medium text-slate-400">{oi + 1}.</span>
-                      <div className="flex-1">
-                        <input
-                          value={item}
-                          onChange={(e) => patchOption(i, oi, e.target.value)}
-                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-indigo-500"
-                        />
-                        {hasMarkup(item) && <Markup source={item} className="mt-1 block px-1 text-sm text-slate-500" />}
-                      </div>
-                      <button
-                        onClick={() => {
-                          const options = [...q.options];
-                          if (oi > 0) [options[oi - 1], options[oi]] = [options[oi], options[oi - 1]];
-                          patchQuestion(i, { options });
-                        }}
-                        className="mt-2 px-1 text-slate-400 hover:text-slate-700"
-                        title="Move up"
-                      >
-                        <ChevronUp size={16} />
-                      </button>
-                      <button
-                        onClick={() => {
-                          const options = [...q.options];
-                          if (oi < options.length - 1) [options[oi + 1], options[oi]] = [options[oi], options[oi + 1]];
-                          patchQuestion(i, { options });
-                        }}
-                        className="mt-2 px-1 text-slate-400 hover:text-slate-700"
-                        title="Move down"
-                      >
-                        <ChevronDown size={16} />
-                      </button>
-                      <button
-                        onClick={() => removeOption(i, oi)}
-                        className="mt-2 px-1 text-slate-400 hover:text-red-600"
-                        title="Remove item"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    onClick={() => addOption(i)}
-                    className="text-xs font-medium text-indigo-600 hover:underline"
-                  >
-                    + {t("add_item")}
-                  </button>
-                  <p className="text-xs text-slate-400">{t("order_edit_hint")}</p>
-                </div>
+                <OrderingItemsEditor
+                  items={q.options}
+                  onReorder={(options) => patchQuestion(i, { options })}
+                  onPatch={(oi, value) => patchOption(i, oi, value)}
+                  onRemove={(oi) => removeOption(i, oi)}
+                  onAdd={() => addOption(i)}
+                />
               )}
 
               {q.type === "open" && (
@@ -604,14 +561,14 @@ function Editor() {
                         points: e.target.value === "" ? 0 : Math.max(0, Math.floor(Number(e.target.value))),
                       })
                     }
-                    className="w-16 rounded border border-slate-200 px-2 py-1 outline-none focus:border-indigo-500"
+                    className="w-16 rounded border border-slate-200 px-2 py-1 outline-none focus:border-brand-500"
                   />
                 </label>
                 <input
                   value={q.explanation}
                   onChange={(e) => patchQuestion(i, { explanation: e.target.value })}
                   placeholder={t("explanation_ph")}
-                  className="flex-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  className="flex-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                 />
               </div>
 
@@ -620,7 +577,7 @@ function Editor() {
                 <select
                   value={q.meta.bloom ?? ""}
                   onChange={(e) => patchMeta(i, { bloom: (e.target.value || undefined) as QuestionMeta["bloom"] })}
-                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                   title={t("bloom_mix")}
                 >
                   <option value="">Bloom —</option>
@@ -635,7 +592,7 @@ function Editor() {
                   onChange={(e) =>
                     patchMeta(i, { difficulty: (e.target.value || undefined) as QuestionMeta["difficulty"] })
                   }
-                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                   title={t("difficulty")}
                 >
                   <option value="">{t("difficulty")} —</option>
@@ -649,7 +606,7 @@ function Editor() {
                   value={q.meta.standard ?? ""}
                   onChange={(e) => patchMeta(i, { standard: e.target.value || undefined })}
                   placeholder={t("standard_ph")}
-                  className="w-28 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                  className="w-28 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                   title={t("standard_label")}
                 />
                 <label className="flex items-center gap-1 text-slate-400">
@@ -661,7 +618,7 @@ function Editor() {
                     onChange={(e) =>
                       patchMeta(i, { minutes: e.target.value === "" ? undefined : Math.max(1, Number(e.target.value)) })
                     }
-                    className="w-14 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-indigo-500"
+                    className="w-14 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                   />
                   min
                 </label>

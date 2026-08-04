@@ -36,7 +36,7 @@ export function Pagination({
           onClick={() => onChange(p)}
           className={`${btn} ${
             p === page
-              ? "border-indigo-600 bg-indigo-600 font-semibold text-white"
+              ? "border-brand-600 bg-brand-600 font-semibold text-white"
               : "border-slate-200 text-slate-600 hover:bg-slate-50"
           }`}
         >

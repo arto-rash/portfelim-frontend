@@ -16,7 +16,7 @@ const AGE = MIN_SELF_REGISTRATION_AGE;
 const PRIV = CONTACT.privacy;
 const GEN = CONTACT.general;
 
-const linkClass = "font-medium text-indigo-600 hover:text-indigo-700";
+const linkClass = "font-medium text-brand-600 hover:text-brand-700";
 
 /** Renders **bold** and [label](href) markers inside a plain string. */
 export function renderInline(text: string): ReactNode {

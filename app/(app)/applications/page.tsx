@@ -46,7 +46,7 @@ function MyApplications() {
           <h1 className="text-2xl font-bold text-slate-900">{t("my_applications")}</h1>
           <p className="mt-1 text-sm text-slate-500">{t("my_applications_sub")}</p>
         </div>
-        <Link href="/jobs" className="text-sm font-medium text-indigo-600 hover:underline">
+        <Link href="/jobs" className="text-sm font-medium text-brand-600 hover:underline">
           {t("jobs_title")}
         </Link>
       </div>
@@ -61,7 +61,7 @@ function MyApplications() {
             <div key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
               <div className="min-w-0">
                 {app.job ? (
-                  <Link href={`/jobs/${app.job.id}`} className="font-semibold text-indigo-600 hover:underline">
+                  <Link href={`/jobs/${app.job.id}`} className="font-semibold text-brand-600 hover:underline">
                     {app.job.title}
                   </Link>
                 ) : (
