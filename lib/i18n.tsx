@@ -1040,6 +1040,9 @@ const en = {
   footer_privacy: "Privacy Policy",
   footer_terms: "Terms of Use",
   footer_rights: "All rights reserved.",
+  nf_title: "Cəbiş müəllim couldn't find this page",
+  nf_body: "He even put his glasses on. Still nothing.",
+  nf_home: "Back to the home page",
 };
 
 type Messages = typeof en;
@@ -2046,6 +2049,9 @@ const az: Partial<Messages> = {
   footer_privacy: "Məxfilik siyasəti",
   footer_terms: "İstifadə şərtləri",
   footer_rights: "Bütün hüquqlar qorunur.",
+  nf_title: "Cəbiş müəllim bu səhifəni tapa bilmədi",
+  nf_body: "Eynəyini də taxdı — yenə yoxdur.",
+  nf_home: "Ana səhifəyə qayıt",
 };
 
 const ru: Partial<Messages> = {
@@ -3048,6 +3054,9 @@ const ru: Partial<Messages> = {
   footer_privacy: "Политика конфиденциальности",
   footer_terms: "Условия использования",
   footer_rights: "Все права защищены.",
+  nf_title: "Джабиш муаллим не нашёл эту страницу",
+  nf_body: "Даже очки надел — всё равно ничего.",
+  nf_home: "На главную",
 };
 
 const dict: Record<Lang, Partial<Messages>> = { en, az, ru };
