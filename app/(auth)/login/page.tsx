@@ -92,7 +92,7 @@ export default function LoginPage() {
           <button
             type="button"
             disabled={submitting}
-            onClick={() => signInWith("demo.teacher@portfelim.app", DEMO_PASSWORD)}
+            onClick={() => signInWith("demo.teacher@jabish.az", DEMO_PASSWORD)}
             className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
           >
             {t("demo_teacher")}
@@ -101,7 +101,7 @@ export default function LoginPage() {
             <button
               type="button"
               disabled={submitting}
-              onClick={() => signInWith("demo.student@portfelim.app", DEMO_PASSWORD)}
+              onClick={() => signInWith("demo.student@jabish.az", DEMO_PASSWORD)}
               className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
             >
               {t("demo_student")}
@@ -111,7 +111,7 @@ export default function LoginPage() {
             <button
               type="button"
               disabled={submitting}
-              onClick={() => signInWith("demo.qurum@portfelim.app", DEMO_PASSWORD)}
+              onClick={() => signInWith("demo.qurum@jabish.az", DEMO_PASSWORD)}
               className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
             >
               {t("demo_qurum")}
@@ -120,7 +120,7 @@ export default function LoginPage() {
           <button
             type="button"
             disabled={submitting}
-            onClick={() => signInWith("demo.admin@portfelim.app", DEMO_PASSWORD)}
+            onClick={() => signInWith("demo.admin@jabish.az", DEMO_PASSWORD)}
             className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
           >
             {t("demo_admin")}

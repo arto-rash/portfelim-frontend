@@ -9,19 +9,19 @@
 
 export const OPERATOR = {
   /** Public/product name. */
-  brand: "Portfelim",
+  brand: "Jabish",
 
   /**
-   * CONFIRM — the exact legal entity that operates Portfelim and acts as the
+   * CONFIRM — the exact legal entity that operates Jabish and acts as the
    * "operator" (data controller) under the Azerbaijani Law "On Personal Data".
    * Replace with your registered name, e.g. "Individual entrepreneur Name
-   * Surname" or "Portfelim LLC".
+   * Surname" or "Jabish LLC".
    */
-  legalName: "Portfelim",
+  legalName: "Jabish",
 
   /** CONFIRM — one-line description of the entity behind the service. */
   entityDescription:
-    "the operator of the Portfelim platform, established in the Republic of Azerbaijan",
+    "the operator of the Jabish platform, established in the Republic of Azerbaijan",
 
   /** CONFIRM — registered / contact postal address. */
   address: "Baku, Republic of Azerbaijan",
@@ -33,10 +33,10 @@ export const OPERATOR = {
 } as const;
 
 export const CONTACT = {
-  /** CONFIRM the domain (.app vs .com) and that these inboxes actually exist. */
-  general: "support@portfelim.app",
-  privacy: "privacy@portfelim.app",
-  website: "https://portfelim.app",
+  /** CONFIRM these inboxes actually exist on jabish.az before launch. */
+  general: "support@jabish.az",
+  privacy: "privacy@jabish.az",
+  website: "https://jabish.az",
 } as const;
 
 export const LEGAL_DATES = {
@@ -46,7 +46,7 @@ export const LEGAL_DATES = {
 
 /**
  * The minimum age to create your own account. Students below this age may use
- * Portfelim only through their school/teacher or with a parent/guardian's
+ * Jabish only through their school/teacher or with a parent/guardian's
  * consent (see the "Children and students" / "Eligibility" sections). Adjust to
  * the threshold you decide on with counsel.
  */

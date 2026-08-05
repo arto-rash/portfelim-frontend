@@ -6,7 +6,7 @@
  * server-rendered and indexed, so anything linking to them has to cross
  * origins — a bare /teachers would 404 in this app.
  */
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://portfelim.vercel.app").replace(/\/$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://app.jabish.az").replace(/\/$/, "");
 
 export function siteUrl(path = "/"): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;

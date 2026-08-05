@@ -80,7 +80,7 @@ export function SiteFooter() {
             ))}
           </div>
         </div>
-        <p className="mt-10 text-xs text-ink-muted">© 2026 Portfelim. {t("footer_rights")}</p>
+        <p className="mt-10 text-xs text-ink-muted">© 2026 Jabish. {t("footer_rights")}</p>
       </div>
     </footer>
   );

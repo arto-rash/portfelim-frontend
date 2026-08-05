@@ -11,20 +11,20 @@ type Post = {
 };
 
 const POSTS: Record<string, Post> = {
-  "getting-started-with-portfelim": {
-    slug: "getting-started-with-portfelim",
-    title: "Getting started with Portfelim",
+  "getting-started-with-jabish": {
+    slug: "getting-started-with-jabish",
+    title: "Getting started with Jabish",
     date: "June 2026",
     readingTime: "4 min read",
-    body: `Portfelim is built around a simple idea: the material you already teach with is the best source for the questions you give your students. Instead of writing an exam from a blank page, you upload what you have, choose what you want, and let the AI produce a first draft you can refine. Most teachers go from material to a finished, exportable exam in about five minutes.
+    body: `Jabish is built around a simple idea: the material you already teach with is the best source for the questions you give your students. Instead of writing an exam from a blank page, you upload what you have, choose what you want, and let the AI produce a first draft you can refine. Most teachers go from material to a finished, exportable exam in about five minutes.
 
-Start by gathering your source material. That might be a chapter from a textbook, a few photos of your handwritten notes, a slide deck, or a PDF you hand out in class. Upload it to your resources, or paste a link if the material lives online. You do not need to clean anything up first – Portfelim reads the content and works out what it can ask about.
+Start by gathering your source material. That might be a chapter from a textbook, a few photos of your handwritten notes, a slide deck, or a PDF you hand out in class. Upload it to your resources, or paste a link if the material lives online. You do not need to clean anything up first – Jabish reads the content and works out what it can ask about.
 
-Next, tell Portfelim what you want. Choose how many multiple-choice questions and how many open questions to generate, pick the language, and set the difficulty to match your class. These choices shape the draft, so it is worth thinking about the exam you actually want to give rather than accepting the defaults. A short, focused quiz and a full end-of-unit exam start from very different settings.
+Next, tell Jabish what you want. Choose how many multiple-choice questions and how many open questions to generate, pick the language, and set the difficulty to match your class. These choices shape the draft, so it is worth thinking about the exam you actually want to give rather than accepting the defaults. A short, focused quiz and a full end-of-unit exam start from very different settings.
 
 When you generate, you get a complete draft: questions, answer options, the correct answers, and an answer key. This is a starting point, not a final product. Read through every question, fix anything that does not fit your class, reword a stem that reads awkwardly, and delete questions that miss the mark. Editing a good draft is far faster than writing from scratch, and you stay in control of the final content.
 
-Once the exam reads the way you want, export it. Portfelim produces clean PDF and DOCX files you can print or share, with a separate answer key for yourself. If you would rather have students answer online, you can turn the same questions into an auto-graded quiz and share a link instead.
+Once the exam reads the way you want, export it. Jabish produces clean PDF and DOCX files you can print or share, with a separate answer key for yourself. If you would rather have students answer online, you can turn the same questions into an auto-graded quiz and share a link instead.
 
 That is the whole loop: upload, choose, generate, refine, export. The more specific you are about what you want, the better your first draft will be – and the less editing you will have to do.`,
   },
@@ -41,7 +41,7 @@ The options are where most questions succeed or fail. Keep them parallel in leng
 
 Test each question against a simple bar: could a student who knows the topic answer it confidently, and could a student who does not be genuinely tempted by a wrong option? If every distractor is obviously absurd, the question is too easy and measures nothing. If even you have to squint at two options, the question may be ambiguous and needs tightening. Aim for one clearly correct answer and three believable wrong ones.
 
-This is where Portfelim helps. When you generate multiple-choice questions from your material, it drafts the stem, the correct answer, and a set of distractors drawn from the content itself – which gives you plausible wrong options instead of filler. You get a full set of questions in seconds, then refine them using the principles above: tighten a stem, swap a weak distractor, or balance the option lengths.
+This is where Jabish helps. When you generate multiple-choice questions from your material, it drafts the stem, the correct answer, and a set of distractors drawn from the content itself – which gives you plausible wrong options instead of filler. You get a full set of questions in seconds, then refine them using the principles above: tighten a stem, swap a weak distractor, or balance the option lengths.
 
 Treat the generated questions as a strong first draft, not a final exam. Read each one as a student would, fix anything ambiguous, and make sure the correct answer is genuinely the best one. You will still apply your own judgment – but you will spend your time editing good questions instead of inventing them from nothing.`,
   },
@@ -50,7 +50,7 @@ Treat the generated questions as a strong first draft, not a final exam. Read ea
     title: "Auto-graded quizzes for your class",
     date: "June 2026",
     readingTime: "4 min read",
-    body: `Grading a stack of quizzes by hand is one of the least rewarding parts of teaching. Auto-graded quizzes in Portfelim let you skip the repetitive marking and spend your time on what the results actually tell you. Once you have an exam you are happy with, turning it into a quiz takes just a few clicks.
+    body: `Grading a stack of quizzes by hand is one of the least rewarding parts of teaching. Auto-graded quizzes in Jabish let you skip the repetitive marking and spend your time on what the results actually tell you. Once you have an exam you are happy with, turning it into a quiz takes just a few clicks.
 
 Begin with a set of questions – generated from your material and refined the way you like. From there, you can publish those questions as an auto-graded quiz. Multiple-choice questions are scored automatically against the answer key you already have, so students get an immediate, consistent result the moment they submit.
 
@@ -76,10 +76,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = POSTS[slug];
   if (!post) {
-    return { title: "Post not found – Portfelim" };
+    return { title: "Post not found – Jabish" };
   }
   return {
-    title: `${post.title} – Portfelim`,
+    title: `${post.title} – Jabish`,
   };
 }
 

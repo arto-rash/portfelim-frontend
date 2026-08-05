@@ -1,6 +1,8 @@
 /**
- * The Portfelim mark — a winking portfel, drawn on the 64-unit grid from
- * logo-assets/.
+ * The Jabish mark, drawn on the 64-unit grid from logo-assets/. The artwork
+ * here is still the winking briefcase from the previous brand — swap the path
+ * data when the new mark lands; everything below it is colour plumbing that
+ * does not care what the shape is.
  *
  * The three shipped SVGs (violet, white, ink) are one geometry with the body
  * and knockout colours swapped, so they live here as a tone table instead of
@@ -33,7 +35,7 @@ type LogoMarkProps = {
   className?: string;
   /**
    * Accessible name. Omit when the mark sits next to the wordmark or inside an
-   * already-labelled link — a second "Portfelim" is noise to a screen reader.
+   * already-labelled link — a second "Jabish" is noise to a screen reader.
    */
   title?: string;
 };
@@ -93,11 +95,11 @@ export function Logo({ tone = "violet", face, markOnly, className, markClassName
       <LogoMark
         tone={tone}
         face={face}
-        title={markOnly ? "Portfelim" : undefined}
+        title={markOnly ? "Jabish" : undefined}
         className={markClassName ?? "h-9 w-9"}
       />
       {markOnly ? null : (
-        <span className={`font-display font-bold tracking-tight ${wordmarkColor}`}>Portfelim</span>
+        <span className={`font-display font-bold tracking-tight ${wordmarkColor}`}>Jabish</span>
       )}
     </span>
   );

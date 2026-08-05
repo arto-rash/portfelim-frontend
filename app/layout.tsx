@@ -18,7 +18,7 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const TITLE = "Portfelim – The platform for teachers";
+const TITLE = "Jabish – The platform for teachers";
 const DESCRIPTION =
   "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.";
 
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL ||
       (process.env.VERCEL_PROJECT_PRODUCTION_URL
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "https://app.portfelim.com"),
+        : "https://app.jabish.az"),
   ),
   title: TITLE,
   description: DESCRIPTION,
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    siteName: "Portfelim",
+    siteName: "Jabish",
     type: "website",
   },
   twitter: {

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Blog – Portfelim",
+  title: "Blog – Jabish",
   description:
-    "Tips and guides for teachers using Portfelim to create exams, write better questions, and run auto-graded quizzes.",
+    "Tips and guides for teachers using Jabish to create exams, write better questions, and run auto-graded quizzes.",
 };
 
 type Post = {
@@ -18,8 +18,8 @@ type Post = {
 
 const POSTS: Post[] = [
   {
-    slug: "getting-started-with-portfelim",
-    title: "Getting started with Portfelim",
+    slug: "getting-started-with-jabish",
+    title: "Getting started with Jabish",
     excerpt:
       "Turn a stack of teaching material into a polished, editable exam in about five minutes – from upload to export.",
     date: "June 2026",
@@ -29,7 +29,7 @@ const POSTS: Post[] = [
     slug: "writing-better-multiple-choice-questions",
     title: "Writing better multiple-choice questions",
     excerpt:
-      "Practical tips for clear stems and fair distractors, and how Portfelim helps you get a strong first draft fast.",
+      "Practical tips for clear stems and fair distractors, and how Jabish helps you get a strong first draft fast.",
     date: "June 2026",
     readingTime: "5 min read",
   },
@@ -48,7 +48,7 @@ export default function BlogIndexPage() {
     <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Portfelim Blog
+          Jabish Blog
         </h1>
         <p className="mt-3 text-lg text-slate-600">
           Guides and practical tips to help you create better exams in less time.
