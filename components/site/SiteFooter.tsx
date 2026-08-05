@@ -57,7 +57,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-12">
         <div className="flex flex-col gap-10 lg:flex-row lg:justify-between">
           <div className="max-w-xs">
-            <Logo markClassName="h-8 w-8" />
+            <Logo build="tile" markClassName="h-8 w-8" />
             <p className="mt-2 text-sm text-ink-muted">{t("footer_tagline")}</p>
             <div className="mt-4">
               <LanguageSelector dropUp className="inline-block" />

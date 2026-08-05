@@ -61,7 +61,7 @@ export function TopBar({ user }: { user: User }) {
       <div className="flex min-w-0 items-center gap-2.5">
         {/* Below lg the sidebar is hidden, so this is the only place the mark
             appears in the app chrome. Above lg the sidebar already has it. */}
-        <LogoMark className="h-7 w-7 shrink-0 lg:hidden" title="Jabish" />
+        <LogoMark build="tile" className="h-7 w-7 shrink-0 lg:hidden" title="Jabish" />
         <h1 className="truncate font-display text-base font-bold text-ink">
           {titleKey ? t(titleKey) : "Jabish"}
         </h1>
