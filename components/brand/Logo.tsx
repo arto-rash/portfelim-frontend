@@ -6,13 +6,18 @@
  * single ink and the lenses are never filled, so there is no knockout here —
  * unlike the previous mark, this needs no second colour to match its ground.
  *
- * Three builds of the same geometry, picked by rendered size. Stroke weight is
+ * Two builds of the same geometry, picked by rendered size. Stroke weight is
  * the only real difference: a 1.9-unit wire that reads well at 40px disappears
- * at 16px, which is what the heavier builds exist to fix.
+ * at 16px, which is what the heavier build exists to fix.
  *
  *   primary  sw 1.9   >=28px   the identity; use it wherever it fits
  *   tile     sw 2.6   20-32px  app icons, tight headers
- *   favicon  sw 4.4   16-48px  only — temple stubs dropped, they turn to mush
+ *
+ * The brand's third build — the heavy one on a white disc — is deliberately
+ * absent. It only ever applies at 16-48px, which is favicon territory, and
+ * favicons are served as static files from jabish-logo-assets rather than
+ * rendered by this component. Carrying it here bought nothing and drifted
+ * twice; take it from the asset pack instead.
  *
  * Colours are literals rather than brand tokens. --brand-600 resolves to the
  * same violet today, but the token tracks the UI palette while the mark's
@@ -30,7 +35,7 @@ const TONES = {
 } as const;
 
 type Tone = keyof typeof TONES;
-type Build = "primary" | "tile" | "favicon";
+type Build = "primary" | "tile";
 
 const BUILDS = {
   primary: {
@@ -39,7 +44,6 @@ const BUILDS = {
     stroke: 1.9,
     bridge: "M26.7 18 C29.5 15.8, 34.5 15.8, 37.3 18",
     bridgeStroke: 1.9,
-    temples: true,
     moustache: { x: 29.2, y: 42, w: 5.6, h: 12, rx: 0.8 },
   },
   tile: {
@@ -48,17 +52,7 @@ const BUILDS = {
     stroke: 2.6,
     bridge: "M26.7 18 C29.5 15.8, 34.5 15.8, 37.3 18",
     bridgeStroke: 2.6,
-    temples: true,
     moustache: { x: 28.8, y: 42, w: 6.4, h: 12, rx: 1 },
-  },
-  favicon: {
-    lensCx: 16.5,
-    lensR: 10.5,
-    stroke: 4.4,
-    bridge: "M26.5 17.5 C29.5 15.2, 34.5 15.2, 37.5 17.5",
-    bridgeStroke: 4,
-    temples: false,
-    moustache: { x: 27.6, y: 41, w: 8.8, h: 14, rx: 1.6 },
   },
 } as const;
 
@@ -90,12 +84,8 @@ export function LogoMark({ tone = "violet", build = "primary", className, title 
       <circle cx={g.lensCx} cy={22} r={g.lensR} stroke={c} strokeWidth={g.stroke} />
       <circle cx={64 - g.lensCx} cy={22} r={g.lensR} stroke={c} strokeWidth={g.stroke} />
       <path d={g.bridge} stroke={c} strokeWidth={g.bridgeStroke} strokeLinecap="round" />
-      {g.temples ? (
-        <>
-          <path d="M7 21.5 L1.8 20.8" stroke={c} strokeWidth={g.stroke} strokeLinecap="round" />
-          <path d="M57 21.5 L62.2 20.8" stroke={c} strokeWidth={g.stroke} strokeLinecap="round" />
-        </>
-      ) : null}
+      <path d="M7 21.5 L1.8 20.8" stroke={c} strokeWidth={g.stroke} strokeLinecap="round" />
+      <path d="M57 21.5 L62.2 20.8" stroke={c} strokeWidth={g.stroke} strokeLinecap="round" />
       <rect
         x={g.moustache.x}
         y={g.moustache.y}
