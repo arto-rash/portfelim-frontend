@@ -509,6 +509,9 @@ export type TeacherProfile = {
   /** Slugs from the taxonomy, not free text — see api.taxonomy(). */
   subjects: string[];
   grades: string[];
+  languages: string[];
+  /** Empty means "not stated", which the directory reads as not-a-yes. */
+  dayparts: string[];
   city: string | null;
   district: string | null;
   rates: TeacherRate[];
@@ -530,6 +533,10 @@ export type TaxonomyOption = { slug: string; label: string };
 export type Taxonomy = {
   subjects: TaxonomyOption[];
   grades: TaxonomyOption[];
+  /** Medium of instruction — what language the lesson is taught in. */
+  languages: TaxonomyOption[];
+  /** Coarse availability: seher / gunorta / axsam. */
+  dayparts: TaxonomyOption[];
   modes: TaxonomyOption[];
   cities: TaxonomyOption[];
   districts: Record<string, TaxonomyOption[]>;
@@ -1034,6 +1041,9 @@ export const api = {
     district?: string | null;
     subjects?: string[];
     grades?: string[];
+    /** Like subjects and grades, sending these replaces the whole selection. */
+    languages?: string[];
+    dayparts?: string[];
     /** Sending this replaces the whole rate set — a mode without a rate is withdrawn. */
     rates?: { mode: TeachingMode; price_azn: number }[];
     phone?: string | null;

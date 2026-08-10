@@ -15,6 +15,7 @@ import {
   type WorkExperience,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
+import { MultiSelect } from "@/components/MultiSelect";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -143,6 +144,8 @@ function PublicProfileEditor() {
   const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [grades, setGrades] = useState<string[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [dayparts, setDayparts] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   /** mode -> price as typed. A missing key means the mode isn't offered. */
@@ -167,6 +170,8 @@ function PublicProfileEditor() {
     setBio(p.bio ?? "");
     setSubjects(p.subjects ?? []);
     setGrades(p.grades ?? []);
+    setLanguages(p.languages ?? []);
+    setDayparts(p.dayparts ?? []);
     setCity(p.city ?? "");
     setDistrict(p.district ?? "");
     setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])));
@@ -198,6 +203,8 @@ function PublicProfileEditor() {
           district: district || null,
           subjects,
           grades,
+          languages,
+          dayparts,
           // Only modes with a usable number are sent; the rest are withdrawn.
           rates: Object.entries(rates)
             .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
@@ -422,14 +429,16 @@ function PublicProfileEditor() {
               directory filters on them exactly. */}
           <div>
             <label className={label}>{t("subjects")}</label>
-            <TagPicker
+            {/* Searchable rather than the pill wall the grades below still use:
+                the subject list is the long one, and it is the one that keeps
+                growing. Grades are a short ordered sequence people pick a range
+                from, which pills genuinely suit. */}
+            <MultiSelect
               options={taxonomy?.subjects ?? []}
               selected={subjects}
-              onToggle={(slug) =>
-                setSubjects((prev) =>
-                  prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
-                )
-              }
+              onChange={setSubjects}
+              placeholder={t("subjects_search_ph")}
+              emptyText={t("picker_no_match")}
             />
           </div>
 
@@ -444,6 +453,48 @@ function PublicProfileEditor() {
                 )
               }
             />
+          </div>
+
+          {/* The language the lesson is taught in, which is not the same claim
+              as teaching that language as a subject. */}
+          <div>
+            <label className={label}>{t("languages_taught")}</label>
+            <MultiSelect
+              options={taxonomy?.languages ?? []}
+              selected={languages}
+              onChange={setLanguages}
+              placeholder={t("languages_search_ph")}
+              emptyText={t("picker_no_match")}
+            />
+          </div>
+
+          {/* Three checkboxes rather than a timetable: a teacher will keep three
+              honest, and nobody maintains a weekly grid on a directory listing. */}
+          <div>
+            <label className={label}>{t("availability")}</label>
+            <p className="mt-0.5 text-xs text-slate-500">{t("availability_hint")}</p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+              {(taxonomy?.dayparts ?? []).map((option) => (
+                <label
+                  key={option.slug}
+                  className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
+                >
+                  <input
+                    type="checkbox"
+                    checked={dayparts.includes(option.slug)}
+                    onChange={() =>
+                      setDayparts((prev) =>
+                        prev.includes(option.slug)
+                          ? prev.filter((d) => d !== option.slug)
+                          : [...prev, option.slug],
+                      )
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-brand-600 accent-brand-600"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
