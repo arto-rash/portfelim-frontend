@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { Switch } from "@/components/ui/Switch";
+import { DatePicker } from "@/components/ui/DatePicker";
 
 const DURATIONS = [30, 45, 60, 90];
 
@@ -178,7 +179,7 @@ export function LessonModal({
 
         {recursWeekly && (
           <Field label={t("repeat_until")} hint={t("repeat_until_hint")}>
-            <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+            <DatePicker value={until} onChange={setUntil} />
           </Field>
         )}
         {editing?.recurs_weekly && (

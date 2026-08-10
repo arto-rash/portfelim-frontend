@@ -548,7 +548,15 @@ export type TeacherCard = {
   name: string;
   headline: string | null;
   subjects: string[];
-  location: string | null;
+  grades: string[];
+  languages: string[];
+  dayparts: string[];
+  city: string | null;
+  district: string | null;
+  modes: string[];
+  /** One entry per mode on offer, cheapest first. */
+  rates: TeacherRate[];
+  min_price_azn: string | null;
   has_avatar: boolean;
   is_premium: boolean;
 };
@@ -1087,10 +1095,25 @@ export const api = {
     request<{ message: string }>(`/teacher-profile/experiences/${id}`, { method: "DELETE" }),
 
   // ---- Public teachers ----
-  publicTeachers: (params: { q?: string; page?: number; premium?: boolean } = {}) => {
+  publicTeachers: (
+    params: {
+      q?: string;
+      page?: number;
+      premium?: boolean;
+      subject?: string;
+      grade?: string;
+      language?: string;
+      daypart?: string;
+      city?: string;
+      mode?: string;
+      sort?: string;
+    } = {},
+  ) => {
     const search = new URLSearchParams();
-    if (params.q) search.set("q", params.q);
-    if (params.page) search.set("page", String(params.page));
+    for (const [key, value] of Object.entries(params)) {
+      if (key === "premium") continue;
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    }
     if (params.premium) search.set("premium", "1");
     const qs = search.toString();
     return request<Paginated<TeacherCard>>(`/public/teachers${qs ? `?${qs}` : ""}`, { auth: false });

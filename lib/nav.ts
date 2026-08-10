@@ -21,7 +21,6 @@ import {
 import type { User } from "./api";
 import { FEATURES } from "./features";
 import type { MessageKey } from "./i18n";
-import { directoryUrl } from "./links";
 
 export type NavItem = {
   labelKey: MessageKey;
@@ -71,7 +70,7 @@ export function navFor(user: User): NavConfig {
                 labelKey: "nav_group_browse" as MessageKey,
                 items: [
                   ...(FEATURES.profiles
-                    ? [{ labelKey: "nav_teachers" as MessageKey, href: directoryUrl(), icon: GraduationCap }]
+                    ? [{ labelKey: "nav_teachers" as MessageKey, href: "/teachers", icon: GraduationCap }]
                     : []),
                   ...(FEATURES.jobs
                     ? [{ labelKey: "nav_jobs" as MessageKey, href: "/jobs", icon: FileText }]
@@ -111,7 +110,7 @@ export function navFor(user: User): NavConfig {
         {
           labelKey: "nav_group_browse",
           items: [
-            { labelKey: "nav_teachers", href: directoryUrl(), icon: Search },
+            { labelKey: "nav_teachers", href: "/teachers", icon: Search },
             { labelKey: "nav_jobs", href: "/jobs", icon: FileText },
           ],
         },
@@ -201,7 +200,7 @@ export function navFor(user: User): NavConfig {
                     ]
                   : []),
                 ...(FEATURES.profiles
-                  ? [{ labelKey: "nav_teachers" as MessageKey, href: directoryUrl(), icon: GraduationCap }]
+                  ? [{ labelKey: "nav_teachers" as MessageKey, href: "/teachers", icon: GraduationCap }]
                   : []),
               ],
             },

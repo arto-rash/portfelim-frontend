@@ -21,16 +21,11 @@ import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { publicProfileUrl } from "@/lib/links";
 
 const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500";
 
-/**
- * Date inputs sit a couple of pixels shorter than the text fields beside them,
- * so the height is pinned to match. Everything else about their native chrome
- * is normalised globally — see input[type="date"] in globals.css.
- */
-const dateField = `${field} h-[42px]`;
 const label = "block text-sm font-medium text-slate-700";
 const card = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
 
@@ -829,7 +824,7 @@ function CertificateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </div>
         <div>
           <label className={label}>{t("cert_date")}</label>
-          <input type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} className={dateField} />
+          <DatePicker value={issuedOn} onChange={setIssuedOn} />
         </div>
         <div>
           <label className={label}>{t("cert_file")}</label>
@@ -918,17 +913,11 @@ function ExperienceModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={label}>{t("start_date")}</label>
-            <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className={dateField} />
+            <DatePicker value={startDate} onChange={setStartDate} required />
           </div>
           <div>
             <label className={label}>{t("end_date")}</label>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              disabled={isCurrent}
-              className={`${dateField} disabled:bg-slate-50 disabled:text-slate-400`}
-            />
+            <DatePicker value={endDate} onChange={setEndDate} disabled={isCurrent} />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-700">

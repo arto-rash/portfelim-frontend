@@ -8,11 +8,12 @@ import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Select } from "@/components/ui/Field";
 import { StatCard } from "@/components/ui/StatCard";
 import { Pagination } from "@/components/Pagination";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
+import { DatePicker } from "@/components/ui/DatePicker";
 
 function AdminRevenue() {
   const { t, lang } = useI18n();
@@ -59,22 +60,20 @@ function AdminRevenue() {
       {/* Filters */}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <Field label={t("admin_revenue_from")}>
-          <Input
-            type="date"
+          <DatePicker
             value={from}
-            onChange={(e) => {
+            onChange={(iso) => {
               setPage(1);
-              setFrom(e.target.value);
+              setFrom(iso);
             }}
           />
         </Field>
         <Field label={t("admin_revenue_to")}>
-          <Input
-            type="date"
+          <DatePicker
             value={to}
-            onChange={(e) => {
+            onChange={(iso) => {
               setPage(1);
-              setTo(e.target.value);
+              setTo(iso);
             }}
           />
         </Field>
