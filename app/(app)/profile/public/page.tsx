@@ -24,8 +24,21 @@ import { FileInput } from "@/components/ui/FileInput";
 import { publicProfileUrl } from "@/lib/links";
 
 const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500";
+
+/**
+ * Date inputs sit a couple of pixels shorter than the text fields beside them,
+ * so the height is pinned to match. Everything else about their native chrome
+ * is normalised globally — see input[type="date"] in globals.css.
+ */
+const dateField = `${field} h-[42px]`;
 const label = "block text-sm font-medium text-slate-700";
 const card = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
+
+/**
+ * Marks a subject the teacher typed that the server has not minted a slug for
+ * yet. Chosen so it cannot collide with a real slug, which is [a-z0-9-].
+ */
+const PENDING = "new:";
 
 /**
  * Contact channels, split so the form leads with the three that matter here and
@@ -143,6 +156,12 @@ function PublicProfileEditor() {
   // text, so the directory can filter on them exactly.
   const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
   const [subjects, setSubjects] = useState<string[]>([]);
+  /**
+   * Subjects typed by the teacher that do not exist yet. They have no slug
+   * until the server mints one, so they travel through the picker under a
+   * prefix and are split back out when saving.
+   */
+  const [newSubjects, setNewSubjects] = useState<string[]>([]);
   const [grades, setGrades] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [dayparts, setDayparts] = useState<string[]>([]);
@@ -169,6 +188,8 @@ function PublicProfileEditor() {
     setHeadline(p.headline ?? "");
     setBio(p.bio ?? "");
     setSubjects(p.subjects ?? []);
+    // Whatever was pending has been created server-side and now has a slug.
+    setNewSubjects([]);
     setGrades(p.grades ?? []);
     setLanguages(p.languages ?? []);
     setDayparts(p.dayparts ?? []);
@@ -202,6 +223,7 @@ function PublicProfileEditor() {
           city: city || null,
           district: district || null,
           subjects,
+          new_subjects: newSubjects,
           grades,
           languages,
           dayparts,
@@ -281,14 +303,19 @@ function PublicProfileEditor() {
           <h1 className="text-2xl font-bold text-slate-900">{t("public_profile_title")}</h1>
           <p className="mt-1 text-sm text-slate-500">{t("public_profile_sub")}</p>
         </div>
-        <Link
-          href={publicProfileUrl(profile.slug)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-sm text-brand-600 hover:underline"
-        >
-          {t("view_public_page")} <ExternalLink size={13} />
-        </Link>
+        {/* Only once the profile is actually public: the page does not exist
+            for visitors while it is private, so offering the link invites a
+            teacher to click through to nothing. */}
+        {profile.is_public && (
+          <Link
+            href={publicProfileUrl(profile.slug)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 text-sm text-brand-600 hover:underline"
+          >
+            {t("view_public_page")} <ExternalLink size={13} />
+          </Link>
+        )}
       </div>
 
       {/* Publish toggle */}
@@ -434,9 +461,27 @@ function PublicProfileEditor() {
                 growing. Grades are a short ordered sequence people pick a range
                 from, which pills genuinely suit. */}
             <MultiSelect
-              options={taxonomy?.subjects ?? []}
-              selected={subjects}
-              onChange={setSubjects}
+              options={[
+                ...(taxonomy?.subjects ?? []),
+                // Pending ones are shown as chips like any other, so the
+                // teacher sees what they added before they save.
+                ...newSubjects.map((label) => ({ slug: `${PENDING}${label}`, label })),
+              ]}
+              selected={[...subjects, ...newSubjects.map((l) => `${PENDING}${l}`)]}
+              onChange={(next) => {
+                setSubjects(next.filter((v) => !v.startsWith(PENDING)));
+                setNewSubjects(
+                  next.filter((v) => v.startsWith(PENDING)).map((v) => v.slice(PENDING.length)),
+                );
+              }}
+              onCreate={(labelText) =>
+                setNewSubjects((prev) =>
+                  prev.some((l) => l.toLocaleLowerCase("az") === labelText.toLocaleLowerCase("az"))
+                    ? prev
+                    : [...prev, labelText],
+                )
+              }
+              createLabel={t("add_new_option")}
               placeholder={t("subjects_search_ph")}
               emptyText={t("picker_no_match")}
             />
@@ -784,7 +829,7 @@ function CertificateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </div>
         <div>
           <label className={label}>{t("cert_date")}</label>
-          <input type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} className={field} />
+          <input type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} className={dateField} />
         </div>
         <div>
           <label className={label}>{t("cert_file")}</label>
@@ -873,7 +918,7 @@ function ExperienceModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={label}>{t("start_date")}</label>
-            <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className={field} />
+            <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className={dateField} />
           </div>
           <div>
             <label className={label}>{t("end_date")}</label>
@@ -882,7 +927,7 @@ function ExperienceModal({
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               disabled={isCurrent}
-              className={`${field} disabled:bg-slate-50 disabled:text-slate-400`}
+              className={`${dateField} disabled:bg-slate-50 disabled:text-slate-400`}
             />
           </div>
         </div>

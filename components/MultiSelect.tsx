@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 
 /**
  * Searchable multi-select.
@@ -28,14 +28,20 @@ export function MultiSelect({
   placeholder,
   emptyText,
   disabled,
+  onCreate,
+  createLabel,
 }: {
   options: Option[];
   selected: string[];
   onChange: (next: string[]) => void;
   placeholder: string;
-  /** Shown when the query matches nothing. */
+  /** Shown when the query matches nothing and creating is not offered. */
   emptyText: string;
   disabled?: boolean;
+  /** When given, an unmatched query can be added as a new option. */
+  onCreate?: (label: string) => void;
+  /** Prefix for the create row, e.g. "Add". */
+  createLabel?: string;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -56,7 +62,29 @@ export function MultiSelect({
   }, [options, query]);
 
   // A shrinking list must not leave the highlight pointing past the end.
-  const active = matches.length ? Math.min(highlight, matches.length - 1) : -1;
+  // Offered only when what was typed is not already an option — comparing
+  // folded, so "sahmat" does not offer to create a second "Şahmat".
+  const trimmed = query.trim();
+  const canCreate =
+    !!onCreate && trimmed !== "" && !options.some((o) => fold(o.label) === fold(trimmed));
+
+  // The create row sits at index 0 when present, so the keyboard treats it as
+  // just another row rather than a special case.
+  const rowCount = matches.length + (canCreate ? 1 : 0);
+  const active = rowCount ? Math.min(highlight, rowCount - 1) : -1;
+
+  function pickRow(index: number) {
+    if (canCreate && index === 0) {
+      onCreate?.(trimmed);
+      setQuery("");
+      setHighlight(0);
+      inputRef.current?.focus();
+
+      return;
+    }
+    const option = matches[index - (canCreate ? 1 : 0)];
+    if (option) toggle(option.slug);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -88,13 +116,13 @@ export function MultiSelect({
         return;
       }
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setHighlight((h) => (matches.length ? (h + step + matches.length) % matches.length : 0));
+      setHighlight((h) => (rowCount ? (h + step + rowCount) % rowCount : 0));
     } else if (event.key === "Enter") {
       // Only swallow Enter when it is actually picking something — otherwise it
       // belongs to the surrounding form.
       if (open && active >= 0) {
         event.preventDefault();
-        toggle(matches[active].slug);
+        pickRow(active);
       }
     } else if (event.key === "Escape") {
       setOpen(false);
@@ -177,10 +205,32 @@ export function MultiSelect({
           aria-multiselectable
           className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
         >
-          {matches.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{emptyText}</li>}
+          {canCreate && (
+            <li
+              id={`${listId}-0`}
+              role="option"
+              aria-selected={false}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pickRow(0);
+              }}
+              onMouseEnter={() => setHighlight(0)}
+              className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-brand-700 ${
+                active === 0 ? "bg-brand-50" : ""
+              }`}
+            >
+              <Plus size={14} className="shrink-0" />
+              {createLabel} «{trimmed}»
+            </li>
+          )}
 
-          {matches.map((option, index) => {
+          {matches.length === 0 && !canCreate && (
+            <li className="px-3 py-2 text-sm text-slate-500">{emptyText}</li>
+          )}
+
+          {matches.map((option, matchIndex) => {
             const on = selected.includes(option.slug);
+            const index = matchIndex + (canCreate ? 1 : 0);
 
             return (
               <li
@@ -192,7 +242,7 @@ export function MultiSelect({
                 // blur, so the menu is still mounted when the pick lands.
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  toggle(option.slug);
+                  pickRow(index);
                 }}
                 onMouseEnter={() => setHighlight(index)}
                 className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${

@@ -1040,6 +1040,8 @@ export const api = {
     city?: string | null;
     district?: string | null;
     subjects?: string[];
+    /** Free-text subjects to create; the server capitalises and slugs them. */
+    new_subjects?: string[];
     grades?: string[];
     /** Like subjects and grades, sending these replaces the whole selection. */
     languages?: string[];
