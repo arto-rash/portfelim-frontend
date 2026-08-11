@@ -10,6 +10,7 @@ import {
   FolderUp,
   Gift,
   Sparkles,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { api, type RecentSet, type TeacherOverview } from "@/lib/api";
@@ -189,6 +190,23 @@ function TeacherHome() {
           <CreateCard key={c.href} {...c} />
         ))}
       </div>
+
+      {/* Unfinished setup. Shown until the profile is actually published, which
+          is what completing the onboarding does — so this disappears on its own
+          whether they finish in the wizard or in the profile editor. Skipping
+          the wizard is allowed; this is what makes skipping recoverable. */}
+      {overview && !overview.profile.is_public && (
+        <Link
+          href="/onboarding"
+          className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 px-4 py-3 transition-shadow hover:shadow-card"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600/10 text-brand-600">
+            <UserRound size={18} />
+          </span>
+          <span className="text-sm text-ink">{t("ob_nudge")}</span>
+          <ChevronRight size={16} className="ml-auto shrink-0 text-brand-600" />
+        </Link>
+      )}
 
       {/* Needs attention — only when there's something to grade */}
       {toGrade > 0 && (

@@ -834,7 +834,11 @@ export const api = {
 
   /** Exchanges a Google ID token for a session. Signs up on first use. */
   googleSignIn: (data: { credential: string; ref?: string }) =>
-    request<{ user: User; token: string }>("/auth/google", { method: "POST", body: data, auth: false }),
+    request<{ user: User; token: string; created: boolean }>("/auth/google", {
+      method: "POST",
+      body: data,
+      auth: false,
+    }),
 
   me: () => request<User>("/me"),
 

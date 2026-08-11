@@ -7,8 +7,12 @@ type AuthContextType = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  /** Sign in or sign up with a Google ID token; returns the resulting user. */
-  loginWithGoogle: (credential: string, ref?: string) => Promise<User>;
+  /**
+   * Sign in or sign up with a Google ID token. `created` distinguishes a brand
+   * new account from a returning one, which is what decides whether the caller
+   * sends them into onboarding.
+   */
+  loginWithGoogle: (credential: string, ref?: string) => Promise<{ user: User; created: boolean }>;
   register: (data: {
     name: string;
     email: string;
@@ -63,11 +67,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string, ref?: string) => {
-    const { user, token } = await api.googleSignIn({ credential, ref });
+    const { user, token, created } = await api.googleSignIn({ credential, ref });
     setToken(token);
     setUser(user);
 
-    return user;
+    return { user, created };
   }, []);
 
   const register = useCallback<AuthContextType["register"]>(async (data) => {

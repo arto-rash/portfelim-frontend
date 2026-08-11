@@ -16,6 +16,8 @@ import {
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
 import { MultiSelect } from "@/components/MultiSelect";
+import { TagPicker } from "@/components/profile/TagPicker";
+import { ContactField } from "@/components/profile/ContactField";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -51,69 +53,6 @@ const EXTRA_CONTACTS: { field: string; labelKey: MessageKey }[] = [
   { field: "facebook", labelKey: "contact_facebook" },
   { field: "linkedin", labelKey: "contact_linkedin" },
 ];
-
-/** Multi-select as toggleable pills — shorter than a list of checkboxes and it
- *  shows the whole vocabulary at a glance. */
-function TagPicker({
-  options,
-  selected,
-  onToggle,
-}: {
-  options: TaxonomyOption[];
-  selected: string[];
-  onToggle: (slug: string) => void;
-}) {
-  return (
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {options.map((option) => {
-        const on = selected.includes(option.slug);
-
-        return (
-          <button
-            key={option.slug}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(option.slug)}
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-              on
-                ? "bg-brand-600 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function ContactField({
-  labelText,
-  value,
-  onChange,
-  required = false,
-}: {
-  labelText: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-}) {
-  return (
-    <label className="flex items-center gap-3">
-      <span className="w-24 shrink-0 text-sm text-slate-600">
-        {labelText}
-        {required && <span className="text-rose-500"> *</span>}
-      </span>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand-500"
-      />
-    </label>
-  );
-}
 
 function errText(err: unknown): string {
   if (err instanceof ApiError && err.errors) return Object.values(err.errors).flat().join(" ");

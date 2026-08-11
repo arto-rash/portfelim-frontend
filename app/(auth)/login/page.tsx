@@ -25,18 +25,20 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   /** Shared tail of every way in, so the role gate cannot be bypassed by one. */
-  async function completeSignIn(signIn: () => Promise<User>) {
+  async function completeSignIn(signIn: () => Promise<{ user: User; created?: boolean }>) {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await signIn();
+      const { user, created } = await signIn();
       // Student / qurum accounts are dormant in the AI-first app.
       if (!roleSupported(user)) {
         await logout();
         setError(t("login_unsupported_role"));
         return;
       }
-      router.push(roleHome(user));
+      // A brand new account has nothing in it yet, so it starts in setup
+      // rather than on an empty dashboard. Returning users go straight home.
+      router.push(created ? "/onboarding" : roleHome(user));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
@@ -45,7 +47,7 @@ export default function LoginPage() {
   }
 
   function signInWith(emailToUse: string, passwordToUse: string) {
-    return completeSignIn(() => login(emailToUse, passwordToUse));
+    return completeSignIn(async () => ({ user: await login(emailToUse, passwordToUse) }));
   }
 
   function handleSubmit(e: React.FormEvent) {

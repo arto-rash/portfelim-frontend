@@ -57,7 +57,9 @@ export default function RegisterPage() {
         organization: role === "staff" ? organization : undefined,
         ref: referralCode,
       });
-      router.push(roleHome({ role, is_admin: false }));
+      // Straight into setup: a profile that has just been created is empty,
+      // and an empty dashboard tells a new teacher nothing about what to do.
+      router.push("/onboarding");
     } catch (err) {
       if (err instanceof ApiError && err.errors) {
         setError(Object.values(err.errors).flat().join(" "));
@@ -197,7 +199,7 @@ export default function RegisterPage() {
           setError(null);
           setSubmitting(true);
           loginWithGoogle(credential, referralCode)
-            .then((user) => router.push(roleHome(user)))
+            .then(({ user, created }) => router.push(created ? "/onboarding" : roleHome(user)))
             .catch((err) =>
               setError(err instanceof ApiError ? err.message : "Something went wrong."),
             )

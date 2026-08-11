@@ -1,0 +1,513 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import {
+  api,
+  ApiError,
+  type Taxonomy,
+  type TeachingMode,
+  type TeacherProfile,
+} from "@/lib/api";
+import { RequireRole } from "@/components/RequireRole";
+import { MultiSelect } from "@/components/MultiSelect";
+import { TagPicker } from "@/components/profile/TagPicker";
+import { ContactField } from "@/components/profile/ContactField";
+import { SkeletonPage } from "@/components/ui/Skeleton";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import { publicProfileUrl } from "@/lib/links";
+
+/**
+ * First-run setup for a teacher, one decision at a time.
+ *
+ * The profile editor asks for everything on one page, which is right for
+ * someone maintaining a profile they already understand and wrong for someone
+ * who has just signed up: a wall of twenty fields is where people close the tab.
+ *
+ * The steps are not arbitrary — they are exactly what the server's publish guard
+ * requires (assertPublishable), plus teaching language and availability, which
+ * are what the directory filters on. Finishing therefore always produces a
+ * profile that can go live, and it publishes at the end.
+ *
+ * Every step saves before moving on, so leaving halfway keeps the work. There is
+ * no trap: "Sonra" exits to the dashboard from anywhere, and the dashboard
+ * carries a card back here until the profile is actually published.
+ */
+
+const PENDING = "new:";
+
+/** Which step owns which field, so a server rejection lands where it can be fixed. */
+const FIELD_STEP: Record<string, number> = {
+  headline: 0,
+  bio: 0,
+  is_public: 0,
+  subjects: 1,
+  grades: 1,
+  languages: 2,
+  dayparts: 2,
+  city: 3,
+  district: 3,
+  rates: 3,
+  phone: 4,
+};
+
+const STEPS: { titleKey: MessageKey; hintKey: MessageKey }[] = [
+  { titleKey: "ob_s1_title", hintKey: "ob_s1_hint" },
+  { titleKey: "ob_s2_title", hintKey: "ob_s2_hint" },
+  { titleKey: "ob_s3_title", hintKey: "ob_s3_hint" },
+  { titleKey: "ob_s4_title", hintKey: "ob_s4_hint" },
+  { titleKey: "ob_s5_title", hintKey: "ob_s5_hint" },
+];
+
+export default function OnboardingPage() {
+  return (
+    <RequireRole roles={["teacher"]}>
+      <Wizard />
+    </RequireRole>
+  );
+}
+
+function Wizard() {
+  const { t } = useI18n();
+  const router = useRouter();
+
+  const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
+  const [profile, setProfile] = useState<TeacherProfile | null>(null);
+  const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  // Form state, seeded from whatever the profile already holds so returning
+  // here after a skip does not start from scratch.
+  const [headline, setHeadline] = useState("");
+  const [bio, setBio] = useState("");
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [newSubjects, setNewSubjects] = useState<string[]>([]);
+  const [grades, setGrades] = useState<string[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [dayparts, setDayparts] = useState<string[]>([]);
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [rates, setRates] = useState<Record<string, string>>({});
+  const [contacts, setContacts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let alive = true;
+
+    queueMicrotask(async () => {
+      const [tax, prof] = await Promise.all([
+        api.taxonomy().catch(() => null),
+        api.teacherProfile().catch(() => null),
+      ]);
+      if (!alive) return;
+
+      setTaxonomy(tax);
+      if (prof) {
+        setProfile(prof);
+        setHeadline(prof.headline ?? "");
+        setBio(prof.bio ?? "");
+        setSubjects(prof.subjects ?? []);
+        setGrades(prof.grades ?? []);
+        setLanguages(prof.languages ?? []);
+        setDayparts(prof.dayparts ?? []);
+        setCity(prof.city ?? "");
+        setDistrict(prof.district ?? "");
+        setRates(
+          Object.fromEntries((prof.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])),
+        );
+        setContacts(
+          Object.fromEntries(Object.entries(prof.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
+        );
+      }
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const districts = useMemo(
+    () => (city ? (taxonomy?.districts?.[city] ?? []) : []),
+    [taxonomy, city],
+  );
+
+  /** Everything gathered so far. Sent in full each time — the API replaces sets. */
+  function payload(publish: boolean) {
+    return {
+      headline: headline.trim() || null,
+      bio: bio.trim() || null,
+      subjects,
+      new_subjects: newSubjects,
+      grades,
+      languages,
+      dayparts,
+      city: city || null,
+      district: district || null,
+      rates: Object.entries(rates)
+        .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
+        .map(([mode, price]) => ({ mode: mode as TeachingMode, price_azn: Number(price) })),
+      ...Object.fromEntries(
+        Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
+      ),
+      ...(publish ? { is_public: true } : {}),
+    };
+  }
+
+  async function save(publish: boolean): Promise<boolean> {
+    setError(null);
+    setSaving(true);
+    try {
+      const updated = await api.updateTeacherProfile(payload(publish));
+      setProfile(updated);
+      setSubjects(updated.subjects ?? []);
+      // Anything typed has a slug now, so the pending list is spent.
+      setNewSubjects([]);
+
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        // Send them to the step that owns the first complaint, rather than
+        // showing a publish error on a screen with nothing to fix on it.
+        const fields = Object.keys(err.errors);
+        const target = Math.min(...fields.map((f) => FIELD_STEP[f.split(".")[0]] ?? step));
+        if (Number.isFinite(target) && target !== step) setStep(target);
+        setError(Object.values(err.errors).flat().join(" "));
+      } else {
+        setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      }
+
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function next() {
+    if (!(await save(false))) return;
+
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+
+      return;
+    }
+
+    if (await save(true)) setDone(true);
+  }
+
+  if (!profile) return <SkeletonPage />;
+
+  if (done) {
+    return (
+      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-card">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-600">
+          <Check size={24} />
+        </span>
+        <h1 className="mt-4 font-display text-2xl font-bold text-ink">{t("ob_done_title")}</h1>
+        <p className="mt-2 text-sm text-ink-secondary">{t("ob_done_sub")}</p>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <a
+            href={publicProfileUrl(profile.slug)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink hover:border-brand-300"
+          >
+            {t("ob_view_profile")}
+          </a>
+          <Link
+            href="/dashboard"
+            className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+          >
+            {t("ob_go_dashboard")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isLast = step === STEPS.length - 1;
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("ob_title")}</h1>
+      <p className="mt-1 text-sm text-ink-muted">{t("ob_sub")}</p>
+
+      {/* Progress: the count is what tells someone this is short and finite. */}
+      <div className="mt-6 flex items-center gap-3">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+          <div
+            className="h-full rounded-full bg-brand-600 transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-xs font-medium text-ink-muted">
+          {t("ob_step")} {step + 1} {t("ob_of")} {STEPS.length}
+        </span>
+      </div>
+
+      <div className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-card">
+        <h2 className="font-display text-lg font-bold text-ink">{t(STEPS[step].titleKey)}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t(STEPS[step].hintKey)}</p>
+
+        {error && (
+          <div className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+        )}
+
+        <div className="mt-5 space-y-4">
+          {step === 0 && (
+            <>
+              <Field label={t("headline")}>
+                <input
+                  type="text"
+                  value={headline}
+                  onChange={(e) => setHeadline(e.target.value)}
+                  placeholder={t("headline_ph")}
+                  className={INPUT}
+                />
+              </Field>
+              <Field label={t("bio")}>
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={5}
+                  placeholder={t("bio_ph")}
+                  className={INPUT}
+                />
+              </Field>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <Field label={t("subjects")}>
+                <MultiSelect
+                  options={[
+                    ...(taxonomy?.subjects ?? []),
+                    ...newSubjects.map((label) => ({ slug: `${PENDING}${label}`, label })),
+                  ]}
+                  selected={[...subjects, ...newSubjects.map((l) => `${PENDING}${l}`)]}
+                  onChange={(nextSel) => {
+                    setSubjects(nextSel.filter((v) => !v.startsWith(PENDING)));
+                    setNewSubjects(
+                      nextSel.filter((v) => v.startsWith(PENDING)).map((v) => v.slice(PENDING.length)),
+                    );
+                  }}
+                  onCreate={(labelText) =>
+                    setNewSubjects((prev) =>
+                      prev.some((l) => l.toLocaleLowerCase("az") === labelText.toLocaleLowerCase("az"))
+                        ? prev
+                        : [...prev, labelText],
+                    )
+                  }
+                  createLabel={t("add_new_option")}
+                  placeholder={t("subjects_search_ph")}
+                  emptyText={t("picker_no_match")}
+                />
+              </Field>
+              <Field label={t("grades_taught")}>
+                <TagPicker
+                  options={taxonomy?.grades ?? []}
+                  selected={grades}
+                  onToggle={(slug) =>
+                    setGrades((p) => (p.includes(slug) ? p.filter((g) => g !== slug) : [...p, slug]))
+                  }
+                />
+              </Field>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <Field label={t("languages_taught")}>
+                <MultiSelect
+                  options={taxonomy?.languages ?? []}
+                  selected={languages}
+                  onChange={setLanguages}
+                  placeholder={t("languages_search_ph")}
+                  emptyText={t("picker_no_match")}
+                />
+              </Field>
+              <Field label={t("availability")}>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                  {(taxonomy?.dayparts ?? []).map((option) => (
+                    <label
+                      key={option.slug}
+                      className="flex cursor-pointer items-center gap-2 text-sm text-ink"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={dayparts.includes(option.slug)}
+                        onChange={() =>
+                          setDayparts((p) =>
+                            p.includes(option.slug)
+                              ? p.filter((d) => d !== option.slug)
+                              : [...p, option.slug],
+                          )
+                        }
+                        className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </Field>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <Field label={t("city_label")}>
+                <select
+                  value={city}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setDistrict("");
+                  }}
+                  className={INPUT}
+                >
+                  <option value="">—</option>
+                  {(taxonomy?.cities ?? []).map((o) => (
+                    <option key={o.slug} value={o.slug}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              {districts.length > 0 && (
+                <Field label={t("district_label")}>
+                  <select
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className={INPUT}
+                  >
+                    <option value="">—</option>
+                    {districts.map((o) => (
+                      <option key={o.slug} value={o.slug}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+
+              <Field label={t("modes_and_rates")}>
+                <div className="space-y-2">
+                  {(taxonomy?.modes ?? []).map((mode) => {
+                    const on = rates[mode.slug] !== undefined;
+
+                    return (
+                      <div
+                        key={mode.slug}
+                        className="flex items-center gap-3 rounded-lg border border-line px-3 py-2"
+                      >
+                        <input
+                          type="checkbox"
+                          id={`ob-mode-${mode.slug}`}
+                          checked={on}
+                          onChange={(e) =>
+                            setRates((prev) => {
+                              const copy = { ...prev };
+                              if (e.target.checked) copy[mode.slug] = "";
+                              else delete copy[mode.slug];
+
+                              return copy;
+                            })
+                          }
+                          className="h-4 w-4 accent-brand-600"
+                        />
+                        <label htmlFor={`ob-mode-${mode.slug}`} className="flex-1 text-sm text-ink">
+                          {mode.label}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.5"
+                          disabled={!on}
+                          value={rates[mode.slug] ?? ""}
+                          onChange={(e) => setRates((prev) => ({ ...prev, [mode.slug]: e.target.value }))}
+                          placeholder="0"
+                          aria-label={mode.label}
+                          className="w-24 rounded-lg border border-line px-2 py-1 text-sm disabled:bg-surface-muted disabled:text-ink-muted"
+                        />
+                        <span className="text-xs text-ink-muted">{t("azn_per_hour")}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Field>
+            </>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-3">
+              <ContactField
+                labelText={t("contact_phone")}
+                value={contacts.phone ?? ""}
+                onChange={(v) => setContacts((p) => ({ ...p, phone: v }))}
+                required
+              />
+              <ContactField
+                labelText={t("contact_whatsapp")}
+                value={contacts.whatsapp ?? ""}
+                onChange={(v) => setContacts((p) => ({ ...p, whatsapp: v }))}
+              />
+              <ContactField
+                labelText={t("contact_telegram")}
+                value={contacts.telegram ?? ""}
+                onChange={(v) => setContacts((p) => ({ ...p, telegram: v }))}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-center gap-3">
+        {step > 0 && (
+          <button
+            type="button"
+            onClick={() => setStep(step - 1)}
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-secondary hover:text-ink disabled:opacity-60"
+          >
+            <ArrowLeft size={15} />
+            {t("ob_back")}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => router.push("/dashboard")}
+          disabled={saving}
+          className="rounded-lg px-3 py-2.5 text-sm text-ink-muted hover:text-ink disabled:opacity-60"
+        >
+          {t("ob_skip")}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void next()}
+          disabled={saving}
+          className="ml-auto inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+        >
+          {saving && <Loader2 size={15} className="animate-spin" />}
+          {isLast ? t("ob_finish") : t("ob_next")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const INPUT =
+  "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-500";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-sm font-medium text-ink-secondary">{label}</span>
+      {children}
+    </label>
+  );
+}
