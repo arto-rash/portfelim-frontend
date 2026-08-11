@@ -16,6 +16,7 @@ import { Confetti } from "@/components/ui/Confetti";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { PhoneInput } from "@/components/ui/PhoneInput";
+import { isPartial } from "@/lib/phone";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
@@ -208,6 +209,17 @@ function Wizard() {
   }
 
   async function next() {
+    // Caught here rather than only on the server: a half-typed number is not
+    // something the API can recognise as wrong — it is a plausible string — so
+    // this is the only place it can be stopped before being stored.
+    const halfTyped = [contacts.phone, contacts.whatsapp].find((v) => isPartial(v ?? ""));
+    if (halfTyped !== undefined) {
+      setStep(FIELD_STEP.phone);
+      setError(t("phone_incomplete"));
+
+      return;
+    }
+
     if (!(await save(false))) return;
 
     if (step < STEPS.length - 1) {

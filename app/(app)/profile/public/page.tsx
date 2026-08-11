@@ -18,6 +18,7 @@ import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
 import { PhoneInput } from "@/components/ui/PhoneInput";
+import { isPartial } from "@/lib/phone";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -150,6 +151,15 @@ function PublicProfileEditor() {
   async function saveBasics(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    // A half-typed number reads as a plausible string to the API, so it has to
+    // be stopped here or it is simply stored.
+    if (PRIMARY_CONTACTS.some((c) => c.tel && isPartial(contacts[c.field] ?? ""))) {
+      setError(t("phone_incomplete"));
+
+      return;
+    }
+
     setSaving(true);
     try {
       const created = newSubjects.length > 0;

@@ -154,3 +154,30 @@ export function expectedLength(raw: string): number | null {
 export function maxDigitsFor(raw: string): number {
   return expectedLength(raw) ?? E164_MAX_DIGITS;
 }
+
+/**
+ * Whether this is a whole number rather than one still being typed.
+ *
+ * For a known country that means exactly the expected digit count — an
+ * Azerbaijani number is twelve digits including the code, and eleven is not a
+ * number anyone can ring. For a code not in the table the best that can be said
+ * is that real numbers are between 8 and 15 digits, so anything in that range
+ * is accepted: refusing a country we simply did not list would be worse than
+ * letting a rare one through.
+ *
+ * Blank is not incomplete — a field nobody has filled in is a separate
+ * question, answered by `required` where it matters.
+ */
+export function isComplete(raw: string): boolean {
+  const { digits } = parts(raw);
+  if (!digits) return false;
+
+  const exact = expectedLength(digits);
+
+  return exact === null ? digits.length >= 8 && digits.length <= E164_MAX_DIGITS : digits.length === exact;
+}
+
+/** True when there is something typed that is not yet a whole number. */
+export function isPartial(raw: string): boolean {
+  return raw.replace(/\D/g, "") !== "" && !isComplete(raw);
+}

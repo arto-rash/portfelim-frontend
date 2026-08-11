@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Phone } from "lucide-react";
-import { DEFAULT_DIAL, flagFor, formatPhone } from "@/lib/phone";
+import { DEFAULT_DIAL, flagFor, formatPhone, isPartial } from "@/lib/phone";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * A phone field that groups as you type: +994 10 312 06 65.
@@ -18,6 +20,10 @@ import { DEFAULT_DIAL, flagFor, formatPhone } from "@/lib/phone";
  *
  * Formatting is applied on the way in, so the stored value is the grouped one —
  * which is what the profile displays, and what wa.me links strip anyway.
+ *
+ * A half-typed number is flagged, but only once the field is left: complaining
+ * at someone three digits into typing is noise, since every number is
+ * incomplete on the way to being complete.
  */
 export function PhoneInput({
   labelText,
@@ -32,7 +38,10 @@ export function PhoneInput({
   required?: boolean;
   id?: string;
 }) {
+  const { t } = useI18n();
+  const [touched, setTouched] = useState(false);
   const flag = flagFor(value);
+  const showError = touched && isPartial(value);
 
   return (
     <div className="flex items-center gap-3">
@@ -62,9 +71,17 @@ export function PhoneInput({
             if (value.trim() === "") onChange(DEFAULT_DIAL);
           }}
           onChange={(e) => onChange(formatPhone(e.target.value))}
+          onBlur={() => setTouched(true)}
+          aria-invalid={showError || undefined}
           placeholder="+994 10 312 06 65"
-          className="w-full rounded-lg border border-slate-300 py-1.5 pl-11 pr-3 text-sm outline-none focus:border-brand-500"
+          className={`w-full rounded-lg border py-1.5 pl-11 pr-3 text-sm outline-none ${
+            showError
+              ? "border-rose-400 focus:border-rose-500"
+              : "border-slate-300 focus:border-brand-500"
+          }`}
         />
+
+        {showError && <p className="mt-1 text-xs text-rose-600">{t("phone_incomplete")}</p>}
       </div>
     </div>
   );
