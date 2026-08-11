@@ -17,6 +17,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -41,9 +42,10 @@ const PENDING = "new:";
  * Contact channels, split so the form leads with the three that matter here and
  * tucks the rest behind a disclosure. Only the phone is required to publish.
  */
-const PRIMARY_CONTACTS: { field: string; labelKey: MessageKey }[] = [
-  { field: "phone", labelKey: "contact_phone" },
-  { field: "whatsapp", labelKey: "contact_whatsapp" },
+/** `tel` fields get the grouping input and a flag; the rest are plain text. */
+const PRIMARY_CONTACTS: { field: string; labelKey: MessageKey; tel?: boolean }[] = [
+  { field: "phone", labelKey: "contact_phone", tel: true },
+  { field: "whatsapp", labelKey: "contact_whatsapp", tel: true },
   { field: "telegram", labelKey: "contact_telegram" },
 ];
 
@@ -576,15 +578,19 @@ function PublicProfileEditor() {
             <label className={label}>{t("contacts_section")}</label>
             <p className="mb-2 text-xs text-slate-400">{t("contacts_hint")}</p>
             <div className="space-y-2">
-              {PRIMARY_CONTACTS.map((c) => (
-                <ContactField
-                  key={c.field}
-                  labelText={t(c.labelKey)}
-                  value={contacts[c.field] ?? ""}
-                  onChange={(v) => setContacts((prev) => ({ ...prev, [c.field]: v }))}
-                  required={c.field === "phone"}
-                />
-              ))}
+              {PRIMARY_CONTACTS.map((c) => {
+                const shared = {
+                  labelText: t(c.labelKey),
+                  value: contacts[c.field] ?? "",
+                  onChange: (v: string) => setContacts((prev) => ({ ...prev, [c.field]: v })),
+                };
+
+                return c.tel ? (
+                  <PhoneInput key={c.field} {...shared} required={c.field === "phone"} />
+                ) : (
+                  <ContactField key={c.field} {...shared} />
+                );
+              })}
 
               {moreContacts ? (
                 EXTRA_CONTACTS.map((c) => (

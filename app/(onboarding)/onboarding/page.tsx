@@ -15,7 +15,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { Confetti } from "@/components/ui/Confetti";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
-import { ContactField } from "@/components/profile/ContactField";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
@@ -95,6 +95,15 @@ function Wizard() {
   const [district, setDistrict] = useState("");
   const [rates, setRates] = useState<Record<string, string>>({});
   const [contacts, setContacts] = useState<Record<string, string>>({});
+  /**
+   * Whether WhatsApp has been edited by hand.
+   *
+   * Until it has, it mirrors the phone — for most teachers they are the same
+   * number, and typing it twice is pure friction. The moment someone changes
+   * it, mirroring stops for good: a field that keeps overwriting what you just
+   * typed is worse than one that never helped.
+   */
+  const [whatsappEdited, setWhatsappEdited] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -120,9 +129,13 @@ function Wizard() {
         setRates(
           Object.fromEntries((prof.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])),
         );
-        setContacts(
-          Object.fromEntries(Object.entries(prof.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
+        const saved = Object.fromEntries(
+          Object.entries(prof.contacts ?? {}).map(([k, v]) => [k, v ?? ""]),
         );
+        setContacts(saved);
+        // A WhatsApp number already on file that differs from the phone was set
+        // deliberately, so mirroring must not reclaim it.
+        setWhatsappEdited(!!saved.whatsapp?.trim() && saved.whatsapp !== saved.phone);
       }
     });
 
@@ -461,23 +474,33 @@ function Wizard() {
             </>
           )}
 
+          {/* Phone and WhatsApp only. Telegram and the social links belong with
+              each other in the full profile editor — putting them here made the
+              last step a form of five boxes when two of them are the ones that
+              actually get someone contacted. */}
           {step === 4 && (
             <div className="space-y-3">
-              <ContactField
+              <PhoneInput
+                id="ob-phone"
                 labelText={t("contact_phone")}
                 value={contacts.phone ?? ""}
-                onChange={(v) => setContacts((p) => ({ ...p, phone: v }))}
+                onChange={(v) =>
+                  setContacts((p) => ({
+                    ...p,
+                    phone: v,
+                    ...(whatsappEdited ? {} : { whatsapp: v }),
+                  }))
+                }
                 required
               />
-              <ContactField
+              <PhoneInput
+                id="ob-whatsapp"
                 labelText={t("contact_whatsapp")}
                 value={contacts.whatsapp ?? ""}
-                onChange={(v) => setContacts((p) => ({ ...p, whatsapp: v }))}
-              />
-              <ContactField
-                labelText={t("contact_telegram")}
-                value={contacts.telegram ?? ""}
-                onChange={(v) => setContacts((p) => ({ ...p, telegram: v }))}
+                onChange={(v) => {
+                  setWhatsappEdited(true);
+                  setContacts((p) => ({ ...p, whatsapp: v }));
+                }}
               />
             </div>
           )}
