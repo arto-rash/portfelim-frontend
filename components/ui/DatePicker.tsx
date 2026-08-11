@@ -36,11 +36,37 @@ type Props = {
   max?: string;
 };
 
-const DAY_MS = 86_400_000;
+/**
+ * Month and weekday names, written out rather than asked of Intl.
+ *
+ * Intl.DateTimeFormat("az-AZ", { month: "long" }) does not return "Fevral". It
+ * returns "M02" — the root-locale fallback — because Azerbaijani month names
+ * are missing from the ICU data both in Node and in the browser. Russian and
+ * English happen to work, but relying on Intl for one language and a table for
+ * another is how you end up shipping "2024 M02" to exactly the audience this
+ * product is built for.
+ *
+ * Written Monday-first, which is the week in all three locales here.
+ */
+const MONTHS: Record<string, string[]> = {
+  az: ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"],
+  ru: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+
+const WEEKDAYS: Record<string, string[]> = {
+  az: ["B.e", "Ç.a", "Ç", "C.a", "C", "Ş", "B"],
+  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
+
+function names(lang: string): { months: string[]; weekdays: string[] } {
+  return { months: MONTHS[lang] ?? MONTHS.az, weekdays: WEEKDAYS[lang] ?? WEEKDAYS.az };
+}
 
 export function DatePicker({ value, onChange, required, disabled, className = "", min, max }: Props) {
   const { t, lang } = useI18n();
-  const locale = lang === "ru" ? "ru-RU" : lang === "en" ? "en-GB" : "az-AZ";
+  const { months, weekdays } = names(lang);
 
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => startOfMonth(parseIso(value) ?? new Date()));
@@ -75,19 +101,7 @@ export function DatePicker({ value, onChange, required, disabled, className = ""
   const minDate = parseIso(min ?? "");
   const maxDate = parseIso(max ?? "");
 
-  const weekdays = useMemo(() => {
-    // 2024-01-01 was a Monday, which is where the week starts in all three
-    // locales this app ships.
-    const base = Date.UTC(2024, 0, 1);
-    const fmt = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
-
-    return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(base + i * DAY_MS)));
-  }, [locale]);
-
-  const monthLabel = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(view),
-    [locale, view],
-  );
+  const monthLabel = `${months[view.getMonth()]} ${view.getFullYear()}`;
 
   /** Six rows of seven, Monday-first, including the neighbouring months' days. */
   const days = useMemo(() => {
@@ -145,7 +159,7 @@ export function DatePicker({ value, onChange, required, disabled, className = ""
         required={required}
         disabled={disabled}
         value={text}
-        placeholder={displayHint(locale)}
+        placeholder={displayHint(lang)}
         onChange={(e) => setBuffer(e.target.value)}
         onBlur={(e) => commitText(e.target.value)}
         onKeyDown={(e) => {
@@ -203,7 +217,7 @@ export function DatePicker({ value, onChange, required, disabled, className = ""
                 key={w}
                 className="grid h-7 place-items-center text-[11px] font-medium uppercase text-slate-400"
               >
-                {w.slice(0, 2)}
+                {w}
               </span>
             ))}
 
@@ -247,7 +261,7 @@ export function DatePicker({ value, onChange, required, disabled, className = ""
               onClick={() => pick(today)}
               className="rounded-md px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50"
             >
-              {new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(today)}
+              {today.getDate()} {months[today.getMonth()]}
             </button>
             {value && (
               <button
@@ -334,8 +348,8 @@ function toDisplay(iso: string): string {
   return d ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}` : "";
 }
 
-function displayHint(locale: string): string {
-  return locale.startsWith("ru") ? "дд.мм.гггг" : locale.startsWith("en") ? "dd.mm.yyyy" : "gg.aa.iiii";
+function displayHint(lang: string): string {
+  return lang === "ru" ? "дд.мм.гггг" : lang === "en" ? "dd.mm.yyyy" : "gg.aa.iiii";
 }
 
 /** Accepts 15.03.2024, 15/03/2024, 15-03-2024 and 2024-03-15. */
