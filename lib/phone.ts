@@ -52,6 +52,13 @@ const COUNTRIES: Country[] = [
 /** The market this is built for; prefilled, and erasable like any other text. */
 export const DEFAULT_DIAL = "+994";
 
+/**
+ * E.164 caps a full international number at 15 digits, dialling code included.
+ * Used for codes not in the table below — a number longer than this is not a
+ * phone number anywhere on earth.
+ */
+const E164_MAX_DIGITS = 15;
+
 /** Digits only, with a leading + if the raw input had one. */
 function parts(raw: string): { plus: boolean; digits: string } {
   return { plus: raw.trim().startsWith("+"), digits: raw.replace(/\D/g, "") };
@@ -93,13 +100,19 @@ export function flagFor(raw: string): string | null {
  * Group a number for reading: +994 10 312 06 65.
  *
  * Formats as far as the digits go and no further, so the number stays readable
- * while it is being typed rather than only once complete. Extra digits beyond
- * the known grouping are appended in threes instead of being dropped — losing a
- * digit someone typed is the one thing this must never do.
+ * while it is being typed rather than only once complete, and stops accepting
+ * digits once the number is complete for its country — see maxDigitsFor.
  */
 export function formatPhone(raw: string): string {
-  const { plus, digits } = parts(raw);
-  if (!digits) return plus ? "+" : "";
+  const { plus, digits: typed } = parts(raw);
+  if (!typed) return plus ? "+" : "";
+
+  // Anything past a complete number is dropped rather than shown: an Azerbaijani
+  // number is twelve digits including the code, and a field that accepts thirty
+  // is not a phone field. Truncating here rather than with maxLength on the
+  // input covers pasting too, and stays correct as the country changes
+  // mid-typing.
+  const digits = typed.slice(0, maxDigitsFor(typed));
 
   const country = countryFor(digits);
   if (!country) {
@@ -123,9 +136,21 @@ export function formatPhone(raw: string): string {
   return `+${country.dial}${chunks.length ? ` ${chunks.join(" ")}` : ""}`;
 }
 
-/** How many digits a complete number for this country has, or null if unknown. */
+/**
+ * How many digits a complete number for this country has, or null if unknown.
+ *
+ * Derived from the grouping rather than stored separately: a number that does
+ * not fit the grouping would be displayed wrongly anyway, so the two cannot
+ * sensibly disagree. For a country whose national numbers genuinely vary in
+ * length, the table entry is the cap — extend it there, not here.
+ */
 export function expectedLength(raw: string): number | null {
   const country = countryFor(raw);
 
   return country ? country.dial.length + country.groups.reduce((a, b) => a + b, 0) : null;
+}
+
+/** The most digits worth keeping for whatever code has been typed so far. */
+export function maxDigitsFor(raw: string): number {
+  return expectedLength(raw) ?? E164_MAX_DIGITS;
 }
