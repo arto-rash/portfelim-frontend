@@ -12,6 +12,7 @@ import {
   type TeacherProfile,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
+import { Confetti } from "@/components/ui/Confetti";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
@@ -199,53 +200,66 @@ function Wizard() {
 
   if (!profile) return <SkeletonPage />;
 
-  if (done) {
-    return (
-      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-card">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-600">
-          <Check size={24} />
-        </span>
-        <h1 className="mt-4 font-display text-2xl font-bold text-ink">{t("ob_done_title")}</h1>
-        <p className="mt-2 text-sm text-ink-secondary">{t("ob_done_sub")}</p>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <a
-            href={publicProfileUrl(profile.slug)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink hover:border-brand-300"
-          >
-            {t("ob_view_profile")}
-          </a>
-          <Link
-            href="/dashboard"
-            className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            {t("ob_go_dashboard")}
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   const isLast = step === STEPS.length - 1;
+
+  /**
+   * Work finished, not the step you are looking at.
+   *
+   * Filling the bar to 20% before anything has been entered claims credit for
+   * nothing, and showing 100% on the last step claims it is over while a form
+   * is still on screen. So the bar measures completed steps: it starts empty
+   * and only reaches full when the profile is actually published.
+   */
+  const progress = done ? 100 : (step / STEPS.length) * 100;
 
   return (
     <div>
+      {done && <Confetti />}
+
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("ob_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">{t("ob_sub")}</p>
 
-      {/* Progress: the count is what tells someone this is short and finite. */}
+      {/* The bar is deliberately outside the done/not-done branch: it is the
+          same element throughout, so finishing animates it to full instead of
+          swapping in a different screen that happens to have a full bar. */}
       <div className="mt-6 flex items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
           <div
-            className="h-full rounded-full bg-brand-600 transition-all duration-300"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            className="h-full rounded-full bg-brand-600 transition-[width] duration-700 ease-out"
+            style={{ width: `${progress}%` }}
           />
         </div>
         <span className="shrink-0 text-xs font-medium text-ink-muted">
-          {t("ob_step")} {step + 1} {t("ob_of")} {STEPS.length}
+          {done ? t("ob_progress_done") : `${t("ob_step")} ${step + 1} ${t("ob_of")} ${STEPS.length}`}
         </span>
       </div>
+
+      {done ? (
+        <div className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-card">
+          <span className="ob-tick mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-600">
+            <Check size={28} strokeWidth={3} />
+          </span>
+          <h2 className="mt-4 font-display text-2xl font-bold text-ink">{t("ob_done_title")}</h2>
+          <p className="mt-2 text-sm text-ink-secondary">{t("ob_done_sub")}</p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <a
+              href={publicProfileUrl(profile.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink hover:border-brand-300"
+            >
+              {t("ob_view_profile")}
+            </a>
+            <Link
+              href="/dashboard"
+              className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+            >
+              {t("ob_go_dashboard")}
+            </Link>
+          </div>
+        </div>
+      ) : (
+      <>
 
       <div className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-card">
         <h2 className="font-display text-lg font-bold text-ink">{t(STEPS[step].titleKey)}</h2>
@@ -258,8 +272,9 @@ function Wizard() {
         <div className="mt-5 space-y-4">
           {step === 0 && (
             <>
-              <Field label={t("headline")}>
+              <Field label={t("headline")} htmlFor="ob-headline">
                 <input
+                  id="ob-headline"
                   type="text"
                   value={headline}
                   onChange={(e) => setHeadline(e.target.value)}
@@ -267,8 +282,9 @@ function Wizard() {
                   className={INPUT}
                 />
               </Field>
-              <Field label={t("bio")}>
+              <Field label={t("bio")} htmlFor="ob-bio">
                 <textarea
+                  id="ob-bio"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   rows={5}
@@ -358,8 +374,9 @@ function Wizard() {
 
           {step === 3 && (
             <>
-              <Field label={t("city_label")}>
+              <Field label={t("city_label")} htmlFor="ob-city">
                 <select
+                  id="ob-city"
                   value={city}
                   onChange={(e) => {
                     setCity(e.target.value);
@@ -377,8 +394,9 @@ function Wizard() {
               </Field>
 
               {districts.length > 0 && (
-                <Field label={t("district_label")}>
+                <Field label={t("district_label")} htmlFor="ob-district">
                   <select
+                    id="ob-district"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     className={INPUT}
@@ -496,6 +514,8 @@ function Wizard() {
           {isLast ? t("ob_finish") : t("ob_next")}
         </button>
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -503,11 +523,39 @@ function Wizard() {
 const INPUT =
   "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-500";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/**
+ * A labelled field.
+ *
+ * The label deliberately does NOT wrap the control. A <label> forwards clicks to
+ * its first labelable descendant, and several of these fields contain buttons —
+ * the multi-select's chips each carry a remove button, the grade picker is a row
+ * of them. Wrapping meant the click that selected a subject was then forwarded
+ * to that subject's own ✕, so it appeared and vanished in the same gesture.
+ *
+ * Pass htmlFor when the field holds exactly one plain control, so it keeps a
+ * real label association; composite controls get a plain caption instead.
+ */
+function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  const caption = "block text-sm font-medium text-ink-secondary";
+
   return (
-    <label className="block">
-      <span className="block text-sm font-medium text-ink-secondary">{label}</span>
+    <div>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={caption}>
+          {label}
+        </label>
+      ) : (
+        <span className={caption}>{label}</span>
+      )}
       {children}
-    </label>
+    </div>
   );
 }
