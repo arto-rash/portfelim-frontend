@@ -46,6 +46,7 @@ const en = {
   footer_link_my_lessons: "My lessons",
   log_out: "Log out",
   log_in: "Log in",
+  or: "or",
   sign_up: "Sign up",
   credits: "credits",
 
@@ -1097,6 +1098,7 @@ const az: Partial<Messages> = {
   footer_link_my_lessons: "Dərslərim",
   log_out: "Çıxış",
   log_in: "Daxil ol",
+  or: "və ya",
   sign_up: "Qeydiyyat",
   credits: "kredit",
 
@@ -2114,6 +2116,7 @@ const ru: Partial<Messages> = {
   footer_link_my_lessons: "Мои уроки",
   log_out: "Выйти",
   log_in: "Войти",
+  or: "или",
   sign_up: "Регистрация",
   credits: "кредитов",
 

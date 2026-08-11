@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, type Role } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
@@ -20,7 +21,7 @@ const ENABLED_ROLES: Role[] = [
 ];
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
   const [role, setRole] = useState<Role>("teacher");
@@ -185,12 +186,42 @@ export default function RegisterPage() {
         </button>
       </form>
 
+      {/* Same button as on the login page, and the same endpoint behind it: for
+          someone arriving here it signs them up, and for someone who already
+          has an account it just signs them in. The referral code from ?ref is
+          carried through so an invite still credits the inviter. */}
+      <Divider label={t("or")} />
+      <GoogleButton
+        disabled={submitting}
+        onCredential={(credential) => {
+          setError(null);
+          setSubmitting(true);
+          loginWithGoogle(credential, referralCode)
+            .then((user) => router.push(roleHome(user)))
+            .catch((err) =>
+              setError(err instanceof ApiError ? err.message : "Something went wrong."),
+            )
+            .finally(() => setSubmitting(false));
+        }}
+      />
+
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("have_account")}{" "}
         <Link href="/login" className="font-medium text-brand-600 hover:underline">
           {t("log_in")}
         </Link>
       </p>
+    </div>
+  );
+}
+
+/** "or" between the form and the Google button. */
+function Divider({ label }: { label: string }) {
+  return (
+    <div className="mt-6 flex items-center gap-3">
+      <span className="h-px flex-1 bg-line" />
+      <span className="text-xs uppercase tracking-wider text-ink-muted">{label}</span>
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

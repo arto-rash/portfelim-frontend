@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ApiError } from "@/lib/api";
+import { ApiError, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome, roleSupported } from "@/lib/roleHome";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 
 // Public demo accounts (created by the backend DemoSeeder). Credentials are
 // intentionally public — the buttons log straight into these look-around accounts.
 const DEMO_PASSWORD = "demopass123";
 
 export default function LoginPage() {
-  const { login, logout } = useAuth();
+  const { login, loginWithGoogle, logout } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -23,11 +24,12 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function signInWith(emailToUse: string, passwordToUse: string) {
+  /** Shared tail of every way in, so the role gate cannot be bypassed by one. */
+  async function completeSignIn(signIn: () => Promise<User>) {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await login(emailToUse, passwordToUse);
+      const user = await signIn();
       // Student / qurum accounts are dormant in the AI-first app.
       if (!roleSupported(user)) {
         await logout();
@@ -40,6 +42,10 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function signInWith(emailToUse: string, passwordToUse: string) {
+    return completeSignIn(() => login(emailToUse, passwordToUse));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -83,6 +89,12 @@ export default function LoginPage() {
           {submitting ? "…" : t("log_in")}
         </button>
       </form>
+
+      <Divider label={t("or")} />
+      <GoogleButton
+        disabled={submitting}
+        onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential))}
+      />
 
       <div className="mt-6 border-t border-line pt-5">
         <p className="text-center text-xs font-medium uppercase tracking-wide text-ink-muted">
@@ -134,6 +146,17 @@ export default function LoginPage() {
           {t("sign_up")}
         </Link>
       </p>
+    </div>
+  );
+}
+
+/** "or" between the password form and the Google button. */
+function Divider({ label }: { label: string }) {
+  return (
+    <div className="mt-6 flex items-center gap-3">
+      <span className="h-px flex-1 bg-line" />
+      <span className="text-xs uppercase tracking-wider text-ink-muted">{label}</span>
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }
