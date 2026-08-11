@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { readStoredLang, useI18n } from "@/lib/i18n";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
  * "Google ilə davam edin".
@@ -42,7 +43,24 @@ declare global {
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 const SCRIPT_ID = "google-identity-services";
 
-function loadScript(): Promise<void> {
+/** The rendered button's own size, so the reserved slot matches it exactly. */
+const BUTTON_WIDTH = 320;
+const BUTTON_HEIGHT = 40;
+
+/**
+ * The library is loaded with ?hl=<lang>, which is how Google documents setting
+ * its language. Without it the button first paints in the Google account or
+ * browser language and only then swaps to the locale passed to renderButton —
+ * a visible flash of "Continue with Google" before "Google ilə davam edin".
+ *
+ * The language is read from storage rather than from context because context is
+ * still on its default during the first render, and this choice cannot wait: hl
+ * is fixed by the URL the script is fetched from. The consequence is that
+ * switching language on this page does not re-translate the button until a
+ * reload — GSI cannot be re-initialised with a different locale, and it is not
+ * worth reloading the page over.
+ */
+function loadScript(lang: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (window.google?.accounts?.id) return resolve();
 
@@ -56,7 +74,7 @@ function loadScript(): Promise<void> {
 
     const script = document.createElement("script");
     script.id = SCRIPT_ID;
-    script.src = SCRIPT_SRC;
+    script.src = `${SCRIPT_SRC}?hl=${encodeURIComponent(lang)}`;
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
@@ -75,6 +93,9 @@ export function GoogleButton({
   const { lang } = useI18n();
   const holder = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  // Drives the placeholder. The iframe takes a moment to arrive even on a warm
+  // connection, and an empty gap that suddenly fills reads as jank.
+  const [ready, setReady] = useState(false);
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -89,9 +110,10 @@ export function GoogleButton({
 
   const render = useCallback(async () => {
     if (!clientId || !holder.current) return;
+    setReady(false);
 
     try {
-      await loadScript();
+      await loadScript(readStoredLang());
     } catch {
       setFailed(true);
 
@@ -115,8 +137,10 @@ export function GoogleButton({
       shape: "rectangular",
       logo_alignment: "center",
       locale: lang,
-      width: 320,
+      width: BUTTON_WIDTH,
     });
+
+    setReady(true);
   }, [clientId, lang]);
 
   useEffect(() => {
@@ -135,7 +159,15 @@ export function GoogleButton({
       // flight is covered by dimming plus the guard in the handler.
       className={`mt-4 flex justify-center ${disabled ? "pointer-events-none opacity-60" : ""}`}
     >
-      <div ref={holder} />
+      {/* The slot is reserved at the button's real size, so the form does not
+          jump when the iframe lands. The holder stays mounted throughout —
+          Google renders into it, so it cannot be swapped for the placeholder. */}
+      <div style={{ width: BUTTON_WIDTH, height: BUTTON_HEIGHT }} className="relative">
+        {!ready && (
+          <Skeleton className="absolute inset-0 h-full w-full rounded-[4px]" />
+        )}
+        <div ref={holder} />
+      </div>
     </div>
   );
 }
