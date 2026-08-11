@@ -37,10 +37,12 @@ type RequestOptions = {
   body?: unknown;
   formData?: FormData;
   auth?: boolean;
+  /** Passed to fetch. Use "no-store" to bypass a cached copy. */
+  cache?: RequestCache;
 };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, formData, auth = true } = options;
+  const { method = "GET", body, formData, auth = true, cache } = options;
 
   const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": currentLang() };
   if (auth) {
@@ -56,7 +58,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     payload = JSON.stringify(body);
   }
 
-  const res = await fetch(`${API_URL}${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_URL}${path}`, { method, headers, body: payload, cache });
 
   if (res.status === 204) return undefined as T;
 
@@ -1075,7 +1077,19 @@ export const api = {
   }) => request<TeacherProfile>("/teacher-profile", { method: "PATCH", body: data }),
 
   /** Subject/grade/city/mode vocabulary, localised by Accept-Language. */
-  taxonomy: () => request<Taxonomy>("/public/taxonomy", { auth: false }),
+  /**
+   * The teaching vocabulary.
+   *
+   * Pass fresh: true straight after creating a subject. The response carries
+   * max-age=60, so an ordinary refetch is served from the browser's cache and
+   * still will not contain what was just added — leaving its chip showing the
+   * raw slug ("3d-modellesdirme") instead of the label.
+   */
+  taxonomy: (opts: { fresh?: boolean } = {}) =>
+    request<Taxonomy>("/public/taxonomy", {
+      auth: false,
+      cache: opts.fresh ? "no-store" : undefined,
+    }),
 
   uploadAvatar: (formData: FormData) =>
     request<TeacherProfile>("/teacher-profile/avatar", { method: "POST", formData }),

@@ -19,6 +19,7 @@ import { ContactField } from "@/components/profile/ContactField";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
+import { addPendingSubject } from "@/lib/subjects";
 
 /**
  * First-run setup for a teacher, one decision at a time.
@@ -161,11 +162,18 @@ function Wizard() {
     setError(null);
     setSaving(true);
     try {
+      const created = newSubjects.length > 0;
       const updated = await api.updateTeacherProfile(payload(publish));
       setProfile(updated);
       setSubjects(updated.subjects ?? []);
       // Anything typed has a slug now, so the pending list is spent.
       setNewSubjects([]);
+
+      // Those new slugs are not in the vocabulary this page loaded with, so
+      // their chips would show the raw slug until it is refetched.
+      if (created) {
+        await api.taxonomy({ fresh: true }).then(setTaxonomy).catch(() => {});
+      }
 
       return true;
     } catch (err) {
@@ -310,13 +318,7 @@ function Wizard() {
                       nextSel.filter((v) => v.startsWith(PENDING)).map((v) => v.slice(PENDING.length)),
                     );
                   }}
-                  onCreate={(labelText) =>
-                    setNewSubjects((prev) =>
-                      prev.some((l) => l.toLocaleLowerCase("az") === labelText.toLocaleLowerCase("az"))
-                        ? prev
-                        : [...prev, labelText],
-                    )
-                  }
+                  onCreate={(labelText) => setNewSubjects((prev) => addPendingSubject(prev, labelText))}
                   createLabel={t("add_new_option")}
                   placeholder={t("subjects_search_ph")}
                   emptyText={t("picker_no_match")}

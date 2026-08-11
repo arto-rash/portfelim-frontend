@@ -9,7 +9,6 @@ import {
   publicTeacherFileUrl,
   type Certificate,
   type Taxonomy,
-  type TaxonomyOption,
   type TeacherProfile,
   type TeachingMode,
   type WorkExperience,
@@ -25,6 +24,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { publicProfileUrl } from "@/lib/links";
+import { addPendingSubject } from "@/lib/subjects";
 
 const field = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500";
 
@@ -150,6 +150,8 @@ function PublicProfileEditor() {
     setError(null);
     setSaving(true);
     try {
+      const created = newSubjects.length > 0;
+
       applyProfile(
         await api.updateTeacherProfile({
           headline: headline || null,
@@ -170,6 +172,15 @@ function PublicProfileEditor() {
           ),
         }),
       );
+
+      // A subject the teacher just invented is not in the vocabulary this page
+      // loaded with, so its chip would fall back to showing the raw slug —
+      // "3d-modellesdirme" instead of "3D modelləşdirmə". Refetching is what
+      // gives the new entries their labels.
+      if (created) {
+        await api.taxonomy({ fresh: true }).then(setTaxonomy).catch(() => {});
+      }
+
       flashSaved();
     } catch (err) {
       setError(errText(err));
@@ -408,13 +419,7 @@ function PublicProfileEditor() {
                   next.filter((v) => v.startsWith(PENDING)).map((v) => v.slice(PENDING.length)),
                 );
               }}
-              onCreate={(labelText) =>
-                setNewSubjects((prev) =>
-                  prev.some((l) => l.toLocaleLowerCase("az") === labelText.toLocaleLowerCase("az"))
-                    ? prev
-                    : [...prev, labelText],
-                )
-              }
+              onCreate={(labelText) => setNewSubjects((prev) => addPendingSubject(prev, labelText))}
               createLabel={t("add_new_option")}
               placeholder={t("subjects_search_ph")}
               emptyText={t("picker_no_match")}
