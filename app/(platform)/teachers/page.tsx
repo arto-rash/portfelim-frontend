@@ -203,7 +203,7 @@ export default function TeacherDirectoryPage() {
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Facet
-            label={t("subjects")}
+            label={t("dir_f_subject")}
             options={taxonomy?.subjects ?? []}
             value={picked.subject}
             onChange={(v) => pick({ subject: v })}
@@ -215,13 +215,13 @@ export default function TeacherDirectoryPage() {
             onChange={(v) => pick({ grade: v })}
           />
           <Facet
-            label={t("languages_taught")}
+            label={t("dir_f_language")}
             options={taxonomy?.languages ?? []}
             value={picked.language}
             onChange={(v) => pick({ language: v })}
           />
           <Facet
-            label={t("availability")}
+            label={t("dir_f_daypart")}
             options={taxonomy?.dayparts ?? []}
             value={picked.daypart}
             onChange={(v) => pick({ daypart: v })}
