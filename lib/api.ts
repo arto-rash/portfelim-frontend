@@ -1127,7 +1127,10 @@ export const api = {
       language?: string;
       daypart?: string;
       city?: string;
+      district?: string;
       mode?: string;
+      price_min?: string;
+      price_max?: string;
       sort?: string;
     } = {},
   ) => {

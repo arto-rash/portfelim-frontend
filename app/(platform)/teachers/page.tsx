@@ -12,7 +12,7 @@ import {
 import { Pagination } from "@/components/Pagination";
 import { MultiSelect } from "@/components/MultiSelect";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
 
 /**
@@ -33,14 +33,44 @@ import { publicProfileUrl } from "@/lib/links";
 /** Long enough that a typing burst is one request, short enough to feel live. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-type Filters = {
+/**
+ * Filters chosen from a list. Applied the moment they change — picking a
+ * subject is a decision, not a keystroke.
+ */
+type Picked = {
   subject: string;
-  city: string;
+  grade: string;
   language: string;
   daypart: string;
+  city: string;
+  district: string;
+  mode: string;
+  sort: string;
 };
 
-const NO_FILTERS: Filters = { subject: "", city: "", language: "", daypart: "" };
+/** Filters that are typed rather than picked, and so share the search debounce. */
+type Draft = { q: string; price_min: string; price_max: string };
+
+const NO_PICKED: Picked = {
+  subject: "",
+  grade: "",
+  language: "",
+  daypart: "",
+  city: "",
+  district: "",
+  mode: "",
+  sort: "",
+};
+
+const NO_DRAFT: Draft = { q: "", price_min: "", price_max: "" };
+
+/** Sort options, in the order the public directory offers them. */
+const SORTS: { slug: string; key: MessageKey }[] = [
+  { slug: "premium", key: "dir_sort_premium" },
+  { slug: "price_asc", key: "dir_sort_price_asc" },
+  { slug: "price_desc", key: "dir_sort_price_desc" },
+  { slug: "recent", key: "dir_sort_recent" },
+];
 
 export default function TeacherDirectoryPage() {
   const { t } = useI18n();
@@ -49,9 +79,9 @@ export default function TeacherDirectoryPage() {
   const [result, setResult] = useState<Paginated<TeacherCard> | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [draft, setDraft] = useState<Draft>(NO_DRAFT);
+  const [typed, setTyped] = useState<Draft>(NO_DRAFT);
+  const [picked, setPicked] = useState<Picked>(NO_PICKED);
   const [page, setPage] = useState(1);
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,17 +91,23 @@ export default function TeacherDirectoryPage() {
   }, []);
 
   // Typing searches, on a debounce — a request per keystroke would be one per
-  // letter of "Riyaziyyat".
+  // letter of "Riyaziyyat". The price bounds share it: they are typed too, and
+  // a bound halfway through being typed ("1" on the way to "15") is a filter
+  // nobody asked for.
   useEffect(() => {
     timer.current = setTimeout(() => {
-      setSearch(query.trim());
+      setTyped({
+        q: draft.q.trim(),
+        price_min: draft.price_min.trim(),
+        price_max: draft.price_max.trim(),
+      });
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [query]);
+  }, [draft]);
 
   useEffect(() => {
     // `alive` is not just tidiness: search is debounced and the filters change
@@ -86,7 +122,13 @@ export default function TeacherDirectoryPage() {
       if (!alive) return;
       setLoading(true);
       try {
-        const data = await api.publicTeachers({ q: search || undefined, ...filters, page });
+        const data = await api.publicTeachers({
+          q: typed.q || undefined,
+          price_min: typed.price_min || undefined,
+          price_max: typed.price_max || undefined,
+          ...picked,
+          page,
+        });
         if (alive) setResult(data);
       } catch {
         if (alive) setResult(null);
@@ -98,9 +140,19 @@ export default function TeacherDirectoryPage() {
     return () => {
       alive = false;
     };
-  }, [search, filters, page]);
+  }, [typed, picked, page]);
 
-  const dirty = search !== "" || Object.values(filters).some(Boolean);
+  /** Districts belong to one city, so there is nothing to offer until one is chosen. */
+  const districts = picked.city ? (taxonomy?.districts?.[picked.city] ?? []) : [];
+
+  const dirty =
+    Object.values(typed).some((value) => value !== "") || Object.values(picked).some(Boolean);
+
+  /** Every filter change drops back to page 1 — page 4 of a new filter is meaningless. */
+  function pick(patch: Partial<Picked>) {
+    setPicked((f) => ({ ...f, ...patch }));
+    setPage(1);
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
@@ -126,8 +178,8 @@ export default function TeacherDirectoryPage() {
           )}
           <input
             type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={draft.q}
+            onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
             placeholder={t("teachers_search_ph")}
             aria-label={t("teachers_search_ph")}
             aria-busy={loading}
@@ -139,38 +191,67 @@ export default function TeacherDirectoryPage() {
           <Facet
             label={t("subjects")}
             options={taxonomy?.subjects ?? []}
-            value={filters.subject}
-            onChange={(v) => {
-              setFilters((f) => ({ ...f, subject: v }));
-              setPage(1);
-            }}
+            value={picked.subject}
+            onChange={(v) => pick({ subject: v })}
           />
           <Facet
-            label={t("city_label")}
-            options={taxonomy?.cities ?? []}
-            value={filters.city}
-            onChange={(v) => {
-              setFilters((f) => ({ ...f, city: v }));
-              setPage(1);
-            }}
+            label={t("dir_f_level")}
+            options={taxonomy?.grades ?? []}
+            value={picked.grade}
+            onChange={(v) => pick({ grade: v })}
           />
           <Facet
             label={t("languages_taught")}
             options={taxonomy?.languages ?? []}
-            value={filters.language}
-            onChange={(v) => {
-              setFilters((f) => ({ ...f, language: v }));
-              setPage(1);
-            }}
+            value={picked.language}
+            onChange={(v) => pick({ language: v })}
           />
           <Facet
             label={t("availability")}
             options={taxonomy?.dayparts ?? []}
-            value={filters.daypart}
-            onChange={(v) => {
-              setFilters((f) => ({ ...f, daypart: v }));
-              setPage(1);
-            }}
+            value={picked.daypart}
+            onChange={(v) => pick({ daypart: v })}
+          />
+          <Facet
+            label={t("city_label")}
+            options={taxonomy?.cities ?? []}
+            value={picked.city}
+            // Changing city clears the district: a district belongs to one city,
+            // and keeping the old one would filter to an empty intersection.
+            onChange={(v) => pick({ city: v, district: "" })}
+          />
+          {districts.length > 0 && (
+            <Facet
+              label={t("district_label")}
+              options={districts}
+              value={picked.district}
+              onChange={(v) => pick({ district: v })}
+            />
+          )}
+          <Facet
+            label={t("dir_f_mode")}
+            options={taxonomy?.modes ?? []}
+            value={picked.mode}
+            onChange={(v) => pick({ mode: v })}
+          />
+          <PriceField
+            label={t("dir_f_price_min")}
+            value={draft.price_min}
+            onChange={(v) => setDraft((d) => ({ ...d, price_min: v }))}
+          />
+          <PriceField
+            label={t("dir_f_price_max")}
+            value={draft.price_max}
+            onChange={(v) => setDraft((d) => ({ ...d, price_max: v }))}
+          />
+          <Facet
+            label={t("dir_sort")}
+            options={SORTS.map(({ slug, key }) => ({ slug, label: t(key) }))}
+            value={picked.sort}
+            onChange={(v) => pick({ sort: v })}
+            // Sorting always happens, so an empty value is not "any" — it is
+            // the order the API already applies when asked for none.
+            placeholder={t("dir_sort_premium")}
           />
         </div>
 
@@ -178,9 +259,9 @@ export default function TeacherDirectoryPage() {
           <button
             type="button"
             onClick={() => {
-              setQuery("");
-              setSearch("");
-              setFilters(NO_FILTERS);
+              setDraft(NO_DRAFT);
+              setTyped(NO_DRAFT);
+              setPicked(NO_PICKED);
               setPage(1);
             }}
             className="mt-3 text-sm font-medium text-brand-600 hover:underline"
@@ -224,11 +305,13 @@ function Facet({
   options,
   value,
   onChange,
+  placeholder,
 }: {
   label: string;
   options: { slug: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   const { t } = useI18n();
 
@@ -244,9 +327,55 @@ function Facet({
         options={options}
         selected={value ? [value] : []}
         onChange={(next) => onChange(next[next.length - 1] ?? "")}
-        placeholder={t("dir_any")}
+        placeholder={placeholder ?? t("dir_any")}
         emptyText={t("picker_no_match")}
       />
+    </div>
+  );
+}
+
+/**
+ * A price bound, typed rather than picked from fixed steps.
+ *
+ * The native spinners are hidden: they are tiny, they invite click-stepping
+ * through a range that runs to three figures, and they sit where the unit
+ * belongs. The unit is shown there instead — a bare "40" in a directory that
+ * quotes hourly rates is ambiguous.
+ *
+ * Nothing polices what is typed while it is being typed; the API rejects a
+ * nonsensical bound and the debounce means it is rarely even sent.
+ */
+function PriceField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium uppercase tracking-[0.12em] text-slate-400">
+        {label}
+      </span>
+      <div className="relative">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+          className="w-full appearance-none rounded-lg border border-slate-300 py-2 pl-3 pr-16 text-sm outline-none focus:border-brand-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+          {t("price_per_hour")}
+        </span>
+      </div>
     </div>
   );
 }
