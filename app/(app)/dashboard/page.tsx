@@ -171,14 +171,16 @@ function TeacherHome() {
           </h1>
           <p className="mt-1 text-sm text-ink-muted">{t("home_sub")}</p>
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 shadow-card">
-          <Sparkles size={15} className="text-premium" />
-          <span className="text-sm font-semibold tabular-nums text-ink">
-            {overview?.credits ?? user?.credits ?? 0}
-          </span>
-          <span className="text-sm text-ink-muted">{t("credits")}</span>
-          <BuyCreditsButton compact />
-        </div>
+        {FEATURES.credits && (
+          <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 shadow-card">
+            <Sparkles size={15} className="text-premium" />
+            <span className="text-sm font-semibold tabular-nums text-ink">
+              {overview?.credits ?? user?.credits ?? 0}
+            </span>
+            <span className="text-sm text-ink-muted">{t("credits")}</span>
+            <BuyCreditsButton compact />
+          </div>
+        )}
       </div>
 
       {/* The three AI creators */}

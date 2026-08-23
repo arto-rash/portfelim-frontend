@@ -12,6 +12,7 @@ import { SkeletonCard } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
 import { SetLibrary } from "@/components/exams/SetLibrary";
 import { SharedList } from "@/components/exams/SharedList";
+import { FEATURES } from "@/lib/features";
 
 function Exams() {
   const { user } = useAuth();
@@ -24,12 +25,14 @@ function Exams() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("your_exams")}</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {user?.credits ?? 0} {t("credits_remaining")}
-          </p>
+          {FEATURES.credits && (
+            <p className="mt-1 text-sm text-ink-muted">
+              {user?.credits ?? 0} {t("credits_remaining")}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
-          <BuyCreditsButton />
+          {FEATURES.credits && <BuyCreditsButton />}
           <Button href="/new">+ {t("nav_new_exam")}</Button>
         </div>
       </div>

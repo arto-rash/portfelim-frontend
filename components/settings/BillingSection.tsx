@@ -8,6 +8,7 @@ import { BuyCreditsButton } from "@/components/BuyCreditsButton";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FEATURES } from "@/lib/features";
 
 export function BillingSection() {
   const { t, lang } = useI18n();
@@ -27,6 +28,7 @@ export function BillingSection() {
     <div className="space-y-5">
       <GoPremiumCard premium={premium} onActivated={setPremium} />
 
+      {FEATURES.credits && (
       <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -46,6 +48,7 @@ export function BillingSection() {
           <BuyCreditsButton />
         </div>
       </Card>
+      )}
 
       <Card padding="none">
         <h2 className="px-5 pt-5 text-sm font-semibold text-ink">{t("transactions_section")}</h2>

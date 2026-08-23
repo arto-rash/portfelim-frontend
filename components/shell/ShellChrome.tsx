@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
+import { FreeAiBanner } from "@/components/FreeAiBanner";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { MobileTabBar } from "./MobileTabBar";
@@ -32,6 +34,10 @@ export function ShellChrome({ user, children }: { user: User; children: React.Re
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar user={user} />
+        {/* Above the page rather than inside it, so it reads as a message from
+            the platform on every page a teacher opens — not as one page's
+            content that happens to mention pricing. */}
+        {!FEATURES.credits && user.role === "teacher" && <FreeAiBanner />}
         <main className="flex-1 pb-20 lg:pb-0">{children}</main>
       </div>
 

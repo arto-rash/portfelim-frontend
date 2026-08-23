@@ -384,6 +384,9 @@ const en = {
   dir_any: "Any",
   pick_date: "Choose date",
   dir_clear: "Clear",
+  free_ai_title: "AI is free while we're getting started",
+  free_ai_body:
+    "Create as many exams, worksheets and materials as you need — there is no credit limit at the moment. We expect to introduce pricing in the next month or two, and you will hear from us well before anything changes.",
   dir_f_subject: "Subject",
   dir_f_level: "Level",
   dir_f_language: "Teaching language",
@@ -1466,6 +1469,9 @@ const az: Partial<Messages> = {
   dir_any: "Hamısı",
   pick_date: "Tarix seçin",
   dir_clear: "Təmizlə",
+  free_ai_title: "Başlanğıc mərhələdə süni intellekt tamamilə pulsuzdur",
+  free_ai_body:
+    "İstədiyiniz qədər imtahan, tapşırıq və material hazırlayın — hazırda heç bir kredit limiti yoxdur. 1-2 ay ərzində ödənişli sistemə keçməyi planlaşdırırıq və hər hansı dəyişiklikdən xeyli əvvəl sizə xəbər verəcəyik.",
   dir_f_subject: "Fənn",
   dir_f_level: "Səviyyə",
   dir_f_language: "Tədris dili",
@@ -2516,6 +2522,9 @@ const ru: Partial<Messages> = {
   dir_any: "Любой",
   pick_date: "Выберите дату",
   dir_clear: "Очистить",
+  free_ai_title: "Пока мы только начинаем, ИИ бесплатен",
+  free_ai_body:
+    "Создавайте столько экзаменов, заданий и материалов, сколько нужно — сейчас лимита кредитов нет. В ближайшие 1–2 месяца мы планируем ввести оплату и предупредим вас задолго до любых изменений.",
   dir_f_subject: "Предмет",
   dir_f_level: "Уровень",
   dir_f_language: "Язык преподавания",

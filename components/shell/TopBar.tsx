@@ -10,6 +10,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { LogoMark } from "@/components/brand/Logo";
 import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
 import { BuyCreditsButton } from "@/components/BuyCreditsButton";
+import { FEATURES } from "@/lib/features";
 
 /** Slim top bar of the app shell: page title, credits (teacher), avatar menu. */
 export function TopBar({ user }: { user: User }) {
@@ -68,7 +69,7 @@ export function TopBar({ user }: { user: User }) {
       </div>
 
       <div className="flex items-center gap-2.5">
-        {user.role === "teacher" && (
+        {FEATURES.credits && user.role === "teacher" && (
           <div className="flex items-center gap-1.5">
             <span className="flex items-center gap-1 rounded-full bg-warning-bg px-3 py-1 text-sm font-semibold text-warning">
               <Sparkles size={13} />

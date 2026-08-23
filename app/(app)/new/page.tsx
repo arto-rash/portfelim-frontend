@@ -16,6 +16,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { FileInput } from "@/components/ui/FileInput";
 import { Switch } from "@/components/ui/Switch";
 import { FadeIn } from "@/components/ui/motion";
+import { FEATURES } from "@/lib/features";
 
 const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
 const AUTO = "auto";
@@ -130,7 +131,8 @@ function NewExam() {
 
   const variants = numVariants === "" ? 1 : numVariants;
   const cost = Math.max(1, effectiveTotal) * variants;
-  const notEnough = (user?.credits ?? 0) < cost;
+  // Nothing is charged during the free-usage period, so nothing can be short.
+  const notEnough = FEATURES.credits && (user?.credits ?? 0) < cost;
   const canGenerate = topic.trim() !== "" || files.length > 0 || selectedIds.length > 0;
 
   function setCount(type: QuestionType, n: number) {
@@ -571,12 +573,24 @@ function NewExam() {
       <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-surface/90 backdrop-blur lg:bottom-0 lg:left-60 lg:right-0">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <div className="text-sm text-ink-secondary">
-            {t("cost")}:{" "}
-            <strong className="text-ink">
-              {cost} {t("credits")}
-            </strong>{" "}
-            · {t("you_have")} {user?.credits ?? 0}
-            {notEnough && <span className="ml-2 font-medium text-danger">{t("not_enough")}</span>}
+            {FEATURES.credits ? (
+              <>
+                {t("cost")}:{" "}
+                <strong className="text-ink">
+                  {cost} {t("credits")}
+                </strong>{" "}
+                · {t("you_have")} {user?.credits ?? 0}
+                {notEnough && <span className="ml-2 font-medium text-danger">{t("not_enough")}</span>}
+              </>
+            ) : (
+              // The bar still says what is about to be generated — it is the
+              // last thing read before submitting, and an empty half looks
+              // like something failed to load.
+              <>
+                {t("question_count")}: <strong className="text-ink">{effectiveTotal}</strong>
+                {variants > 1 && ` · ${t("num_variants")}: ${variants}`}
+              </>
+            )}
           </div>
           <Button
             type="submit"

@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { FileInput } from "@/components/ui/FileInput";
 import { FadeIn } from "@/components/ui/motion";
+import { FEATURES } from "@/lib/features";
 
 const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
 const AUTO = "auto";
@@ -179,11 +180,17 @@ function NewMaterial() {
           disabled={submitting || !title.trim()}
           className="w-full rounded-lg bg-brand-600 py-3 font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
         >
-          {submitting ? t("generating") : `${t("generate_material_cta")} (${t("material_cost_hint")})`}
+          {submitting
+            ? t("generating")
+            : FEATURES.credits
+              ? `${t("generate_material_cta")} (${t("material_cost_hint")})`
+              : t("generate_material_cta")}
         </button>
-        <p className="text-center text-xs text-ink-muted">
-          {t("credits")}: {user?.credits ?? 0}
-        </p>
+        {FEATURES.credits && (
+          <p className="text-center text-xs text-ink-muted">
+            {t("credits")}: {user?.credits ?? 0}
+          </p>
+        )}
       </form>
     </FadeIn>
   );

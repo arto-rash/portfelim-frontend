@@ -26,4 +26,16 @@ export const FEATURES = {
   profiles: true,
   /** Referral programme (invite & earn). */
   referrals: true,
+  /**
+   * Credit billing: balances, the cost of a generation, and buying more.
+   *
+   * Off during the free-usage period, when AI generation is unmetered and a
+   * banner says so. Showing a balance beside "unlimited" only invites the
+   * question of which one is true, so the counters go with the top-up button.
+   *
+   * Paired with CREDITS_FREE on the API, which is what actually decides whether
+   * anyone is charged — flip both together, or the app hides a cost teachers
+   * are still paying.
+   */
+  credits: false,
 } as const;
