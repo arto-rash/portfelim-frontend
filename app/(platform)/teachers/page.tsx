@@ -96,18 +96,32 @@ export default function TeacherDirectoryPage() {
   // nobody asked for.
   useEffect(() => {
     timer.current = setTimeout(() => {
-      setTyped({
+      const next: Draft = {
         q: draft.q.trim(),
         price_min: draft.price_min.trim(),
         price_max: draft.price_max.trim(),
-      });
+      };
+
+      // Compared field by field, not by identity: a fresh object holding the
+      // same values would still re-run the fetch below, once on mount and again
+      // after any edit that trims back to what is already applied. React bails
+      // out of an identical string on its own; it cannot do that for an object.
+      if (
+        next.q === typed.q &&
+        next.price_min === typed.price_min &&
+        next.price_max === typed.price_max
+      ) {
+        return;
+      }
+
+      setTyped(next);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [draft]);
+  }, [draft, typed]);
 
   useEffect(() => {
     // `alive` is not just tidiness: search is debounced and the filters change
