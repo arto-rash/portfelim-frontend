@@ -741,11 +741,6 @@ const en = {
   register_title: "Create your account",
   register_bonus: "Get 20 free credits",
   no_account: "Don't have an account?",
-  demo_title: "Try a demo",
-  demo_admin: "Demo admin",
-  demo_teacher: "Demo teacher",
-  demo_student: "Demo student",
-  demo_qurum: "Demo organization",
   have_account: "Already have an account?",
 
   // quiz (student)
@@ -1800,11 +1795,6 @@ const az: Partial<Messages> = {
   register_title: "Hesab yaradın",
   register_bonus: "20 pulsuz kredit qazanın",
   no_account: "Hesabınız yoxdur?",
-  demo_title: "Demo sınayın",
-  demo_admin: "Demo admin",
-  demo_teacher: "Demo müəllim",
-  demo_student: "Demo şagird",
-  demo_qurum: "Demo qurum",
   have_account: "Artıq hesabınız var?",
 
   join_quiz: "Testə qoşul",
@@ -2843,11 +2833,6 @@ const ru: Partial<Messages> = {
   register_title: "Создать аккаунт",
   register_bonus: "Получите 20 бесплатных кредитов",
   no_account: "Нет аккаунта?",
-  demo_title: "Демо-режим",
-  demo_admin: "Демо-админ",
-  demo_teacher: "Демо-учитель",
-  demo_student: "Демо-ученик",
-  demo_qurum: "Демо-организация",
   have_account: "Уже есть аккаунт?",
 
   join_quiz: "Присоединиться к тесту",

@@ -5,15 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { roleHome, roleSupported } from "@/lib/roleHome";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { GoogleButton } from "@/components/auth/GoogleButton";
-
-// Public demo accounts (created by the backend DemoSeeder). Credentials are
-// intentionally public — the buttons log straight into these look-around accounts.
-const DEMO_PASSWORD = "demopass123";
 
 export default function LoginPage() {
   const { login, loginWithGoogle, logout } = useAuth();
@@ -46,13 +41,9 @@ export default function LoginPage() {
     }
   }
 
-  function signInWith(emailToUse: string, passwordToUse: string) {
-    return completeSignIn(async () => ({ user: await login(emailToUse, passwordToUse) }));
-  }
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    void signInWith(email, password);
+    void completeSignIn(async () => ({ user: await login(email, password) }));
   }
 
   return (
@@ -97,50 +88,6 @@ export default function LoginPage() {
         disabled={submitting}
         onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential))}
       />
-
-      <div className="mt-6 border-t border-line pt-5">
-        <p className="text-center text-xs font-medium uppercase tracking-wide text-ink-muted">
-          {t("demo_title")}
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => signInWith("demo.teacher@jabish.az", DEMO_PASSWORD)}
-            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t("demo_teacher")}
-          </button>
-          {FEATURES.students && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => signInWith("demo.student@jabish.az", DEMO_PASSWORD)}
-              className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-            >
-              {t("demo_student")}
-            </button>
-          )}
-          {FEATURES.orgs && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => signInWith("demo.qurum@jabish.az", DEMO_PASSWORD)}
-              className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-            >
-              {t("demo_qurum")}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => signInWith("demo.admin@jabish.az", DEMO_PASSWORD)}
-            className="rounded-lg border border-line bg-surface px-2 py-2 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t("demo_admin")}
-          </button>
-        </div>
-      </div>
 
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("no_account")}{" "}
