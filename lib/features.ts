@@ -24,8 +24,19 @@ export const FEATURES = {
    * siteUrl() from lib/links for links to it.
    */
   profiles: true,
-  /** Referral programme (invite & earn). */
-  referrals: true,
+  /**
+   * Referral programme (invite & earn).
+   *
+   * Off for as long as `credits` is off. The whole offer is denominated in
+   * credits — "earn 20 per teacher who joins" — and with the balance hidden
+   * there is nowhere for that reward to land. Promising something and then
+   * hiding the account it pays into is worse than not offering it.
+   *
+   * The credits themselves are still granted server-side, and invite links
+   * already shared still work, so nobody who invited a colleague loses what
+   * they earned. Turn this back on with `credits` and it is all still there.
+   */
+  referrals: false,
   /**
    * Credit billing: balances, the cost of a generation, and buying more.
    *

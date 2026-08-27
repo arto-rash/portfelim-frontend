@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Copy, Gift, Mail, MessageCircle, Send, Share2, Sparkles } from "lucide-react";
 import { api, type ReferralStatus } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -14,8 +16,18 @@ export default function InvitePage() {
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
+    // Hiding the nav link is not hiding the page. Guarded here too, because a
+    // flag that only removes links leaves this one typed URL away — and this
+    // page's whole hero counts credits that are currently invisible.
+    if (!FEATURES.referrals) {
+      router.replace("/dashboard");
+
+      return;
+    }
+
     setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
     let active = true;
     api.referralStatus().then((s) => {
@@ -23,10 +35,11 @@ export default function InvitePage() {
       setStatus(s);
       setLink(`${window.location.origin}/register?ref=${s.code}`);
     });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   const copy = useCallback(async () => {
     if (!link) return;
@@ -35,6 +48,7 @@ export default function InvitePage() {
     setTimeout(() => setCopied(false), 1600);
   }, [link]);
 
+  if (!FEATURES.referrals) return null;
   if (!status) return <SkeletonPage />;
 
   const message = t("invite_share_message");
