@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
   ChevronRight,
+  Newspaper,
 } from "lucide-react";
 import { api, type AdminOverview } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -149,6 +150,7 @@ function AdminDashboard() {
         <QuickLink href="/admin/users" icon={Users} label={t("nav_admin_users")} />
         <QuickLink href="/admin/jobs" icon={Briefcase} label={t("nav_admin_jobs")} />
         <QuickLink href="/admin/resources" icon={FolderOpen} label={t("nav_admin_resources")} />
+        <QuickLink href="/admin/blog" icon={Newspaper} label={t("nav_admin_blog")} />
       </div>
     </FadeIn>
   );

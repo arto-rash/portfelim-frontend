@@ -99,6 +99,8 @@ export type User = {
   organization?: string | null;
   credits: number;
   is_admin: boolean;
+  /** Null until the confirmation link is clicked; Google accounts arrive set. */
+  email_verified_at?: string | null;
   org_memberships?: OrgMembership[];
 };
 
@@ -569,6 +571,25 @@ export type PremiumState = {
   price_azn: number;
 };
 
+export type BlogPostSummary = {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BlogPost = BlogPostSummary & { body: string };
+
+export type BlogPostInput = {
+  title: string;
+  excerpt?: string | null;
+  body: string;
+  published: boolean;
+};
+
 export type AdminOverview = {
   users: {
     total: number;
@@ -1002,6 +1023,23 @@ export const api = {
 
   adminDeleteResource: (id: number) =>
     request<{ message: string }>(`/admin/resources/${id}`, { method: "DELETE" }),
+
+  // ---- Admin blog ----
+  adminPosts: () => request<{ posts: BlogPostSummary[] }>("/admin/posts"),
+
+  adminPost: (id: number) => request<{ post: BlogPost }>(`/admin/posts/${id}`),
+
+  adminCreatePost: (data: BlogPostInput) =>
+    request<{ post: BlogPost }>("/admin/posts", { method: "POST", body: data }),
+
+  adminUpdatePost: (id: number, data: BlogPostInput) =>
+    request<{ post: BlogPost }>(`/admin/posts/${id}`, { method: "PATCH", body: data }),
+
+  adminDeletePost: (id: number) =>
+    request<{ message: string }>(`/admin/posts/${id}`, { method: "DELETE" }),
+
+  resendVerificationEmail: () =>
+    request<{ message: string }>("/email/resend", { method: "POST" }),
 
   adminOverview: () => request<AdminOverview>("/admin/overview"),
 

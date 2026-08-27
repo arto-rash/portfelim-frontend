@@ -16,6 +16,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Newspaper,
   type LucideIcon,
 } from "lucide-react";
 import type { User } from "./api";
@@ -62,6 +63,7 @@ export function navFor(user: User): NavConfig {
               ? [{ labelKey: "nav_admin_jobs" as MessageKey, href: "/admin/jobs", icon: Briefcase }]
               : []),
             { labelKey: "nav_admin_resources", href: "/admin/resources", icon: FolderOpen },
+            { labelKey: "nav_admin_blog", href: "/admin/blog", icon: Newspaper },
           ],
         },
         ...(FEATURES.profiles || FEATURES.jobs

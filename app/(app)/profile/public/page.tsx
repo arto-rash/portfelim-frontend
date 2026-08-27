@@ -22,6 +22,7 @@ import { isPartial } from "@/lib/phone";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { FEATURES } from "@/lib/features";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
 import { DatePicker } from "@/components/ui/DatePicker";
@@ -305,16 +306,18 @@ function PublicProfileEditor() {
         <div className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{t("profile_saved")}</div>
       )}
 
-      <div className="mt-5">
-        <GoPremiumCard
-          premium={{ active: profile.is_premium, until: profile.premium_until, price_azn: 5 }}
-          onActivated={(state) =>
-            setProfile((prev) =>
-              prev ? { ...prev, is_premium: state.active, premium_until: state.until } : prev,
-            )
-          }
-        />
-      </div>
+      {FEATURES.premium && (
+        <div className="mt-5">
+          <GoPremiumCard
+            premium={{ active: profile.is_premium, until: profile.premium_until, price_azn: 5 }}
+            onActivated={(state) =>
+              setProfile((prev) =>
+                prev ? { ...prev, is_premium: state.active, premium_until: state.until } : prev,
+              )
+            }
+          />
+        </div>
+      )}
 
       <div className="mt-5 space-y-5">
         {/* Avatar + CV */}

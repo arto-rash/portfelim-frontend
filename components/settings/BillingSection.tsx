@@ -26,7 +26,7 @@ export function BillingSection() {
 
   return (
     <div className="space-y-5">
-      <GoPremiumCard premium={premium} onActivated={setPremium} />
+      {FEATURES.premium && <GoPremiumCard premium={premium} onActivated={setPremium} />}
 
       {FEATURES.credits && (
       <Card>

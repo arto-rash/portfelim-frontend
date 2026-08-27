@@ -49,4 +49,13 @@ export const FEATURES = {
    * are still paying.
    */
   credits: false,
+  /**
+   * Premium placement purchase (the "Premium olun" card).
+   *
+   * Off for now. The backend endpoint that grants premium is gated by the
+   * mirrored config('features.premium') flag — flip both together, or the
+   * hidden button becomes a free premium for anyone who calls the API.
+   * Teachers who already activated keep their badge until it expires.
+   */
+  premium: false,
 } as const;
