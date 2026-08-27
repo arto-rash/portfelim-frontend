@@ -54,13 +54,30 @@ export function FreeAiBanner() {
     // A plain div, not <aside>: the sidebar is already a complementary landmark,
     // and a second unlabelled one leaves a screen-reader user hearing
     // "complementary" twice with nothing to tell them apart.
-    <div className="border-b border-brand-100 bg-brand-50/70">
-      <div className="mx-auto flex max-w-5xl items-start gap-3 px-4 py-3">
-        <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-600" aria-hidden />
+    <div className="border-b border-brand-100 bg-gradient-to-r from-brand-50 via-brand-50/70 to-surface">
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 sm:gap-4">
+        <span
+          aria-hidden
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600/10 text-brand-600 ring-1 ring-inset ring-brand-600/10"
+        >
+          <Sparkles size={17} />
+        </span>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink">{t("free_ai_title")}</p>
-          <p className="mt-0.5 text-sm text-ink-secondary">{t("free_ai_body")}</p>
+          {/* The pill carries the headline fact on its own, so the eye lands on
+              "free" before it reads a word. The title then says what is free
+              rather than repeating that it is. */}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+              {t("free_ai_badge")}
+            </span>
+            <p className="text-sm font-semibold text-ink">{t("free_ai_title")}</p>
+          </div>
+          {/* Capped in characters, not pixels: on a wide monitor a full-width
+              line is a measure nobody finishes reading. */}
+          <p className="mt-0.5 max-w-[68ch] text-[13px] leading-relaxed text-ink-secondary">
+            {t("free_ai_body")}
+          </p>
         </div>
 
         <button
@@ -70,7 +87,7 @@ export function FreeAiBanner() {
             listeners.forEach((notify) => notify());
           }}
           aria-label={t("close")}
-          className="-m-1 shrink-0 rounded-md p-1 text-ink-muted transition-colors hover:bg-brand-100 hover:text-ink"
+          className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-brand-100 hover:text-ink-secondary"
         >
           <X size={16} />
         </button>
