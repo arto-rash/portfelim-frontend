@@ -755,7 +755,7 @@ const en = {
   confirm_password: "Confirm password",
   login_title: "Welcome back",
   register_title: "Create your account",
-  register_bonus: "Get 20 free credits",
+  register_bonus: "Free while we're getting started",
   no_account: "Don't have an account?",
   have_account: "Already have an account?",
 
@@ -1825,7 +1825,7 @@ const az: Partial<Messages> = {
   confirm_password: "Şifrəni təsdiqləyin",
   login_title: "Xoş gəlmisiniz",
   register_title: "Hesab yaradın",
-  register_bonus: "20 pulsuz kredit qazanın",
+  register_bonus: "Başlanğıc dövründə pulsuzdur",
   no_account: "Hesabınız yoxdur?",
   have_account: "Artıq hesabınız var?",
 
@@ -2879,7 +2879,7 @@ const ru: Partial<Messages> = {
   confirm_password: "Подтвердите пароль",
   login_title: "С возвращением",
   register_title: "Создать аккаунт",
-  register_bonus: "Получите 20 бесплатных кредитов",
+  register_bonus: "Бесплатно, пока мы начинаем",
   no_account: "Нет аккаунта?",
   have_account: "Уже есть аккаунт?",
 
