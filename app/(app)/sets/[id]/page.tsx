@@ -348,7 +348,8 @@ function Editor() {
         />
         <div className="mt-2 flex items-center text-sm text-slate-500">
           <span className="ml-auto text-xs text-slate-400">
-            {questions.length} questions · {questions.reduce((s, q) => s + (q.points || 0), 0)} points
+            {questions.length} {t("questions")} ·{" "}
+            {questions.reduce((s, q) => s + (q.points || 0), 0)} {t("points").toLocaleLowerCase()}
           </span>
         </div>
       </div>

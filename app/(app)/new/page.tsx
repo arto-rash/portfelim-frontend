@@ -330,7 +330,7 @@ function NewExam() {
             </div>
           )}
 
-          <Field label={`${t("upload_material")} (images, PDF, DOCX, PPTX)`}>
+          <Field label={`${t("upload_material")} (${t("upload_material_formats")})`}>
             <FileInput
               multiple
               accept="image/*,application/pdf,.docx,.pptx"

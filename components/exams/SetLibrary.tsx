@@ -14,6 +14,15 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { StaggerItem, StaggerList } from "@/components/ui/motion";
+import { FEATURES } from "@/lib/features";
+
+// The API stores the generation language as an English name; show the
+// native name regardless of UI language (standard for language labels).
+const LANGUAGE_NATIVE: Record<string, string> = {
+  Azerbaijani: "Azərbaycanca",
+  Russian: "Русский",
+  English: "English",
+};
 
 type Group = { key: string; variants: QuestionSet[] };
 
@@ -123,7 +132,8 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
               </div>
               <p className="mt-1 text-sm text-ink-muted">
                 {multi ? `${g.variants.length} ${t("variants")} · ` : ""}
-                {first.language} · {first.questions_count ?? first.num_mcq + first.num_open} {t("questions")}
+                {LANGUAGE_NATIVE[first.language] ?? first.language} ·{" "}
+                {first.questions_count ?? first.num_mcq + first.num_open} {t("questions")}
               </p>
 
               {multi ? (
@@ -160,7 +170,8 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 </div>
               ) : (
                 <p className="mt-1 text-xs text-ink-muted">
-                  {first.num_mcq} MCQ · {first.num_open} open · {first.credits_spent} credits
+                  {first.num_mcq} {t("qt_mcq")} · {first.num_open} {t("qt_open")}
+                  {FEATURES.credits ? ` · ${first.credits_spent} ${t("credits")}` : ""}
                 </p>
               )}
 

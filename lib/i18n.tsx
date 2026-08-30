@@ -676,7 +676,7 @@ const en = {
   nav_admin_resources: "Shared library",
   nav_admin_blog: "Blog",
   blog_admin_title: "Blog",
-  blog_admin_sub: "Posts on jabish.az/blog — drafts are only visible here.",
+  blog_admin_sub: "Posts on jabish.az/blogs — drafts are only visible here.",
   blog_admin_empty: "No posts yet. Write the first one.",
   blog_new_cta: "New post",
   blog_new_title: "New post",
@@ -772,6 +772,7 @@ const en = {
   choose_resources: "Choose from your resources",
   manage: "Manage",
   upload_material: "Upload new material",
+  upload_material_formats: "images, PDF, DOCX, PPTX",
   extra_instructions: "Extra instructions",
   optional: "optional",
   generate: "Generate exam",
@@ -1790,7 +1791,7 @@ const az: Partial<Messages> = {
   nav_admin_resources: "Ümumi kitabxana",
   nav_admin_blog: "Bloq",
   blog_admin_title: "Bloq",
-  blog_admin_sub: "jabish.az/blog səhifəsindəki yazılar — qaralamalar yalnız burada görünür.",
+  blog_admin_sub: "jabish.az/blogs səhifəsindəki yazılar — qaralamalar yalnız burada görünür.",
   blog_admin_empty: "Hələ yazı yoxdur. İlk yazını yazın.",
   blog_new_cta: "Yeni yazı",
   blog_new_title: "Yeni yazı",
@@ -1882,6 +1883,7 @@ const az: Partial<Messages> = {
   choose_resources: "Resurslarınızdan seçin",
   manage: "İdarə et",
   upload_material: "Yeni material yüklə",
+  upload_material_formats: "şəkil, PDF, DOCX, PPTX",
   extra_instructions: "Əlavə göstərişlər",
   optional: "istəyə bağlı",
   generate: "İmtahan yarat",
@@ -2883,7 +2885,7 @@ const ru: Partial<Messages> = {
   nav_admin_resources: "Общая библиотека",
   nav_admin_blog: "Блог",
   blog_admin_title: "Блог",
-  blog_admin_sub: "Записи на jabish.az/blog — черновики видны только здесь.",
+  blog_admin_sub: "Записи на jabish.az/blogs — черновики видны только здесь.",
   blog_admin_empty: "Записей пока нет. Напишите первую.",
   blog_new_cta: "Новая запись",
   blog_new_title: "Новая запись",
@@ -2975,6 +2977,7 @@ const ru: Partial<Messages> = {
   choose_resources: "Выберите из ваших ресурсов",
   manage: "Управление",
   upload_material: "Загрузить новый материал",
+  upload_material_formats: "изображения, PDF, DOCX, PPTX",
   extra_instructions: "Доп. указания",
   optional: "необязательно",
   generate: "Создать экзамен",
@@ -3355,6 +3358,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setLangState(readStoredLang());
   }, []);
+
+  // Keep <html lang> in sync — CSS text-transform follows the document
+  // language (az upper-cases i→İ, corrupting English/Russian labels),
+  // and screen readers pick the voice from it.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   function setLang(l: Lang) {
     setLangState(l);
