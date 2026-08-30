@@ -19,5 +19,6 @@ export function publicProfileUrl(slug: string): string {
 
 /** The public teacher directory. */
 export function directoryUrl(): string {
-  return siteUrl("/teachers");
+  // The marketing root IS the directory now.
+  return siteUrl("/");
 }

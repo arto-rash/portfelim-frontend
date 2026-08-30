@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
-import { directoryUrl } from "@/lib/links";
+import { directoryUrl, siteUrl } from "@/lib/links";
 import { useI18n } from "@/lib/i18n";
 import { roleHome } from "@/lib/roleHome";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -25,7 +25,7 @@ export function SiteHeader() {
   const links = [
     ...(FEATURES.profiles ? [{ href: directoryUrl(), label: t("nav_teachers") }] : []),
     ...(FEATURES.jobs ? [{ href: "/jobs", label: t("nav_jobs") }] : []),
-    { href: "/blog", label: t("footer_blog") },
+    { href: siteUrl("/blogs"), label: t("footer_blog") },
   ];
 
   return (

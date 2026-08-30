@@ -16,6 +16,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  LifeBuoy,
   Newspaper,
   type LucideIcon,
 } from "lucide-react";
@@ -64,6 +65,7 @@ export function navFor(user: User): NavConfig {
               : []),
             { labelKey: "nav_admin_resources", href: "/admin/resources", icon: FolderOpen },
             { labelKey: "nav_admin_blog", href: "/admin/blog", icon: Newspaper },
+            { labelKey: "nav_admin_support", href: "/admin/support", icon: LifeBuoy },
           ],
         },
         ...(FEATURES.profiles || FEATURES.jobs
