@@ -78,10 +78,33 @@ export default function RegisterPage() {
         {role === "teacher" ? t("register_bonus") : t("register_subtitle")}
       </p>
 
+      {/* Above both doors, because either can fail and the message has to
+          land next to the thing that produced it. */}
+      {error && (
+        <div className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+      )}
+
+      {/* Google first: one tap, no password to invent, and the account it
+          creates arrives already verified. Same endpoint as on the login page
+          — for someone arriving here it signs them up, and for someone who
+          already has an account it just signs them in. The referral code from
+          ?ref is carried through so an invite still credits the inviter. */}
+      <GoogleButton
+        disabled={submitting}
+        onCredential={(credential) => {
+          setError(null);
+          setSubmitting(true);
+          loginWithGoogle(credential, referralCode)
+            .then(({ user, created }) => router.push(created ? "/onboarding" : roleHome(user)))
+            .catch((err) =>
+              setError(err instanceof ApiError ? err.message : "Something went wrong."),
+            )
+            .finally(() => setSubmitting(false));
+        }}
+        dividerLabel={t("or")}
+      />
+
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
         {ENABLED_ROLES.length > 1 && (
           <RolePicker value={role} onChange={setRole} enabledRoles={ENABLED_ROLES} />
         )}
@@ -188,42 +211,12 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      {/* Same button as on the login page, and the same endpoint behind it: for
-          someone arriving here it signs them up, and for someone who already
-          has an account it just signs them in. The referral code from ?ref is
-          carried through so an invite still credits the inviter. */}
-      <Divider label={t("or")} />
-      <GoogleButton
-        disabled={submitting}
-        onCredential={(credential) => {
-          setError(null);
-          setSubmitting(true);
-          loginWithGoogle(credential, referralCode)
-            .then(({ user, created }) => router.push(created ? "/onboarding" : roleHome(user)))
-            .catch((err) =>
-              setError(err instanceof ApiError ? err.message : "Something went wrong."),
-            )
-            .finally(() => setSubmitting(false));
-        }}
-      />
-
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("have_account")}{" "}
         <Link href="/login" className="font-medium text-brand-600 hover:underline">
           {t("log_in")}
         </Link>
       </p>
-    </div>
-  );
-}
-
-/** "or" between the form and the Google button. */
-function Divider({ label }: { label: string }) {
-  return (
-    <div className="mt-6 flex items-center gap-3">
-      <span className="h-px flex-1 bg-line" />
-      <span className="text-xs uppercase tracking-wider text-ink-muted">{label}</span>
-      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

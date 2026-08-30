@@ -51,10 +51,21 @@ export default function LoginPage() {
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("login_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">{t("log_in")}</p>
 
+      {/* Above both doors, because either can fail and the message has to
+          land next to the thing that produced it. */}
+      {error && (
+        <div className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+      )}
+
+      {/* Google first: it is one tap, it needs no password, and it is how
+          most teachers arrive. The email form stays for everyone else. */}
+      <GoogleButton
+        disabled={submitting}
+        onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential))}
+        dividerLabel={t("or")}
+      />
+
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
         <div>
           <label className="block text-sm font-medium text-slate-700">{t("email")}</label>
           <input
@@ -83,29 +94,12 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <Divider label={t("or")} />
-      <GoogleButton
-        disabled={submitting}
-        onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential))}
-      />
-
       <p className="mt-4 text-center text-sm text-slate-500">
         {t("no_account")}{" "}
         <Link href="/register" className="font-medium text-brand-600 hover:underline">
           {t("sign_up")}
         </Link>
       </p>
-    </div>
-  );
-}
-
-/** "or" between the password form and the Google button. */
-function Divider({ label }: { label: string }) {
-  return (
-    <div className="mt-6 flex items-center gap-3">
-      <span className="h-px flex-1 bg-line" />
-      <span className="text-xs uppercase tracking-wider text-ink-muted">{label}</span>
-      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

@@ -86,9 +86,19 @@ function loadScript(lang: string): Promise<void> {
 export function GoogleButton({
   onCredential,
   disabled,
+  dividerLabel,
 }: {
   onCredential: (credential: string) => void;
   disabled?: boolean;
+  /**
+   * "or", rendered BELOW the button when given.
+   *
+   * The divider belongs to the button rather than the page because the two
+   * have to disappear together: this component renders nothing when there is
+   * no client id or Google fails to load, and a page that drew its own
+   * divider would be left with an "or" separating a form from nothing.
+   */
+  dividerLabel?: string;
 }) {
   const { lang } = useI18n();
   const holder = useRef<HTMLDivElement>(null);
@@ -154,20 +164,31 @@ export function GoogleButton({
   if (!clientId || failed) return null;
 
   return (
-    <div
-      // Google's iframe ignores pointer-events from a parent, so a submit in
-      // flight is covered by dimming plus the guard in the handler.
-      className={`mt-4 flex justify-center ${disabled ? "pointer-events-none opacity-60" : ""}`}
-    >
-      {/* The slot is reserved at the button's real size, so the form does not
-          jump when the iframe lands. The holder stays mounted throughout —
-          Google renders into it, so it cannot be swapped for the placeholder. */}
-      <div style={{ width: BUTTON_WIDTH, height: BUTTON_HEIGHT }} className="relative">
-        {!ready && (
-          <Skeleton className="absolute inset-0 h-full w-full rounded-[4px]" />
-        )}
-        <div ref={holder} />
+    <>
+      <div
+        // Google's iframe ignores pointer-events from a parent, so a submit in
+        // flight is covered by dimming plus the guard in the handler.
+        className={`mt-6 flex justify-center ${disabled ? "pointer-events-none opacity-60" : ""}`}
+      >
+        {/* The slot is reserved at the button's real size, so the form does
+            not jump when the iframe lands. The holder stays mounted throughout
+            — Google renders into it, so it cannot be swapped for the
+            placeholder. */}
+        <div style={{ width: BUTTON_WIDTH, height: BUTTON_HEIGHT }} className="relative">
+          {!ready && (
+            <Skeleton className="absolute inset-0 h-full w-full rounded-[4px]" />
+          )}
+          <div ref={holder} />
+        </div>
       </div>
-    </div>
+
+      {dividerLabel && (
+        <div className="mt-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-line" />
+          <span className="text-xs uppercase tracking-wider text-ink-muted">{dividerLabel}</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+      )}
+    </>
   );
 }
