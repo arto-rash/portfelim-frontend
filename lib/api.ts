@@ -207,6 +207,8 @@ export type Question = {
 export type Blueprint = {
   counts: Partial<Record<QuestionType, number>>;
   bloom?: Partial<Record<BloomLevel, number>>;
+  /** Share of practical questions, 0–100; absent = model's judgment. */
+  practice_pct?: number;
   use_passage?: boolean;
   use_curriculum?: boolean;
 };

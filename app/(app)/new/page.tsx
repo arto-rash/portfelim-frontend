@@ -77,6 +77,9 @@ function NewExam() {
   const [customCounts, setCustomCounts] = useState<Partial<Record<QuestionType, number>> | null>(null);
   const [customBloom, setCustomBloom] = useState<Partial<Record<BloomLevel, number>> | null>(null);
   const [usePassage, setUsePassage] = useState(false);
+  // Null = the model balances by its own judgment; a number is the teacher's
+  // chosen share of PRACTICAL questions (0 = fully theoretical).
+  const [practicePct, setPracticePct] = useState<number | null>(null);
 
   // ── Advanced ──────────────────────────────────────────────────────────
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -180,6 +183,7 @@ function NewExam() {
         if (pct > 0) fd.append(`bloom[${level}]`, String(pct));
       }
       fd.append("use_passage", usePassage ? "1" : "0");
+      if (practicePct !== null) fd.append("practice_pct", String(practicePct));
       fd.append("use_curriculum", curriculumInfo?.available && useCurriculum ? "1" : "0");
       if (instructions) fd.append("instructions", instructions);
       fd.append("num_variants", String(variants));
@@ -481,6 +485,44 @@ function NewExam() {
                   <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
                 </div>
                 <Switch checked={usePassage} onChange={setUsePassage} />
+              </div>
+
+              {/* Theory vs practice. Off = the model judges from the material;
+                  on = one slider, because two numbers that must sum to 100 are
+                  one number. */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-medium text-ink-secondary">{t("theory_practice")}</div>
+                    <div className="text-xs text-ink-muted">{t("theory_practice_hint")}</div>
+                  </div>
+                  <Switch
+                    checked={practicePct !== null}
+                    onChange={(on) => setPracticePct(on ? 50 : null)}
+                  />
+                </div>
+                {practicePct !== null && (
+                  <div className="mt-3 rounded-lg border border-line px-3 py-2.5">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span className="text-ink-secondary">
+                        {t("theory_label")} {100 - practicePct}%
+                      </span>
+                      <span className="text-brand-700">
+                        {t("practice_label")} {practicePct}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={10}
+                      value={practicePct}
+                      onChange={(e) => setPracticePct(Number(e.target.value))}
+                      aria-label={t("theory_practice")}
+                      className="mt-2 w-full accent-brand-600"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
