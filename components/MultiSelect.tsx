@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, X } from "lucide-react";
 
 /**
@@ -19,10 +19,11 @@ import { Check, ChevronDown, Plus, X } from "lucide-react";
  * the same place it happened.
  */
 
-type Option = { slug: string; label: string };
+type Option = { slug: string; label: string; group?: string };
 
 export function MultiSelect({
   options,
+  groups,
   selected,
   onChange,
   placeholder,
@@ -32,6 +33,12 @@ export function MultiSelect({
   createLabel,
 }: {
   options: Option[];
+  /**
+   * Section headers, in display order; options carrying a matching `group`
+   * render under theirs. Headers only show while the list is unfiltered —
+   * once the user types, results come back flat.
+   */
+  groups?: Option[];
   selected: string[];
   onChange: (next: string[]) => void;
   placeholder: string;
@@ -231,10 +238,25 @@ export function MultiSelect({
           {matches.map((option, matchIndex) => {
             const on = selected.includes(option.slug);
             const index = matchIndex + (canCreate ? 1 : 0);
+            // A header lands wherever the group changes; matches preserves the
+            // taxonomy's grouped order, so this is a boundary check, not a sort.
+            const header =
+              groups && !query && option.group &&
+              (matchIndex === 0 || matches[matchIndex - 1].group !== option.group)
+                ? groups.find((g) => g.slug === option.group)?.label
+                : undefined;
 
             return (
+              <Fragment key={option.slug}>
+              {header && (
+                <li
+                  role="presentation"
+                  className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400"
+                >
+                  {header}
+                </li>
+              )}
               <li
-                key={option.slug}
                 id={`${listId}-${index}`}
                 role="option"
                 aria-selected={on}
@@ -252,6 +274,7 @@ export function MultiSelect({
                 {option.label}
                 {on && <Check size={14} className="shrink-0" />}
               </li>
+              </Fragment>
             );
           })}
         </ul>

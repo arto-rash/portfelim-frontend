@@ -516,6 +516,8 @@ export type TeacherProfile = {
   languages: string[];
   /** Empty means "not stated", which the directory reads as not-a-yes. */
   dayparts: string[];
+  /** Preparation program slugs; empty means none stated. */
+  programs: string[];
   city: string | null;
   district: string | null;
   rates: TeacherRate[];
@@ -541,6 +543,10 @@ export type Taxonomy = {
   languages: TaxonomyOption[];
   /** Coarse availability: seher / gunorta / axsam. */
   dayparts: TaxonomyOption[];
+  /** Preparation programs, flat; each carries its display group. */
+  programs: (TaxonomyOption & { group: string })[];
+  /** The groups, in display order, for pickers' section headers. */
+  program_groups: TaxonomyOption[];
   modes: TaxonomyOption[];
   cities: TaxonomyOption[];
   districts: Record<string, TaxonomyOption[]>;
@@ -555,6 +561,7 @@ export type TeacherCard = {
   grades: string[];
   languages: string[];
   dayparts: string[];
+  programs: string[];
   city: string | null;
   district: string | null;
   modes: string[];
@@ -1102,6 +1109,7 @@ export const api = {
     /** Like subjects and grades, sending these replaces the whole selection. */
     languages?: string[];
     dayparts?: string[];
+    programs?: string[];
     /** Sending this replaces the whole rate set — a mode without a rate is withdrawn. */
     rates?: { mode: TeachingMode; price_azn: number }[];
     phone?: string | null;
@@ -1164,6 +1172,7 @@ export const api = {
       grade?: string;
       language?: string;
       daypart?: string;
+      program?: string;
       city?: string;
       district?: string;
       mode?: string;

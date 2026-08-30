@@ -103,6 +103,7 @@ function PublicProfileEditor() {
   const [grades, setGrades] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [dayparts, setDayparts] = useState<string[]>([]);
+  const [programs, setPrograms] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   /** mode -> price as typed. A missing key means the mode isn't offered. */
@@ -131,6 +132,7 @@ function PublicProfileEditor() {
     setGrades(p.grades ?? []);
     setLanguages(p.languages ?? []);
     setDayparts(p.dayparts ?? []);
+    setPrograms(p.programs ?? []);
     setCity(p.city ?? "");
     setDistrict(p.district ?? "");
     setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])));
@@ -176,6 +178,7 @@ function PublicProfileEditor() {
           grades,
           languages,
           dayparts,
+          programs,
           // Only modes with a usable number are sent; the rest are withdrawn.
           rates: Object.entries(rates)
             .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
@@ -452,6 +455,22 @@ function PublicProfileEditor() {
                 )
               }
             />
+          </div>
+
+          {/* The goal a student hires for — MİQ, buraxılış, IELTS… Optional
+              on purpose: ordinary school-subject tutoring has no program, and
+              an empty selection must never block anything. */}
+          <div>
+            <label className={label}>{t("programs_taught")}</label>
+            <MultiSelect
+              options={taxonomy?.programs ?? []}
+              groups={taxonomy?.program_groups ?? []}
+              selected={programs}
+              onChange={setPrograms}
+              placeholder={t("programs_search_ph")}
+              emptyText={t("picker_no_match")}
+            />
+            <p className="mt-1 text-xs text-slate-500">{t("programs_hint")}</p>
           </div>
 
           {/* The language the lesson is taught in, which is not the same claim

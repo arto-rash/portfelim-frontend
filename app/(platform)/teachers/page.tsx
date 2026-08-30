@@ -38,6 +38,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  * subject is a decision, not a keystroke.
  */
 type Picked = {
+  program: string;
   subject: string;
   grade: string;
   language: string;
@@ -52,6 +53,7 @@ type Picked = {
 type Draft = { q: string; price_min: string; price_max: string };
 
 const NO_PICKED: Picked = {
+  program: "",
   subject: "",
   grade: "",
   language: "",
@@ -202,6 +204,12 @@ export default function TeacherDirectoryPage() {
         </div>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Facet
+            label={t("dir_f_program")}
+            options={taxonomy?.programs ?? []}
+            value={picked.program}
+            onChange={(v) => pick({ program: v })}
+          />
           <Facet
             label={t("dir_f_subject")}
             options={taxonomy?.subjects ?? []}

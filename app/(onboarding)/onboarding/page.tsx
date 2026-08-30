@@ -92,6 +92,7 @@ function Wizard() {
   const [grades, setGrades] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [dayparts, setDayparts] = useState<string[]>([]);
+  const [programs, setPrograms] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [rates, setRates] = useState<Record<string, string>>({});
@@ -125,6 +126,7 @@ function Wizard() {
         setGrades(prof.grades ?? []);
         setLanguages(prof.languages ?? []);
         setDayparts(prof.dayparts ?? []);
+        setPrograms(prof.programs ?? []);
         setCity(prof.city ?? "");
         setDistrict(prof.district ?? "");
         setRates(
@@ -160,6 +162,7 @@ function Wizard() {
       grades,
       languages,
       dayparts,
+      programs,
       city: city || null,
       district: district || null,
       rates: Object.entries(rates)
@@ -356,6 +359,18 @@ function Wizard() {
                   onToggle={(slug) =>
                     setGrades((p) => (p.includes(slug) ? p.filter((g) => g !== slug) : [...p, slug]))
                   }
+                />
+              </Field>
+              {/* Optional: the goal students hire for (MİQ, buraxılış, IELTS…).
+                  Skippable without consequence — publishing never needs it. */}
+              <Field label={t("programs_taught")} hint={t("programs_hint")}>
+                <MultiSelect
+                  options={taxonomy?.programs ?? []}
+                  groups={taxonomy?.program_groups ?? []}
+                  selected={programs}
+                  onChange={setPrograms}
+                  placeholder={t("programs_search_ph")}
+                  emptyText={t("picker_no_match")}
                 />
               </Field>
             </>
@@ -574,10 +589,13 @@ const INPUT =
  */
 function Field({
   label,
+  hint,
   htmlFor,
   children,
 }: {
   label: string;
+  /** One quiet line under the control, for fields that need a nudge. */
+  hint?: string;
   htmlFor?: string;
   children: React.ReactNode;
 }) {
@@ -593,6 +611,7 @@ function Field({
         <span className={caption}>{label}</span>
       )}
       {children}
+      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
