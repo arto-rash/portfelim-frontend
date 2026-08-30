@@ -779,6 +779,9 @@ const en = {
   login_title: "Welcome back",
   register_title: "Create your account",
   register_bonus: "Free while we're getting started",
+  register_teacher_note: "This account is for teachers.",
+  register_student_hint: "Looking for a teacher? No account needed —",
+  register_student_link: "browse teachers",
   no_account: "Don't have an account?",
   have_account: "Already have an account?",
 
@@ -1872,6 +1875,9 @@ const az: Partial<Messages> = {
   login_title: "Xoş gəlmisiniz",
   register_title: "Hesab yaradın",
   register_bonus: "Başlanğıc dövründə pulsuzdur",
+  register_teacher_note: "Bu hesab müəllimlər üçündür.",
+  register_student_hint: "Müəllim axtarırsınız? Hesab lazım deyil —",
+  register_student_link: "müəllimlərə baxın",
   no_account: "Hesabınız yoxdur?",
   have_account: "Artıq hesabınız var?",
 
@@ -2949,6 +2955,9 @@ const ru: Partial<Messages> = {
   login_title: "С возвращением",
   register_title: "Создать аккаунт",
   register_bonus: "Бесплатно, пока мы начинаем",
+  register_teacher_note: "Этот аккаунт — для преподавателей.",
+  register_student_hint: "Ищете преподавателя? Аккаунт не нужен —",
+  register_student_link: "смотрите преподавателей",
   no_account: "Нет аккаунта?",
   have_account: "Уже есть аккаунт?",
 

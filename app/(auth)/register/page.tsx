@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GraduationCap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, type Role } from "@/lib/api";
@@ -8,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
+import { directoryUrl } from "@/lib/links";
 import { roleHome } from "@/lib/roleHome";
 import { RolePicker } from "@/components/RolePicker";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -77,6 +79,21 @@ export default function RegisterPage() {
       <p className="mt-1 text-sm text-ink-muted">
         {role === "teacher" ? t("register_bonus") : t("register_subtitle")}
       </p>
+
+      {/* The safety net for a student who reflex-clicked their way here: this
+          form creates a TEACHER account, and finding a teacher needs no
+          account at all. Informational, not an alarm — a teacher should read
+          past it without slowing down. */}
+      <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-line bg-surface-subtle px-3 py-2.5">
+        <GraduationCap size={15} className="mt-0.5 shrink-0 text-brand-600" aria-hidden />
+        <p className="text-sm text-ink-secondary">
+          <span className="font-medium text-ink">{t("register_teacher_note")}</span>{" "}
+          {t("register_student_hint")}{" "}
+          <a href={directoryUrl()} className="font-medium text-brand-600 hover:underline">
+            {t("register_student_link")}
+          </a>
+        </p>
+      </div>
 
       {/* Above both doors, because either can fail and the message has to
           land next to the thing that produced it. */}
