@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <circle cx="32" cy="32" r="32" fill="#FFFFFF"></circle>
-  <g transform="translate(6.4,3.5) scale(0.8)">
+  <!-- Optically recentred 2026-08-30: the mark's ink mass sits in the glasses,
+       so geometric centring read as a face pressed high against the frame.
+       Was translate(6.4,3.5) scale(0.8). -->
+  <g transform="translate(8.32,7.67) scale(0.74)">
     <circle cx="16.5" cy="22" r="10.5" stroke="#4F36DD" stroke-width="4.4"></circle>
     <circle cx="47.5" cy="22" r="10.5" stroke="#4F36DD" stroke-width="4.4"></circle>
     <path d="M26.5 17.5 C29.5 15.2, 34.5 15.2, 37.5 17.5" stroke="#4F36DD" stroke-width="4" stroke-linecap="round"></path>
