@@ -608,9 +608,7 @@ const en = {
   quiz_removed: "Quiz removed",
 
   // teacher home
-  greeting_morning: "Good morning",
-  greeting_day: "Good afternoon",
-  greeting_evening: "Good evening",
+  greeting: "Salam",
   home_sub: "What would you like to create today?",
   stat_today_lessons: "Lessons today",
   stat_this_week: "this week",
@@ -1726,9 +1724,7 @@ const az: Partial<Messages> = {
   no_quiz_history: "Hələ test işlənməyib. Daxil olaraq test işlədikdə nəticələr burada görünəcək.",
   quiz_removed: "Test silinib",
 
-  greeting_morning: "Sabahınız xeyir",
-  greeting_day: "Günortanız xeyir",
-  greeting_evening: "Axşamınız xeyir",
+  greeting: "Salam",
   home_sub: "Bu gün nə yaratmaq istəyirsiniz?",
   stat_today_lessons: "Bu günkü dərslər",
   stat_this_week: "bu həftə",
@@ -2820,9 +2816,7 @@ const ru: Partial<Messages> = {
   no_quiz_history: "Тесты ещё не пройдены. Результаты появятся здесь, если проходить тест войдя в аккаунт.",
   quiz_removed: "Тест удалён",
 
-  greeting_morning: "Доброе утро",
-  greeting_day: "Добрый день",
-  greeting_evening: "Добрый вечер",
+  greeting: "Salam",
   home_sub: "Что создадим сегодня?",
   stat_today_lessons: "Уроков сегодня",
   stat_this_week: "на этой неделе",

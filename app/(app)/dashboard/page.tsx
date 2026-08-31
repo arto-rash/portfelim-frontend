@@ -156,8 +156,6 @@ function TeacherHome() {
     loadOverview();
   }, [loadOverview]);
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? t("greeting_morning") : hour < 18 ? t("greeting_day") : t("greeting_evening");
   const firstName = user?.name.split(" ")[0] ?? "";
   const toGrade = overview?.quizzes.ungraded_submissions ?? 0;
 
@@ -167,7 +165,7 @@ function TeacherHome() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {greeting}, {firstName} 👋
+            {t("greeting")}, {firstName} 👋
           </h1>
           <p className="mt-1 text-sm text-ink-muted">{t("home_sub")}</p>
         </div>
