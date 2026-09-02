@@ -55,10 +55,10 @@ const BUTTON_HEIGHT = 40;
  *
  * The language is read from storage rather than from context because context is
  * still on its default during the first render, and this choice cannot wait: hl
- * is fixed by the URL the script is fetched from. The consequence is that
- * switching language on this page does not re-translate the button until a
- * reload — GSI cannot be re-initialised with a different locale, and it is not
- * worth reloading the page over.
+ * is fixed by the URL the script is fetched from. Passing `locale` to
+ * renderButton afterwards does not override it — measured, not assumed — so a
+ * language change while the script is loaded needs a refetch. See
+ * staleLocaleReload below.
  */
 function loadScript(lang: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -81,6 +81,56 @@ function loadScript(lang: string): Promise<void> {
     script.onerror = () => reject(new Error("gsi"));
     document.head.appendChild(script);
   });
+}
+
+/**
+ * True when the already-loaded GSI script is on a different locale than the one
+ * now selected, and the page can be reloaded to refetch it without costing
+ * anything.
+ *
+ * The auth pages carry a language selector, so this is reachable: pick another
+ * language and the surrounding page re-renders while Google's button keeps the
+ * language its script was fetched with. A reload is the only way to change it.
+ *
+ * Guarded on an untouched form, because a reload throws away whatever has been
+ * typed. Someone fixing the language does it before filling anything in; if
+ * they do it after, a button in the previous language is much the smaller
+ * annoyance, and the next page load puts it right.
+ */
+function staleLocaleReload(lang: string): boolean {
+  const existing = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+  if (!existing) return false;
+
+  const loaded = new URL(existing.src, window.location.href).searchParams.get("hl");
+  if (!loaded || loaded === lang) return false;
+
+  // If a reload for this language already happened and the script still came
+  // back on the old locale, accept the stale button. Sign-in is the last page
+  // in the product that can afford a refresh loop.
+  if (readReloadMark() === lang) return false;
+
+  const typedInto = [...document.querySelectorAll("input")].some((input) => input.value !== "");
+
+  return !typedInto;
+}
+
+const RELOAD_MARK = "gsi_locale_reload";
+
+function readReloadMark(): string | null {
+  try {
+    return sessionStorage.getItem(RELOAD_MARK);
+  } catch {
+    // Private mode: no mark, so the guard simply does not engage.
+    return null;
+  }
+}
+
+function markReload(lang: string): void {
+  try {
+    sessionStorage.setItem(RELOAD_MARK, lang);
+  } catch {
+    /* see readReloadMark */
+  }
 }
 
 export function GoogleButton({
@@ -120,6 +170,14 @@ export function GoogleButton({
 
   const render = useCallback(async () => {
     if (!clientId || !holder.current) return;
+
+    if (staleLocaleReload(lang)) {
+      markReload(lang);
+      window.location.reload();
+
+      return;
+    }
+
     setReady(false);
 
     try {
