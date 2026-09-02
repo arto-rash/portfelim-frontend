@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { readStoredLang, writeStoredLang } from "@/lib/langStorage";
 
 export type Lang = "az" | "ru" | "en";
 export const LANGS: { code: Lang; label: string }[] = [
@@ -3325,26 +3326,17 @@ const dict: Record<Lang, Partial<Messages>> = { en, az, ru };
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: keyof Messages) => string };
 const I18nCtx = createContext<Ctx>({ lang: "az", setLang: () => {}, t: (k) => en[k] });
 
-const LANG_KEY = "fa_lang";
-
 /**
- * The stored language, read straight from localStorage.
+ * The stored language. Lives in lib/langStorage so the cookie that shares the
+ * choice with jabish.az is written the same way in both apps.
  *
  * The provider only picks this up in an effect, so `lang` from context is "az"
  * for the first render of every page. That is fine for text, which re-renders —
  * but not for anything that has to commit to a language *once*, before React
  * settles. Google's sign-in script is the case in point: its locale is fixed by
  * the URL it is loaded from, so the choice cannot wait a tick.
- *
- * Returns the default on the server, where there is no storage to read.
  */
-export function readStoredLang(): Lang {
-  if (typeof window === "undefined") return "az";
-
-  const saved = localStorage.getItem(LANG_KEY);
-
-  return saved === "az" || saved === "ru" || saved === "en" ? saved : "az";
-}
+export { readStoredLang };
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("az");
@@ -3362,7 +3354,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   function setLang(l: Lang) {
     setLangState(l);
-    localStorage.setItem(LANG_KEY, l);
+    writeStoredLang(l);
   }
 
   function t(k: keyof Messages): string {

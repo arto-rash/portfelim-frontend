@@ -1,3 +1,5 @@
+import { readStoredLang } from "@/lib/langStorage";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 const TOKEN_KEY = "fa_token";
@@ -15,11 +17,11 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// The UI language (persisted by lib/i18n) — sent as Accept-Language so the API
-// localizes validation/error messages to match.
+// The UI language — sent as Accept-Language so the API localizes
+// validation/error messages to match. Read through langStorage so it sees the
+// cookie shared with jabish.az, not just this origin's localStorage.
 function currentLang(): string {
-  if (typeof window === "undefined") return "az";
-  return localStorage.getItem("fa_lang") || "az";
+  return readStoredLang();
 }
 
 export class ApiError extends Error {
