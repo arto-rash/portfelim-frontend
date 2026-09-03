@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, Trash2 } from "lucide-react";
+import { Ban, RotateCcw, Search, Trash2 } from "lucide-react";
 import { api, ApiError, type AdminUser, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -38,6 +38,31 @@ function AdminUsers() {
     e.preventDefault();
     setPage(1);
     setSearch(q.trim());
+  }
+
+  /**
+   * Suspend or restore. Only the suspend direction asks for confirmation:
+   * giving someone their account back is not the destructive half.
+   */
+  async function toggleActive(user: AdminUser) {
+    const deactivating = user.deactivated_at === null;
+    if (
+      deactivating &&
+      !(await confirm({
+        message: t("admin_confirm_deactivate"),
+        confirmLabel: t("admin_deactivate"),
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    setError(null);
+    try {
+      await api.adminSetUserActive(user.id, !deactivating);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not update this account.");
+    }
   }
 
   async function remove(user: AdminUser) {
@@ -115,9 +140,24 @@ function AdminUsers() {
                   {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
                   <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
                 </div>
-                <Badge tone={ROLE_TONE[u.role] ?? "neutral"} size="sm">
-                  {t(`role_${u.role}` as "role_teacher")}
-                </Badge>
+                {u.deactivated_at ? (
+                  <Badge tone="danger" size="sm">
+                    {t("admin_deactivated")}
+                  </Badge>
+                ) : (
+                  <Badge tone={ROLE_TONE[u.role] ?? "neutral"} size="sm">
+                    {t(`role_${u.role}` as "role_teacher")}
+                  </Badge>
+                )}
+                <button
+                  onClick={() => toggleActive(u)}
+                  disabled={u.is_admin}
+                  aria-label={u.deactivated_at ? t("admin_reactivate") : t("admin_deactivate")}
+                  title={u.deactivated_at ? t("admin_reactivate") : t("admin_deactivate")}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                >
+                  {u.deactivated_at ? <RotateCcw size={14} /> : <Ban size={14} />}
+                </button>
                 <button
                   onClick={() => remove(u)}
                   disabled={u.is_admin}

@@ -661,6 +661,8 @@ export type AdminUser = {
   email: string;
   role: Role;
   is_admin: boolean;
+  /** ISO timestamp when the account was suspended; null while active. */
+  deactivated_at: string | null;
   credits: number;
   exams_count: number;
   jobs_count: number;
@@ -1122,6 +1124,13 @@ export const api = {
 
   adminDeleteUser: (id: number) =>
     request<{ message: string }>(`/admin/users/${id}`, { method: "DELETE" }),
+
+  /** Suspend (active: false) or restore an account — reversible, unlike delete. */
+  adminSetUserActive: (id: number, active: boolean) =>
+    request<{ deactivated_at: string | null }>(`/admin/users/${id}/active`, {
+      method: "PATCH",
+      body: { active },
+    }),
 
   adminJobs: (page = 1) => request<Paginated<AdminJob>>(`/admin/jobs?page=${page}`),
 
