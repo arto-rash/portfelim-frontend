@@ -399,7 +399,8 @@ const en = {
   verify_email_sent: "Sent — check your inbox (and spam, just in case).",
   verify_email_done: "Email confirmed. Welcome!",
   free_ai_badge: "Free",
-  free_ai_title: "Create exams, homework and materials without limits",
+  free_ai_title_pre: "Create exams, homework and materials",
+  free_ai_title_em: "without limits",
   free_ai_body:
     "We are just getting started. Pricing is expected in a month or two — you will hear from us well before anything changes.",
   dir_f_subject: "Subject",
@@ -758,6 +759,8 @@ const en = {
 
   // new exam
   new_exam: "New exam",
+  new_exam_pre: "New",
+  new_exam_em: "exam",
   new_exam_sub: "Upload your material, choose how many questions you want, and the AI will draft an editable exam.",
   exam_title: "Exam title",
   test_language: "Test language",
@@ -1523,7 +1526,8 @@ const az: Partial<Messages> = {
   verify_email_sent: "Göndərildi — poçt qutunuza baxın (ehtiyat üçün spama da).",
   verify_email_done: "E-poçt təsdiqləndi. Xoş gəldiniz!",
   free_ai_badge: "Pulsuz",
-  free_ai_title: "İmtahan, tapşırıq və material yaradın — limitsiz",
+  free_ai_title_pre: "İmtahan, tapşırıq və material yaradın —",
+  free_ai_title_em: "limitsiz",
   free_ai_body:
     "Hələ başlanğıc mərhələsindəyik. 1-2 ay ərzində ödənişli sistemə keçməyi planlaşdırırıq — dəyişiklikdən xeyli əvvəl sizə xəbər verəcəyik.",
   dir_f_subject: "Fənn",
@@ -1867,6 +1871,8 @@ const az: Partial<Messages> = {
   loading: "Yüklənir…",
 
   new_exam: "Yeni imtahan",
+  new_exam_pre: "Yeni",
+  new_exam_em: "imtahan",
   new_exam_sub: "Materialınızı yükləyin, sual sayını seçin, süni intellekt redaktə oluna bilən imtahan hazırlasın.",
   exam_title: "İmtahanın adı",
   test_language: "İmtahanın dili",
@@ -2615,7 +2621,8 @@ const ru: Partial<Messages> = {
   verify_email_sent: "Отправлено — проверьте почту (на всякий случай и спам).",
   verify_email_done: "Email подтверждён. Добро пожаловать!",
   free_ai_badge: "Бесплатно",
-  free_ai_title: "Создавайте экзамены, задания и материалы без ограничений",
+  free_ai_title_pre: "Создавайте экзамены, задания и материалы",
+  free_ai_title_em: "без ограничений",
   free_ai_body:
     "Мы только начинаем. Через 1–2 месяца планируем ввести оплату — предупредим задолго до любых изменений.",
   dir_f_subject: "Предмет",
@@ -2959,6 +2966,8 @@ const ru: Partial<Messages> = {
   loading: "Загрузка…",
 
   new_exam: "Новый экзамен",
+  new_exam_pre: "Новый",
+  new_exam_em: "экзамен",
   new_exam_sub: "Загрузите материал, выберите количество вопросов – ИИ составит редактируемый экзамен.",
   exam_title: "Название экзамена",
   test_language: "Язык теста",

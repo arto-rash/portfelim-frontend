@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GraduationCap, Globe, Loader2, MapPin, Search, UserRound } from "lucide-react";
+import { GraduationCap, Globe, Loader2, MapPin, Search } from "lucide-react";
+import { InitialAvatar } from "@/components/InitialAvatar";
 import {
   api,
   publicTeacherFileUrl,
@@ -431,8 +432,8 @@ function TeacherRow({ teacher, taxonomy }: { teacher: TeacherCard; taxonomy: Tax
             className="h-12 w-12 shrink-0 rounded-full object-cover"
           />
         ) : (
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400">
-            <UserRound size={20} />
+          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full">
+            <InitialAvatar name={teacher.name} size={48} />
           </span>
         )}
 

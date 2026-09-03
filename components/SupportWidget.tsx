@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { ChevronDown, MessageCircle, Send } from "lucide-react";
 import { api, type SupportMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +19,9 @@ export function SupportWidget() {
   const { t } = useI18n();
 
   const [open, setOpen] = useState(false);
+  // True while the panel plays its exit animation; it stays mounted until
+  // animationend, then unmounts. Reopening cancels it.
+  const [closing, setClosing] = useState(false);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,18 +88,17 @@ export function SupportWidget() {
 
   return (
     <>
-      {open && (
-        <div className="fixed bottom-24 right-4 z-40 flex h-[28rem] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
-          <div className="flex items-center justify-between border-b border-line bg-brand-600 px-4 py-3">
+      {(open || closing) && (
+        <div
+          className={`fixed bottom-40 right-4 z-40 flex h-[28rem] max-h-[calc(100dvh-11.5rem)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lift lg:bottom-[5.25rem] lg:max-h-[calc(100dvh-6.5rem)] ${
+            closing ? "support-panel-out" : "support-panel-in"
+          }`}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget && closing) setClosing(false);
+          }}
+        >
+          <div className="border-b border-line bg-brand-600 px-4 py-3">
             <span className="font-display text-sm font-bold text-white">{t("support_title")}</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label={t("close")}
-              className="grid h-7 w-7 place-items-center rounded-lg text-brand-100 hover:bg-brand-700 hover:text-white"
-            >
-              <X size={15} />
-            </button>
           </div>
 
           <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-3">
@@ -154,15 +156,40 @@ export function SupportWidget() {
       <button
         type="button"
         onClick={() => {
-          setOpen(true);
-          setUnread(false);
+          if (open) {
+            setOpen(false);
+            setClosing(true);
+          } else {
+            setOpen(true);
+            setClosing(false);
+            setUnread(false);
+          }
         }}
-        aria-label={t("support_title")}
-        className="fixed bottom-24 right-4 z-40 grid h-13 w-13 place-items-center rounded-full bg-brand-600 text-white shadow-lift transition-transform hover:scale-105 lg:bottom-5"
-        style={{ height: 52, width: 52, ...(open ? { display: "none" } : {}) }}
+        aria-expanded={open}
+        aria-label={open ? t("close") : t("support_title")}
+        className="fixed bottom-24 right-4 z-40 grid place-items-center rounded-full bg-brand-600 text-white shadow-lift transition-transform hover:scale-105 lg:bottom-5"
+        style={{ height: 52, width: 52 }}
       >
-        <MessageCircle size={22} />
-        {unread && (
+        {/* Both icons share the grid cell; open swaps them with a
+            counter-rotating crossfade so the control reads as one button
+            changing state. */}
+        <span
+          aria-hidden
+          className={`col-start-1 row-start-1 grid place-items-center transition-all duration-200 ${
+            open ? "-rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"
+          }`}
+        >
+          <MessageCircle size={22} />
+        </span>
+        <span
+          aria-hidden
+          className={`col-start-1 row-start-1 grid place-items-center transition-all duration-200 ${
+            open ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-50 opacity-0"
+          }`}
+        >
+          <ChevronDown size={24} />
+        </span>
+        {unread && !open && (
           <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-rose-500" aria-hidden />
         )}
       </button>

@@ -217,7 +217,13 @@ function NewExam() {
   return (
     <FadeIn className="mx-auto max-w-2xl px-4 py-8 pb-28">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-        {purpose === "homework" ? t("new_homework") : t("new_exam")}
+        {purpose === "homework" ? (
+          t("new_homework")
+        ) : (
+          <>
+            {t("new_exam_pre")} <span className="mark-swipe">{t("new_exam_em")}</span>
+          </>
+        )}
       </h1>
       <p className="mt-1 text-sm text-ink-muted">
         {purpose === "homework" ? t("new_homework_sub") : t("new_exam_sub")}
@@ -479,7 +485,11 @@ function NewExam() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
+              <div
+                className={`-m-2 flex items-center justify-between rounded-lg p-2 transition-colors ${
+                  usePassage ? "bg-brand-50/70" : ""
+                }`}
+              >
                 <div>
                   <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
                   <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
@@ -490,7 +500,11 @@ function NewExam() {
               {/* Theory vs practice. Off = the model judges from the material;
                   on = one slider, because two numbers that must sum to 100 are
                   one number. */}
-              <div>
+              <div
+                className={`-m-2 rounded-lg p-2 transition-colors ${
+                  practicePct !== null ? "bg-brand-50/70" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-medium text-ink-secondary">{t("theory_practice")}</div>

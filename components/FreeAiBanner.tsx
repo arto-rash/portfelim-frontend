@@ -71,7 +71,9 @@ export function FreeAiBanner() {
             <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
               {t("free_ai_badge")}
             </span>
-            <p className="text-sm font-semibold text-ink">{t("free_ai_title")}</p>
+            <p className="text-sm font-semibold text-ink">
+              {t("free_ai_title_pre")} <span className="mark-swipe">{t("free_ai_title_em")}</span>
+            </p>
           </div>
           {/* Capped in characters, not pixels: on a wide monitor a full-width
               line is a measure nobody finishes reading. */}

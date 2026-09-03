@@ -23,10 +23,10 @@
 
   /* neutrals */
   --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --surface-subtle: #f1f5f9;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --surface-muted: #f6f5fc;
+  --surface-subtle: #efedf9;
+  --border: #e5e2f3;
+  --border-strong: #cdc9e6;
   --ink: #0f172a;
   --ink-secondary: #475569;
   --ink-muted: #94a3b8;
@@ -40,6 +40,11 @@
   --danger-bg: #fef2f2;
   --info: #0284c7;
   --info-bg: #f0f9ff;
+
+  /* marker (highlighter) — the "teacher's marker" accent behind key words.
+     Deliberately not the retired premium gold: different shade, different job. */
+  --mark: #fde68a;
+  --mark-soft: #fef3c7;
 
   /* premium (gold) */
   --premium: #d97706;
@@ -386,4 +391,54 @@ math-field::part(menu-toggle) {
 
 @media (prefers-reduced-motion: reduce) {
   .ob-tick { animation: none; }
+}
+
+
+/* A hand-swiped highlighter stroke behind the lower half of a word — a
+   teacher's marker, not a box. Wrap whole elements only; never a substring
+   of a translated string (split the i18n key instead). */
+.mark-swipe {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.mark-swipe::after {
+  content: "";
+  position: absolute;
+  inset: 52% -0.18em -0.06em;
+  z-index: -1;
+  background: var(--mark);
+  border-radius: 0.3em 0.5em 0.4em 0.6em;
+  transform: rotate(-1.5deg) skewX(-8deg);
+}
+
+/* Full-cover variant for dark grounds, where a half-height stroke would leave
+   the top of ink glyphs unreadable. Pair with text-ink at the call site. */
+.mark-swipe--full::after {
+  inset: -0.08em -0.22em -0.1em;
+}
+
+
+/* Support widget: the panel pops from the launcher's corner. The existing
+   prefers-reduced-motion block above zeroes these durations, so reduced
+   motion gets an instant show/hide for free. */
+@keyframes support-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+@keyframes support-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+.support-panel-in {
+  transform-origin: bottom right;
+  animation: support-pop-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.support-panel-out {
+  transform-origin: bottom right;
+  animation: support-pop-out 0.15s ease-in forwards;
 }

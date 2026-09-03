@@ -26,13 +26,21 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
 
 /** The three AI creators — the heart of the product, front and center. */
-const CREATORS: { href: string; icon: LucideIcon; titleKey: MessageKey; subKey: MessageKey }[] = [
-  { href: "/new", icon: FileText, titleKey: "nav_new_exam", subKey: "dash_test_sub" },
-  { href: "/new?purpose=homework", icon: ClipboardCheck, titleKey: "new_homework", subKey: "dash_hw_sub" },
-  { href: "/materials/new", icon: FolderUp, titleKey: "new_material", subKey: "dash_res_sub" },
+const CREATORS: {
+  href: string;
+  icon: LucideIcon;
+  titleKey: MessageKey;
+  subKey: MessageKey;
+  chip: string;
+}[] = [
+  // One hue per creator so the row reads as three distinct doors, not one
+  // repeated card. Hover still floods brand — the action color stays shared.
+  { href: "/new", icon: FileText, titleKey: "nav_new_exam", subKey: "dash_test_sub", chip: "bg-brand-50 text-brand-600" },
+  { href: "/new?purpose=homework", icon: ClipboardCheck, titleKey: "new_homework", subKey: "dash_hw_sub", chip: "bg-teal-50 text-teal-600" },
+  { href: "/materials/new", icon: FolderUp, titleKey: "new_material", subKey: "dash_res_sub", chip: "bg-amber-50 text-amber-600" },
 ];
 
-function CreateCard({ href, icon: Icon, titleKey, subKey }: (typeof CREATORS)[number]) {
+function CreateCard({ href, icon: Icon, titleKey, subKey, chip }: (typeof CREATORS)[number]) {
   const { t } = useI18n();
   return (
     <Link
@@ -40,7 +48,7 @@ function CreateCard({ href, icon: Icon, titleKey, subKey }: (typeof CREATORS)[nu
       className="group relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lift"
     >
       <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-brand-50 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white">
+      <span className={`grid h-11 w-11 place-items-center rounded-xl transition-colors group-hover:bg-brand-600 group-hover:text-white ${chip}`}>
         <Icon size={20} />
       </span>
       <div className="mt-3 flex items-center gap-1 font-display text-base font-bold text-ink">
@@ -165,7 +173,7 @@ function TeacherHome() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {t("greeting")}, {firstName} 👋
+            {t("greeting")}, <span className="mark-swipe">{firstName}</span> 👋
           </h1>
           <p className="mt-1 text-sm text-ink-muted">{t("home_sub")}</p>
         </div>

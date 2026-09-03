@@ -32,12 +32,15 @@ function SidebarLink({
     <Link
       href={item.href}
       title={collapsed ? t(item.labelKey) : undefined}
-      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
         active
           ? "bg-brand-50 text-brand-700"
           : "text-ink-secondary hover:bg-surface-subtle hover:text-ink"
       } ${collapsed ? "justify-center" : ""}`}
     >
+      {active && !collapsed && (
+        <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand-600" aria-hidden />
+      )}
       <Icon size={17} className={active ? "text-brand-600" : "text-ink-muted"} />
       {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
     </Link>

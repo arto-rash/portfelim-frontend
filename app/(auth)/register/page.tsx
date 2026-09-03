@@ -77,7 +77,11 @@ export default function RegisterPage() {
     <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 shadow-card">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("register_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">
-        {role === "teacher" ? t("register_bonus") : t("register_subtitle")}
+        {role === "teacher" ? (
+          <span className="mark-swipe mark-swipe--full text-ink">{t("register_bonus")}</span>
+        ) : (
+          t("register_subtitle")
+        )}
       </p>
 
       {/* The safety net for a student who reflex-clicked their way here: this
