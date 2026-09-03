@@ -142,7 +142,7 @@ export function BuyCreditsButton({ className, compact = false }: { className?: s
             {t("cancel")}
           </Button>
           <Button onClick={buy} loading={busy} disabled={!active || done}>
-            {active ? `${t("pack_buy")} — ${active.price_azn} AZN` : t("pack_buy")}
+            {active ? `${t("pack_buy")} – ${active.price_azn} AZN` : t("pack_buy")}
           </Button>
         </div>
       </Modal>

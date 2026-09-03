@@ -40,7 +40,7 @@ export function GoPremiumCard({
             : t("premium_pitch")}
         </p>
         <Button variant="premium" size="sm" className="mt-4" onClick={() => setOpen(true)}>
-          {active ? t("premium_extend") : `${t("premium_go")} — ${premium?.price_azn ?? 5} AZN/${t("premium_per_month")}`}
+          {active ? t("premium_extend") : `${t("premium_go")} – ${premium?.price_azn ?? 5} AZN/${t("premium_per_month")}`}
         </Button>
       </div>
 

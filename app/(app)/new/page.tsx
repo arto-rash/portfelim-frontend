@@ -261,7 +261,7 @@ function NewExam() {
             </Field>
             <Field label={t("grade")}>
               <Select value={grade} onChange={(e) => setGrade(e.target.value)}>
-                <option value="">—</option>
+                <option value="">–</option>
                 {Array.from({ length: 11 }, (_, i) => String(i + 1)).map((g) => (
                   <option key={g} value={g}>
                     {g}
@@ -449,7 +449,7 @@ function NewExam() {
             </div>
           )}
 
-          {/* The teacher's own words to the model — the highest-leverage input
+          {/* The teacher's own words to the model – the highest-leverage input
               on the page, so it sits in the main flow rather than buried in
               the advanced panel. */}
           <Field label={`${t("extra_instructions")} (${t("optional")})`}>

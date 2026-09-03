@@ -48,7 +48,7 @@ export function OrderingItemsEditor({
           onReorder(nextIds.map((id) => items[ids.indexOf(id as number)]));
           setIds(nextIds as number[]);
         }}
-        handleLabel={(pos, total) => `${t("order_move_handle")} — ${pos + 1}/${total}`}
+        handleLabel={(pos, total) => `${t("order_move_handle")} – ${pos + 1}/${total}`}
         announce={(pos, total) => `${t("order_moved_to")} ${pos + 1}/${total}`}
         rowClassName="items-start px-2 py-2"
         renderRow={(id, pos) => {

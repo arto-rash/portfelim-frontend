@@ -426,7 +426,7 @@ function Wizard() {
                   }}
                   className={INPUT}
                 >
-                  <option value="">—</option>
+                  <option value="">–</option>
                   {(taxonomy?.cities ?? []).map((o) => (
                     <option key={o.slug} value={o.slug}>
                       {o.label}
@@ -443,7 +443,7 @@ function Wizard() {
                     onChange={(e) => setDistrict(e.target.value)}
                     className={INPUT}
                   >
-                    <option value="">—</option>
+                    <option value="">–</option>
                     {districts.map((o) => (
                       <option key={o.slug} value={o.slug}>
                         {o.label}

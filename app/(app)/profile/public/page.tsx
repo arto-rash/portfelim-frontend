@@ -527,7 +527,7 @@ function PublicProfileEditor() {
                 }}
                 className={field}
               >
-                <option value="">—</option>
+                <option value="">–</option>
                 {(taxonomy?.cities ?? []).map((o) => (
                   <option key={o.slug} value={o.slug}>
                     {o.label}
@@ -541,7 +541,7 @@ function PublicProfileEditor() {
               <div>
                 <label className={label}>{t("district_label")}</label>
                 <select value={district} onChange={(e) => setDistrict(e.target.value)} className={field}>
-                  <option value="">—</option>
+                  <option value="">–</option>
                   {(taxonomy?.districts?.[city] ?? []).map((o) => (
                     <option key={o.slug} value={o.slug}>
                       {o.label}

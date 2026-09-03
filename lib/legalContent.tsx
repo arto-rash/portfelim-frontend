@@ -132,8 +132,8 @@ export const privacyDoc: LegalDocContent = {
         {
           p: {
             en: `${B} is the operator of the ${B} platform, established in the Republic of Azerbaijan. For the purposes of the Law of the Republic of Azerbaijan "On Personal Data" and applicable data protection law, we act as the operator (controller) of the personal data described in this policy, except where we act on the instructions of a teacher, school, or organization that uses ${B} (see "Who this policy covers" below).`,
-            az: `${B} — Azərbaycan Respublikasında təsis edilmiş ${B} platformasının operatorudur. Azərbaycan Respublikasının "Fərdi məlumatlar haqqında" Qanunu və tətbiq olunan qanunvericilik baxımından biz bu siyasətdə təsvir olunan fərdi məlumatların operatoru (idarəçisi) qismində çıxış edirik; istisna, ${B}-dən istifadə edən müəllim, məktəb və ya qurumun göstərişi ilə hərəkət etdiyimiz hallardır (aşağıdakı "Bu siyasət kimləri əhatə edir" bölməsinə baxın).`,
-            ru: `${B} — оператор платформы ${B}, учреждённый в Азербайджанской Республике. Для целей Закона Азербайджанской Республики «О персональных данных» и применимого законодательства о защите данных мы выступаем оператором персональных данных, описанных в настоящей политике, за исключением случаев, когда мы действуем по поручению учителя, школы или организации, использующей ${B} (см. раздел «На кого распространяется настоящая политика» ниже).`,
+            az: `${B} – Azərbaycan Respublikasında təsis edilmiş ${B} platformasının operatorudur. Azərbaycan Respublikasının "Fərdi məlumatlar haqqında" Qanunu və tətbiq olunan qanunvericilik baxımından biz bu siyasətdə təsvir olunan fərdi məlumatların operatoru (idarəçisi) qismində çıxış edirik; istisna, ${B}-dən istifadə edən müəllim, məktəb və ya qurumun göstərişi ilə hərəkət etdiyimiz hallardır (aşağıdakı "Bu siyasət kimləri əhatə edir" bölməsinə baxın).`,
+            ru: `${B} – оператор платформы ${B}, учреждённый в Азербайджанской Республике. Для целей Закона Азербайджанской Республики «О персональных данных» и применимого законодательства о защите данных мы выступаем оператором персональных данных, описанных в настоящей политике, за исключением случаев, когда мы действуем по поручению учителя, школы или организации, использующей ${B} (см. раздел «На кого распространяется настоящая политика» ниже).`,
           },
         },
         {
@@ -218,12 +218,12 @@ export const privacyDoc: LegalDocContent = {
             {
               en: `**Teacher profile and CV.** If you build a public profile, the headline, biography, subjects, location, profile photo, and any CV/résumé file you upload. A CV you upload can be viewed and downloaded by organizations you apply to.`,
               az: `**Müəllim profili və CV.** Açıq profil yaratdığınız halda: başlıq, bioqrafiya, fənlər, məkan, profil şəkli və yüklədiyiniz CV/tərcümeyi-hal faylı. Yüklədiyiniz CV müraciət etdiyiniz qurumlar tərəfindən baxıla və yüklənə bilər.`,
-              ru: `**Профиль учителя и резюме.** Если вы создаёте публичный профиль — заголовок, биография, предметы, местоположение, фотография профиля и загруженный вами файл резюме (CV). Загруженное резюме могут просматривать и скачивать организации, в которые вы подаёте заявку.`,
+              ru: `**Профиль учителя и резюме.** Если вы создаёте публичный профиль – заголовок, биография, предметы, местоположение, фотография профиля и загруженный вами файл резюме (CV). Загруженное резюме могут просматривать и скачивать организации, в которые вы подаёте заявку.`,
             },
             {
               en: `**Roster and student information.** Teachers may add students to a roster, including a student's name, email, phone number, and notes, and may create classes that students join with a code.`,
-              az: `**Siyahı və şagird məlumatları.** Müəllimlər şagirdləri siyahıya əlavə edə bilər — şagirdin adı, e-poçtu, telefon nömrəsi və qeydlər daxil olmaqla — və şagirdlərin kodla qoşulduğu siniflər yarada bilər.`,
-              ru: `**Список и данные учеников.** Учителя могут добавлять учеников в список — включая имя, электронную почту, номер телефона и заметки — и создавать классы, к которым ученики присоединяются по коду.`,
+              az: `**Siyahı və şagird məlumatları.** Müəllimlər şagirdləri siyahıya əlavə edə bilər – şagirdin adı, e-poçtu, telefon nömrəsi və qeydlər daxil olmaqla – və şagirdlərin kodla qoşulduğu siniflər yarada bilər.`,
+              ru: `**Список и данные учеников.** Учителя могут добавлять учеников в список – включая имя, электронную почту, номер телефона и заметки – и создавать классы, к которым ученики присоединяются по коду.`,
             },
             {
               en: `**Educational content.** The teaching materials you upload (photos, PDFs, slides, documents, or text), the exams, questions, answer keys, and materials generated or edited on the platform, and items shared to a class or an organization library.`,
@@ -243,11 +243,11 @@ export const privacyDoc: LegalDocContent = {
             {
               en: `**Jobs and applications.** Job posts and, when you apply, your application (cover message and status) together with the profile and CV you have chosen to share.`,
               az: `**Vakansiyalar və müraciətlər.** Vakansiya elanları və müraciət etdiyiniz zaman müraciətiniz (müşayiət mesajı və status), habelə paylaşmağı seçdiyiniz profil və CV.`,
-              ru: `**Вакансии и заявки.** Объявления о вакансиях и — когда вы откликаетесь — ваша заявка (сопроводительное сообщение и статус) вместе с профилем и резюме, которыми вы решили поделиться.`,
+              ru: `**Вакансии и заявки.** Объявления о вакансиях и – когда вы откликаетесь – ваша заявка (сопроводительное сообщение и статус) вместе с профилем и резюме, которыми вы решили поделиться.`,
             },
             {
               en: `**Transaction records.** Records of paid features you obtain (such as premium placement or an organization plan), including the amount in AZN, the purpose, and the date. We do not collect or store payment card details.`,
-              az: `**Ödəniş qeydləri.** Əldə etdiyiniz ödənişli funksiyaların (məsələn, premium yerləşdirmə və ya qurum planı) qeydləri — AZN ilə məbləğ, məqsəd və tarix daxil olmaqla. Biz ödəniş kartı məlumatlarını toplamır və saxlamırıq.`,
+              az: `**Ödəniş qeydləri.** Əldə etdiyiniz ödənişli funksiyaların (məsələn, premium yerləşdirmə və ya qurum planı) qeydləri – AZN ilə məbləğ, məqsəd və tarix daxil olmaqla. Biz ödəniş kartı məlumatlarını toplamır və saxlamırıq.`,
               ru: `**Записи об операциях.** Записи о приобретённых вами платных функциях (например, премиум-размещение или план организации), включая сумму в AZN, назначение и дату. Мы не собираем и не храним данные платёжных карт.`,
             },
             {
@@ -282,9 +282,9 @@ export const privacyDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `Provide the platform — generate exams and homework, grade quizzes, and store your content so you can edit, export, and reuse it.`,
-              az: `Platformanı təmin etmək — imtahan və ev tapşırıqları yaratmaq, testləri qiymətləndirmək və məzmununuzu saxlamaq ki, onu redaktə edə, ixrac edə və yenidən istifadə edə biləsiniz.`,
-              ru: `предоставлять платформу — создавать экзамены и домашние задания, проверять тесты и хранить ваш контент, чтобы вы могли его редактировать, экспортировать и повторно использовать;`,
+              en: `Provide the platform – generate exams and homework, grade quizzes, and store your content so you can edit, export, and reuse it.`,
+              az: `Platformanı təmin etmək – imtahan və ev tapşırıqları yaratmaq, testləri qiymətləndirmək və məzmununuzu saxlamaq ki, onu redaktə edə, ixrac edə və yenidən istifadə edə biləsiniz.`,
+              ru: `предоставлять платформу – создавать экзамены и домашние задания, проверять тесты и хранить ваш контент, чтобы вы могли его редактировать, экспортировать и повторно использовать;`,
             },
             {
               en: `Run classes, rosters, calendars, and organization libraries.`,
@@ -341,7 +341,7 @@ export const privacyDoc: LegalDocContent = {
           p: {
             en: `Where the law requires a legal basis for processing, we rely on: your **consent** (which you can withdraw at any time, for example by publishing or unpublishing your profile, or by closing your account); the **performance of a contract** with you (providing the service you sign up for); our **legitimate interests** in operating, securing, and improving the platform; and **compliance with legal obligations** (such as accounting and tax record-keeping). Under Azerbaijani law, processing of personal data is generally based on the consent of the data subject, which you give by creating an account and using the relevant features.`,
             az: `Qanun emal üçün hüquqi əsas tələb etdikdə biz aşağıdakılara istinad edirik: **razılığınız** (istənilən vaxt geri götürə bilərsiniz, məsələn, profilinizi dərc etməklə və ya dərcdən çıxarmaqla, yaxud hesabınızı bağlamaqla); sizinlə **müqavilənin icrası** (qeydiyyatdan keçdiyiniz xidmətin göstərilməsi); platformanı işlətmək, qorumaq və təkmilləşdirmək üzrə **qanuni maraqlarımız**; və **hüquqi öhdəliklərə əməl** (məsələn, mühasibat və vergi uçotu). Azərbaycan qanunvericiliyinə görə, fərdi məlumatların emalı bir qayda olaraq subyektin razılığına əsaslanır və siz bu razılığı hesab yaratmaqla və müvafiq funksiyalardan istifadə etməklə verirsiniz.`,
-            ru: `Когда закон требует правового основания для обработки, мы опираемся на: ваше **согласие** (которое вы можете отозвать в любое время — например, опубликовав или сняв с публикации свой профиль либо закрыв аккаунт); **исполнение договора** с вами (предоставление сервиса, на который вы зарегистрировались); наши **законные интересы** в работе, защите и улучшении платформы; и **соблюдение юридических обязанностей** (например, ведение бухгалтерского и налогового учёта). Согласно законодательству Азербайджана, обработка персональных данных, как правило, основывается на согласии субъекта данных, которое вы даёте, создавая аккаунт и пользуясь соответствующими функциями.`,
+            ru: `Когда закон требует правового основания для обработки, мы опираемся на: ваше **согласие** (которое вы можете отозвать в любое время – например, опубликовав или сняв с публикации свой профиль либо закрыв аккаунт); **исполнение договора** с вами (предоставление сервиса, на который вы зарегистрировались); наши **законные интересы** в работе, защите и улучшении платформы; и **соблюдение юридических обязанностей** (например, ведение бухгалтерского и налогового учёта). Согласно законодательству Азербайджана, обработка персональных данных, как правило, основывается на согласии субъекта данных, которое вы даёте, создавая аккаунт и пользуясь соответствующими функциями.`,
           },
         },
       ],
@@ -383,8 +383,8 @@ export const privacyDoc: LegalDocContent = {
         },
         {
           p: {
-            en: `**Within the platform, by design.** Content is shared according to how you use the features — for example, a quiz you share is visible to the students you share it with; a class or organization library is visible to its members; a job application you submit is shared with the organization that posted the job; and organization administrators can see their members.`,
-            az: `**Platforma daxilində, dizayn gərəyi.** Məzmun funksiyalardan necə istifadə etdiyinizə uyğun paylaşılır — məsələn, paylaşdığınız test onu paylaşdığınız şagirdlərə görünür; sinif və ya qurum kitabxanası onun üzvlərinə görünür; təqdim etdiyiniz vakansiya müraciəti vakansiyanı yerləşdirən quruma ötürülür; qurum administratorları isə öz üzvlərini görə bilər.`,
+            en: `**Within the platform, by design.** Content is shared according to how you use the features – for example, a quiz you share is visible to the students you share it with; a class or organization library is visible to its members; a job application you submit is shared with the organization that posted the job; and organization administrators can see their members.`,
+            az: `**Platforma daxilində, dizayn gərəyi.** Məzmun funksiyalardan necə istifadə etdiyinizə uyğun paylaşılır – məsələn, paylaşdığınız test onu paylaşdığınız şagirdlərə görünür; sinif və ya qurum kitabxanası onun üzvlərinə görünür; təqdim etdiyiniz vakansiya müraciəti vakansiyanı yerləşdirən quruma ötürülür; qurum administratorları isə öz üzvlərini görə bilər.`,
             ru: `**Внутри платформы, по её устройству.** Контент передаётся в зависимости от того, как вы используете функции: например, тест, которым вы делитесь, виден ученикам, которым вы его отправили; библиотека класса или организации видна её участникам; поданная вами заявка на вакансию передаётся организации, разместившей вакансию; а администраторы организации видят её участников.`,
           },
         },
@@ -398,29 +398,29 @@ export const privacyDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**OpenRouter** and the AI model providers it routes to (currently Google, for the Gemini models) — generating questions from uploaded material and grading open-ended answers.`,
-              az: `**OpenRouter** və onun yönləndirdiyi AI model provayderləri (hazırda Gemini modelləri üçün Google) — yüklənmiş materialdan sualların yaradılması və açıq tipli cavabların qiymətləndirilməsi.`,
-              ru: `**OpenRouter** и поставщики ИИ-моделей, к которым он направляет запросы (сейчас Google, для моделей Gemini) — создание вопросов из загруженных материалов и проверка развёрнутых ответов.`,
+              en: `**OpenRouter** and the AI model providers it routes to (currently Google, for the Gemini models) – generating questions from uploaded material and grading open-ended answers.`,
+              az: `**OpenRouter** və onun yönləndirdiyi AI model provayderləri (hazırda Gemini modelləri üçün Google) – yüklənmiş materialdan sualların yaradılması və açıq tipli cavabların qiymətləndirilməsi.`,
+              ru: `**OpenRouter** и поставщики ИИ-моделей, к которым он направляет запросы (сейчас Google, для моделей Gemini) – создание вопросов из загруженных материалов и проверка развёрнутых ответов.`,
             },
             {
-              en: `**Cloudflare (R2 object storage)** — storing uploaded files (materials, images, PDFs, profile photos, CVs, organization logos) and encrypted backups.`,
-              az: `**Cloudflare (R2 obyekt saxlama)** — yüklənmiş faylların (materiallar, şəkillər, PDF-lər, profil şəkilləri, CV-lər, qurum loqoları) və şifrələnmiş ehtiyat nüsxələrin saxlanması.`,
-              ru: `**Cloudflare (объектное хранилище R2)** — хранение загруженных файлов (материалы, изображения, PDF, фотографии профиля, резюме, логотипы организаций) и зашифрованных резервных копий.`,
+              en: `**Cloudflare (R2 object storage)** – storing uploaded files (materials, images, PDFs, profile photos, CVs, organization logos) and encrypted backups.`,
+              az: `**Cloudflare (R2 obyekt saxlama)** – yüklənmiş faylların (materiallar, şəkillər, PDF-lər, profil şəkilləri, CV-lər, qurum loqoları) və şifrələnmiş ehtiyat nüsxələrin saxlanması.`,
+              ru: `**Cloudflare (объектное хранилище R2)** – хранение загруженных файлов (материалы, изображения, PDF, фотографии профиля, резюме, логотипы организаций) и зашифрованных резервных копий.`,
             },
             {
-              en: `**Resend** — sending account, verification, and notification emails.`,
-              az: `**Resend** — hesab, təsdiq və bildiriş e-poçtlarının göndərilməsi.`,
-              ru: `**Resend** — отправка писем об аккаунте, подтверждении и уведомлениях.`,
+              en: `**Resend** – sending account, verification, and notification emails.`,
+              az: `**Resend** – hesab, təsdiq və bildiriş e-poçtlarının göndərilməsi.`,
+              ru: `**Resend** – отправка писем об аккаунте, подтверждении и уведомлениях.`,
             },
             {
-              en: `**DigitalOcean** — cloud hosting for our application servers and database.`,
-              az: `**DigitalOcean** — tətbiq serverlərimiz və verilənlər bazası üçün bulud hostinqi.`,
-              ru: `**DigitalOcean** — облачный хостинг для наших серверов приложения и базы данных.`,
+              en: `**DigitalOcean** – cloud hosting for our application servers and database.`,
+              az: `**DigitalOcean** – tətbiq serverlərimiz və verilənlər bazası üçün bulud hostinqi.`,
+              ru: `**DigitalOcean** – облачный хостинг для наших серверов приложения и базы данных.`,
             },
             {
-              en: `**Optical character recognition providers (e.g. Mistral, Cloudflare), where used** — extracting text from scanned PDFs when that feature is used.`,
-              az: `**Optik simvol tanıma provayderləri (məsələn, Mistral, Cloudflare), istifadə olunduqda** — həmin funksiya istifadə edildikdə skan edilmiş PDF-lərdən mətnin çıxarılması.`,
-              ru: `**Поставщики оптического распознавания символов (например, Mistral, Cloudflare), при использовании** — извлечение текста из отсканированных PDF, когда используется эта функция.`,
+              en: `**Optical character recognition providers (e.g. Mistral, Cloudflare), where used** – extracting text from scanned PDFs when that feature is used.`,
+              az: `**Optik simvol tanıma provayderləri (məsələn, Mistral, Cloudflare), istifadə olunduqda** – həmin funksiya istifadə edildikdə skan edilmiş PDF-lərdən mətnin çıxarılması.`,
+              ru: `**Поставщики оптического распознавания символов (например, Mistral, Cloudflare), при использовании** – извлечение текста из отсканированных PDF, когда используется эта функция.`,
             },
           ],
         },
@@ -551,9 +551,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Subject to applicable law, you have the right to be informed about how your data is used, and to access, correct, and delete your data; to object to or ask us to suspend certain processing; to withdraw consent; and to receive a copy of the data you provided. Many of these you can exercise directly in the app — for example, editing your profile, deleting materials, exams, and quizzes, or closing your account.`,
-            az: `Tətbiq olunan qanunvericilik çərçivəsində məlumatlarınızın necə istifadə olunduğu barədə məlumatlandırılmaq, məlumatlarınıza baxmaq, onları düzəltmək və silmək; müəyyən emala etiraz etmək və ya onun dayandırılmasını tələb etmək; razılığı geri götürmək; və təqdim etdiyiniz məlumatların surətini almaq hüququnuz var. Bunların çoxunu birbaşa tətbiqdə həyata keçirə bilərsiniz — məsələn, profilinizi redaktə etmək, materialları, imtahanları və testləri silmək və ya hesabınızı bağlamaq.`,
-            ru: `С учётом применимого законодательства вы имеете право быть информированными о том, как используются ваши данные, а также получать доступ к ним, исправлять и удалять их; возражать против определённой обработки или требовать её приостановки; отзывать согласие; и получать копию предоставленных вами данных. Многое из этого вы можете сделать прямо в приложении — например, отредактировать профиль, удалить материалы, экзамены и тесты или закрыть аккаунт.`,
+            en: `Subject to applicable law, you have the right to be informed about how your data is used, and to access, correct, and delete your data; to object to or ask us to suspend certain processing; to withdraw consent; and to receive a copy of the data you provided. Many of these you can exercise directly in the app – for example, editing your profile, deleting materials, exams, and quizzes, or closing your account.`,
+            az: `Tətbiq olunan qanunvericilik çərçivəsində məlumatlarınızın necə istifadə olunduğu barədə məlumatlandırılmaq, məlumatlarınıza baxmaq, onları düzəltmək və silmək; müəyyən emala etiraz etmək və ya onun dayandırılmasını tələb etmək; razılığı geri götürmək; və təqdim etdiyiniz məlumatların surətini almaq hüququnuz var. Bunların çoxunu birbaşa tətbiqdə həyata keçirə bilərsiniz – məsələn, profilinizi redaktə etmək, materialları, imtahanları və testləri silmək və ya hesabınızı bağlamaq.`,
+            ru: `С учётом применимого законодательства вы имеете право быть информированными о том, как используются ваши данные, а также получать доступ к ним, исправлять и удалять их; возражать против определённой обработки или требовать её приостановки; отзывать согласие; и получать копию предоставленных вами данных. Многое из этого вы можете сделать прямо в приложении – например, отредактировать профиль, удалить материалы, экзамены и тесты или закрыть аккаунт.`,
           },
         },
         {
@@ -582,9 +582,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `We use only the cookies and browser local storage needed to run the service — principally to keep you signed in and to remember basic preferences such as your interface language and selected organization. We do not use advertising or third-party tracking cookies. You can clear this data through your browser settings, but doing so will sign you out.`,
-            az: `Yalnız xidmətin işləməsi üçün lazım olan kukilərdən və brauzerin lokal yaddaşından istifadə edirik — əsasən sizi sistemdə saxlamaq və interfeys dili və seçilmiş qurum kimi əsas seçimləri yadda saxlamaq üçün. Reklam və ya üçüncü tərəf izləmə kukilərindən istifadə etmirik. Bu məlumatları brauzer parametrləri vasitəsilə təmizləyə bilərsiniz, lakin bu, sizi sistemdən çıxaracaq.`,
-            ru: `Мы используем только те файлы cookie и локальное хранилище браузера, которые необходимы для работы сервиса — главным образом, чтобы вы оставались в системе и чтобы запоминать базовые настройки, такие как язык интерфейса и выбранная организация. Мы не используем рекламные или сторонние отслеживающие файлы cookie. Вы можете очистить эти данные в настройках браузера, но тогда вы выйдете из системы.`,
+            en: `We use only the cookies and browser local storage needed to run the service – principally to keep you signed in and to remember basic preferences such as your interface language and selected organization. We do not use advertising or third-party tracking cookies. You can clear this data through your browser settings, but doing so will sign you out.`,
+            az: `Yalnız xidmətin işləməsi üçün lazım olan kukilərdən və brauzerin lokal yaddaşından istifadə edirik – əsasən sizi sistemdə saxlamaq və interfeys dili və seçilmiş qurum kimi əsas seçimləri yadda saxlamaq üçün. Reklam və ya üçüncü tərəf izləmə kukilərindən istifadə etmirik. Bu məlumatları brauzer parametrləri vasitəsilə təmizləyə bilərsiniz, lakin bu, sizi sistemdən çıxaracaq.`,
+            ru: `Мы используем только те файлы cookie и локальное хранилище браузера, которые необходимы для работы сервиса – главным образом, чтобы вы оставались в системе и чтобы запоминать базовые настройки, такие как язык интерфейса и выбранная организация. Мы не используем рекламные или сторонние отслеживающие файлы cookie. Вы можете очистить эти данные в настройках браузера, но тогда вы выйдете из системы.`,
           },
         },
       ],
@@ -650,24 +650,24 @@ export const termsDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**Service** — the ${B} platform, website, and related features.`,
-              az: `**Xidmət** — ${B} platforması, veb saytı və əlaqəli funksiyalar.`,
-              ru: `**Сервис** — платформа ${B}, веб-сайт и связанные функции.`,
+              en: `**Service** – the ${B} platform, website, and related features.`,
+              az: `**Xidmət** – ${B} platforması, veb saytı və əlaqəli funksiyalar.`,
+              ru: `**Сервис** – платформа ${B}, веб-сайт и связанные функции.`,
             },
             {
-              en: `**User** — anyone who uses the Service, including teachers, students, and organization staff.`,
-              az: `**İstifadəçi** — Xidmətdən istifadə edən istənilən şəxs, o cümlədən müəllimlər, şagirdlər və qurum əməkdaşları.`,
-              ru: `**Пользователь** — любой, кто использует Сервис, включая учителей, учеников и сотрудников организаций.`,
+              en: `**User** – anyone who uses the Service, including teachers, students, and organization staff.`,
+              az: `**İstifadəçi** – Xidmətdən istifadə edən istənilən şəxs, o cümlədən müəllimlər, şagirdlər və qurum əməkdaşları.`,
+              ru: `**Пользователь** – любой, кто использует Сервис, включая учителей, учеников и сотрудников организаций.`,
             },
             {
-              en: `**Organization ("qurum")** — a school or institution account and its approved members.`,
-              az: `**Qurum** — məktəb və ya təhsil müəssisəsi hesabı və onun təsdiqlənmiş üzvləri.`,
-              ru: `**Организация («qurum»)** — аккаунт школы или учреждения и его подтверждённые участники.`,
+              en: `**Organization ("qurum")** – a school or institution account and its approved members.`,
+              az: `**Qurum** – məktəb və ya təhsil müəssisəsi hesabı və onun təsdiqlənmiş üzvləri.`,
+              ru: `**Организация («qurum»)** – аккаунт школы или учреждения и его подтверждённые участники.`,
             },
             {
-              en: `**Content** — material you upload and content you generate or edit using the Service, such as materials, exams, questions, answer keys, profiles, and job posts.`,
-              az: `**Məzmun** — yüklədiyiniz material və Xidmətdən istifadə etməklə yaratdığınız və ya redaktə etdiyiniz məzmun, məsələn, materiallar, imtahanlar, suallar, cavab açarları, profillər və vakansiya elanları.`,
-              ru: `**Контент** — загружаемые вами материалы и контент, который вы создаёте или редактируете с помощью Сервиса, например материалы, экзамены, вопросы, ключи ответов, профили и объявления о вакансиях.`,
+              en: `**Content** – material you upload and content you generate or edit using the Service, such as materials, exams, questions, answer keys, profiles, and job posts.`,
+              az: `**Məzmun** – yüklədiyiniz material və Xidmətdən istifadə etməklə yaratdığınız və ya redaktə etdiyiniz məzmun, məsələn, materiallar, imtahanlar, suallar, cavab açarları, profillər və vakansiya elanları.`,
+              ru: `**Контент** – загружаемые вами материалы и контент, который вы создаёте или редактируете с помощью Сервиса, например материалы, экзамены, вопросы, ключи ответов, профили и объявления о вакансиях.`,
             },
           ],
         },
@@ -721,9 +721,9 @@ export const termsDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**Teachers** are responsible for the material they upload, for reviewing AI-generated content before using it with students, and — when they add students to a roster, create a class, or share a quiz — for having the authority and any parental or institutional consent required.`,
-              az: `**Müəllimlər** yüklədikləri materiala, AI tərəfindən yaradılan məzmunu şagirdlərlə istifadə etməzdən əvvəl yoxlamağa və — şagirdləri siyahıya əlavə etdikdə, sinif yaratdıqda və ya test paylaşdıqda — tələb olunan səlahiyyətə və valideyn və ya müəssisə razılığına malik olmağa görə məsuliyyət daşıyırlar.`,
-              ru: `**Учителя** отвечают за загружаемые материалы, за проверку сгенерированного ИИ контента перед его использованием с учениками и — при добавлении учеников в список, создании класса или предоставлении теста — за наличие необходимых полномочий и согласия родителей или учреждения.`,
+              en: `**Teachers** are responsible for the material they upload, for reviewing AI-generated content before using it with students, and – when they add students to a roster, create a class, or share a quiz – for having the authority and any parental or institutional consent required.`,
+              az: `**Müəllimlər** yüklədikləri materiala, AI tərəfindən yaradılan məzmunu şagirdlərlə istifadə etməzdən əvvəl yoxlamağa və – şagirdləri siyahıya əlavə etdikdə, sinif yaratdıqda və ya test paylaşdıqda – tələb olunan səlahiyyətə və valideyn və ya müəssisə razılığına malik olmağa görə məsuliyyət daşıyırlar.`,
+              ru: `**Учителя** отвечают за загружаемые материалы, за проверку сгенерированного ИИ контента перед его использованием с учениками и – при добавлении учеников в список, создании класса или предоставлении теста – за наличие необходимых полномочий и согласия родителей или учреждения.`,
             },
             {
               en: `**Students** agree to use the Service honestly and lawfully and not to disrupt classes, assignments, or other users.`,
@@ -855,7 +855,7 @@ export const termsDoc: LegalDocContent = {
           p: {
             en: `Organizations and authorized users may post teaching positions, and teachers may apply. When you apply, your selected profile information and CV are shared with the organization that posted the job. Job posts must be genuine, lawful, and non-discriminatory. ${B} is not a party to any employment relationship, does not verify posts, applicants, or organizations, and does not guarantee any hiring outcome. You are responsible for your own hiring and application decisions.`,
             az: `Qurumlar və səlahiyyətli istifadəçilər müəllim vakansiyaları yerləşdirə bilər, müəllimlər isə müraciət edə bilər. Müraciət etdiyiniz zaman seçdiyiniz profil məlumatları və CV vakansiyanı yerləşdirən quruma ötürülür. Vakansiya elanları həqiqi, qanuni və ayrı-seçkiliyə yol verməyən olmalıdır. ${B} heç bir əmək münasibətinin tərəfi deyil, elanları, müraciət edənləri və ya qurumları yoxlamır və heç bir işə qəbul nəticəsinə zəmanət vermir. İşə qəbul və müraciət qərarlarınıza görə özünüz məsuliyyət daşıyırsınız.`,
-            ru: `Организации и уполномоченные пользователи могут размещать преподавательские вакансии, а учителя — откликаться. Когда вы откликаетесь, выбранные вами данные профиля и резюме передаются организации, разместившей вакансию. Объявления о вакансиях должны быть подлинными, законными и недискриминационными. ${B} не является стороной каких-либо трудовых отношений, не проверяет объявления, кандидатов или организации и не гарантирует какой-либо результат найма. Вы сами отвечаете за свои решения о найме и отклике.`,
+            ru: `Организации и уполномоченные пользователи могут размещать преподавательские вакансии, а учителя – откликаться. Когда вы откликаетесь, выбранные вами данные профиля и резюме передаются организации, разместившей вакансию. Объявления о вакансиях должны быть подлинными, законными и недискриминационными. ${B} не является стороной каких-либо трудовых отношений, не проверяет объявления, кандидатов или организации и не гарантирует какой-либо результат найма. Вы сами отвечаете за свои решения о найме и отклике.`,
           },
         },
       ],
@@ -945,7 +945,7 @@ export const termsDoc: LegalDocContent = {
           p: {
             en: `The Service is provided "as is" and "as available" without warranties of any kind, whether express or implied, to the fullest extent permitted by law. We do not warrant that the Service will be uninterrupted, error-free, or secure, or that content will be accurate.`,
             az: `Xidmət qanunla icazə verilən ən geniş həcmdə "olduğu kimi" və "mövcud olduğu kimi", açıq və ya nəzərdə tutulan hər hansı zəmanət olmadan təqdim olunur. Xidmətin fasiləsiz, səhvsiz və ya təhlükəsiz olacağına, yaxud məzmunun dəqiq olacağına zəmanət vermirik.`,
-            ru: `Сервис предоставляется «как есть» и «по мере доступности» без каких-либо гарантий, явных или подразумеваемых, в максимально допустимой законом степени. Мы не гарантируем, что Сервис будет бесперебойным, безошибочным или безопасным, а контент — точным.`,
+            ru: `Сервис предоставляется «как есть» и «по мере доступности» без каких-либо гарантий, явных или подразумеваемых, в максимально допустимой законом степени. Мы не гарантируем, что Сервис будет бесперебойным, безошибочным или безопасным, а контент – точным.`,
           },
         },
       ],

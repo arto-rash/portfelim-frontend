@@ -325,7 +325,7 @@ export default function StudentQuizPage() {
                                   chosen >= 0 ? "border-brand-300 bg-brand-50/50" : "border-slate-200"
                                 }`}
                               >
-                                <option value={-1}>—</option>
+                                <option value={-1}>–</option>
                                 {q.options.map((_, oi) => (
                                   <option key={oi} value={oi}>
                                     {LETTERS[oi] ?? oi + 1}
@@ -348,7 +348,7 @@ export default function StudentQuizPage() {
                           setAnswers((a) => ({ ...a, [q.id]: next as number[] }))
                         }
                         handleLabel={(pos, total) =>
-                          `${t("order_move_handle")} — ${pos + 1}/${total}`
+                          `${t("order_move_handle")} – ${pos + 1}/${total}`
                         }
                         announce={(pos, total) => `${t("order_moved_to")} ${pos + 1}/${total}`}
                         rowClassName="px-2 py-2 text-sm"

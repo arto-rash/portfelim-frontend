@@ -581,7 +581,7 @@ function Editor() {
                   className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
                   title={t("bloom_mix")}
                 >
-                  <option value="">Bloom —</option>
+                  <option value="">Bloom –</option>
                   {(["remember", "understand", "apply", "analyze", "evaluate", "create"] as const).map((b) => (
                     <option key={b} value={b}>
                       {t(`bloom_${b}` as MessageKey)}

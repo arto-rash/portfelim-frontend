@@ -66,7 +66,7 @@ export const SUBPROCESSORS: { name: string; purpose: string }[] = [
   {
     name: "Cloudflare (R2 object storage)",
     purpose:
-      "storing uploaded files — teaching materials, images, PDFs, profile photos, CVs, organization logos — and encrypted backups",
+      "storing uploaded files – teaching materials, images, PDFs, profile photos, CVs, organization logos – and encrypted backups",
   },
   {
     name: "Resend",
