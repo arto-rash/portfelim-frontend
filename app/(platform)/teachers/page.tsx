@@ -481,9 +481,17 @@ function TeacherRow({ teacher, taxonomy }: { teacher: TeacherCard; taxonomy: Tax
             {teacher.rates.map((rate) => (
               <li key={rate.mode} className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-xs text-slate-500">{labelOf(rate.mode)}</span>
-                <span className="shrink-0 text-sm font-bold text-slate-900">
-                  {formatPrice(rate.price_azn)}{" "}
-                  <span className="font-normal text-slate-400">{t("price_per_hour")}</span>
+                <span className="shrink-0 text-right text-sm font-bold text-slate-900">
+                  {rate.unit === "lesson"
+                    ? `${formatPrice(rate.price_azn)} ${t("rate_unit_lesson")} · ${rate.duration_minutes} ${t("t_price_min_unit")}`
+                    : rate.unit === "month"
+                      ? `${formatPrice(rate.price_azn)} ${t("rate_unit_month")} · ${rate.lessons_per_month} ${t("rate_lessons_short")}`
+                      : `${formatPrice(rate.price_azn)} ${t("azn_per_hour")}`}
+                  {rate.unit !== "hour" && rate.hourly_azn && (
+                    <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                      ≈{formatPrice(rate.hourly_azn)} {t("azn_per_hour")}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

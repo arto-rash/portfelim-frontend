@@ -14,6 +14,7 @@ import {
   type WorkExperience,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
+import { RateFields, draftFromRate, draftToPayload, emptyRateDraft, type RateDraft } from "@/components/profile/RateEditor";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
@@ -107,7 +108,7 @@ function PublicProfileEditor() {
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   /** mode -> price as typed. A missing key means the mode isn't offered. */
-  const [rates, setRates] = useState<Record<string, string>>({});
+  const [rates, setRates] = useState<Record<string, RateDraft>>({});
   const [contacts, setContacts] = useState<Record<string, string>>({});
   const [moreContacts, setMoreContacts] = useState(false);
 
@@ -135,7 +136,7 @@ function PublicProfileEditor() {
     setPrograms(p.programs ?? []);
     setCity(p.city ?? "");
     setDistrict(p.district ?? "");
-    setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])));
+    setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, draftFromRate(r)])));
     setContacts(
       Object.fromEntries(Object.entries(p.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
     );
@@ -181,8 +182,8 @@ function PublicProfileEditor() {
           programs,
           // Only modes with a usable number are sent; the rest are withdrawn.
           rates: Object.entries(rates)
-            .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
-            .map(([mode, price]) => ({ mode: mode as TeachingMode, price_azn: Number(price) })),
+            .map(([mode, draft]) => draftToPayload(mode, draft))
+            .filter((r): r is NonNullable<typeof r> => r !== null),
           ...Object.fromEntries(
             Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
           ),
@@ -564,7 +565,7 @@ function PublicProfileEditor() {
                 return (
                   <div
                     key={mode.slug}
-                    className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                    className="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2"
                   >
                     <input
                       type="checkbox"
@@ -573,7 +574,7 @@ function PublicProfileEditor() {
                       onChange={(e) =>
                         setRates((prev) => {
                           const next = { ...prev };
-                          if (e.target.checked) next[mode.slug] = "";
+                          if (e.target.checked) next[mode.slug] = emptyRateDraft();
                           else delete next[mode.slug];
                           return next;
                         })
@@ -583,21 +584,13 @@ function PublicProfileEditor() {
                     <label htmlFor={`mode-${mode.slug}`} className="flex-1 text-sm text-slate-700">
                       {mode.label}
                     </label>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.5"
-                      disabled={!on}
-                      value={rates[mode.slug] ?? ""}
-                      onChange={(e) =>
-                        setRates((prev) => ({ ...prev, [mode.slug]: e.target.value }))
-                      }
-                      placeholder="0"
-                      aria-label={mode.label}
-                      className="w-24 rounded-lg border border-slate-200 px-2 py-1 text-sm disabled:bg-slate-50 disabled:text-slate-400"
-                    />
-                    <span className="text-xs text-slate-400">{t("azn_per_hour")}</span>
+                    {on && (
+                      <RateFields
+                        draft={rates[mode.slug]}
+                        onChange={(next) => setRates((prev) => ({ ...prev, [mode.slug]: next }))}
+                        ariaPrefix={mode.label}
+                      />
+                    )}
                   </div>
                 );
               })}

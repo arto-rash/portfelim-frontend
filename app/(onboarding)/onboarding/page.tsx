@@ -12,6 +12,7 @@ import {
   type TeacherProfile,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
+import { RateFields, draftFromRate, draftToPayload, emptyRateDraft, type RateDraft } from "@/components/profile/RateEditor";
 import { Confetti } from "@/components/ui/Confetti";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
@@ -95,7 +96,7 @@ function Wizard() {
   const [programs, setPrograms] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
-  const [rates, setRates] = useState<Record<string, string>>({});
+  const [rates, setRates] = useState<Record<string, RateDraft>>({});
   const [contacts, setContacts] = useState<Record<string, string>>({});
   /**
    * Whether WhatsApp has been edited by hand.
@@ -130,7 +131,7 @@ function Wizard() {
         setCity(prof.city ?? "");
         setDistrict(prof.district ?? "");
         setRates(
-          Object.fromEntries((prof.rates ?? []).map((r) => [r.mode, String(Number(r.price_azn))])),
+          Object.fromEntries((prof.rates ?? []).map((r) => [r.mode, draftFromRate(r)])),
         );
         const saved = Object.fromEntries(
           Object.entries(prof.contacts ?? {}).map(([k, v]) => [k, v ?? ""]),
@@ -166,8 +167,8 @@ function Wizard() {
       city: city || null,
       district: district || null,
       rates: Object.entries(rates)
-        .filter(([, price]) => price !== "" && Number.isFinite(Number(price)))
-        .map(([mode, price]) => ({ mode: mode as TeachingMode, price_azn: Number(price) })),
+        .map(([mode, draft]) => draftToPayload(mode, draft))
+        .filter((r): r is NonNullable<typeof r> => r !== null),
       ...Object.fromEntries(
         Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
       ),
@@ -461,7 +462,7 @@ function Wizard() {
                     return (
                       <div
                         key={mode.slug}
-                        className="flex items-center gap-3 rounded-lg border border-line px-3 py-2"
+                        className="flex items-start gap-3 rounded-lg border border-line px-3 py-2"
                       >
                         <input
                           type="checkbox"
@@ -470,7 +471,7 @@ function Wizard() {
                           onChange={(e) =>
                             setRates((prev) => {
                               const copy = { ...prev };
-                              if (e.target.checked) copy[mode.slug] = "";
+                              if (e.target.checked) copy[mode.slug] = emptyRateDraft();
                               else delete copy[mode.slug];
 
                               return copy;
@@ -481,18 +482,13 @@ function Wizard() {
                         <label htmlFor={`ob-mode-${mode.slug}`} className="flex-1 text-sm text-ink">
                           {mode.label}
                         </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.5"
-                          disabled={!on}
-                          value={rates[mode.slug] ?? ""}
-                          onChange={(e) => setRates((prev) => ({ ...prev, [mode.slug]: e.target.value }))}
-                          placeholder="0"
-                          aria-label={mode.label}
-                          className="w-24 rounded-lg border border-line px-2 py-1 text-sm disabled:bg-surface-muted disabled:text-ink-muted"
-                        />
-                        <span className="text-xs text-ink-muted">{t("azn_per_hour")}</span>
+                        {on && (
+                          <RateFields
+                            draft={rates[mode.slug]}
+                            onChange={(next) => setRates((prev) => ({ ...prev, [mode.slug]: next }))}
+                            ariaPrefix={mode.label}
+                          />
+                        )}
                       </div>
                     );
                   })}

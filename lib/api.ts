@@ -496,7 +496,20 @@ export type WorkExperience = {
 /** One of config('teaching.modes') on the backend. */
 export type TeachingMode = "online" | "teacher_place" | "student_place";
 
-export type TeacherRate = { mode: TeachingMode; price_azn: string };
+export type RateUnit = "hour" | "lesson" | "month";
+
+export type TeacherRate = {
+  mode: TeachingMode;
+  /** How the teacher sells: per hour, per lesson, or a monthly abonement. */
+  unit: RateUnit;
+  price_azn: string;
+  /** Lesson length in minutes; set for lesson and month units. */
+  duration_minutes: number | null;
+  /** How many lessons the month buys; month unit only. */
+  lessons_per_month: number | null;
+  /** The normalized per-hour figure comparisons run on (server-derived). */
+  hourly_azn?: string;
+};
 
 /** Contact channels. Only `phone` is required to publish. */
 export type TeacherContacts = {
