@@ -108,7 +108,7 @@ export function SupportWidget() {
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
+                className={`w-fit max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
                   m.from_admin
                     ? "mr-auto rounded-bl-sm bg-surface-subtle text-ink"
                     : "ml-auto rounded-br-sm bg-brand-600 text-white"

@@ -148,7 +148,7 @@ function AdminSupportPage() {
                 {messages.map((m) => (
                   <div
                     key={m.id}
-                    className={`max-w-[75%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
+                    className={`w-fit max-w-[min(34rem,75%)] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
                       m.from_admin
                         ? "ml-auto rounded-br-sm bg-brand-600 text-white"
                         : "mr-auto rounded-bl-sm bg-surface-subtle text-ink"
