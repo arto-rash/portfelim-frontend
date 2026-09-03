@@ -449,6 +449,18 @@ function NewExam() {
             </div>
           )}
 
+          {/* The teacher's own words to the model — the highest-leverage input
+              on the page, so it sits in the main flow rather than buried in
+              the advanced panel. */}
+          <Field label={`${t("extra_instructions")} (${t("optional")})`}>
+            <Textarea
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              rows={3}
+              placeholder={t("instructions_ph")}
+            />
+          </Field>
+
           {/* Advanced — progressive disclosure */}
           <button
             type="button"
@@ -612,14 +624,6 @@ function NewExam() {
                 )}
               </Field>
 
-              <Field label={`${t("extra_instructions")} (${t("optional")})`}>
-                <Textarea
-                  value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
-                  rows={3}
-                  placeholder={t("instructions_ph")}
-                />
-              </Field>
             </div>
           )}
         </Card>
