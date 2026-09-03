@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, MessageCircle, Send } from "lucide-react";
-import { api, type SupportMessage } from "@/lib/api";
+import { api, ApiError, type SupportMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
@@ -25,6 +25,7 @@ export function SupportWidget() {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -77,10 +78,17 @@ export function SupportWidget() {
     const body = draft.trim();
     if (!body || busy) return;
     setBusy(true);
+    setSendError(null);
     try {
       await api.supportSend(body);
       setDraft("");
       await refresh();
+    } catch (err) {
+      // Without this the rejection was swallowed: the message stayed in the
+      // box with no hint that anything had gone wrong.
+      setSendError(
+        err instanceof ApiError && err.status === 429 ? t("support_error_rate") : t("support_error"),
+      );
     } finally {
       setBusy(false);
     }
@@ -118,6 +126,12 @@ export function SupportWidget() {
               </div>
             ))}
           </div>
+
+          {sendError && (
+            <p className="border-t border-line bg-danger-bg px-3 py-2 text-xs text-danger" role="alert">
+              {sendError}
+            </p>
+          )}
 
           <form
             onSubmit={(e) => {
