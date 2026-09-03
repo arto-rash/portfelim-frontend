@@ -17,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Jabish",
     short_name: "Jabish",
     description:
-      "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.",
+      "Profil yaradın, iş elanlarına baxın və imtahan, ev tapşırığı, dərs materiallarını AI ilə hazırlayın – müəllim işi üçün lazım olan hər şey bir yerdə.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#FFFFFF",

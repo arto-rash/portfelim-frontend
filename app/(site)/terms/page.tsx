@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LegalDocClient } from "@/components/site/LegalDocClient";
 
 export const metadata: Metadata = {
-  title: "Terms of Use – Jabish",
+  title: "İstifadə şərtləri – Jabish",
   description:
-    "The terms that govern your use of Jabish – the AI teaching platform for teachers, students, and organizations.",
+    "Jabish platformasından istifadə qaydaları – müəllim, şagird və təşkilatlar üçün AI tədris platforması.",
 };
 
 export default function TermsOfUsePage() {

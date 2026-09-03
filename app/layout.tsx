@@ -18,9 +18,13 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const TITLE = "Jabish – The platform for teachers";
+// Azerbaijani, like the rest of the product: this is what the tab, the
+// share card and the first paint say, and az is the home language.
+// (Metadata is static — it cannot follow the per-user UI language,
+// which lives in localStorage and is unknown at render time.)
+const TITLE = "Jabish – müəllim kabineti";
 const DESCRIPTION =
-  "Build your teaching profile, find jobs, manage lessons and generate AI exams – everything a teacher's career needs in one place.";
+  "Profil yaradın, iş elanlarına baxın və imtahan, ev tapşırığı, dərs materiallarını AI ilə hazırlayın – müəllim işi üçün lazım olan hər şey bir yerdə.";
 
 export const metadata: Metadata = {
   // The app/opengraph-image.png convention emits a relative URL, and og:image

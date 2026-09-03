@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LegalDocClient } from "@/components/site/LegalDocClient";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy – Jabish",
+  title: "Məxfilik siyasəti – Jabish",
   description:
-    "How Jabish collects, uses, shares, and protects the personal data of teachers, students, and organizations who use the platform.",
+    "Jabish müəllim, şagird və təşkilatların şəxsi məlumatlarını necə toplayır, istifadə edir və qoruyur.",
 };
 
 export default function PrivacyPolicyPage() {
