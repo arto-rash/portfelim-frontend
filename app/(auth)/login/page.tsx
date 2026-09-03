@@ -17,6 +17,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Set when a stale confirmation link bounced the visitor here. Read once at
+  // mount from the raw URL: useSearchParams would demand a Suspense boundary
+  // for a purely cosmetic flag.
+  const [staleVerifyLink] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verify") === "invalid",
+  );
   const [submitting, setSubmitting] = useState(false);
 
   /** Shared tail of every way in, so the role gate cannot be bypassed by one. */
@@ -50,6 +56,12 @@ export default function LoginPage() {
     <div className="rounded-[var(--radius-card)] border border-line bg-surface p-8 shadow-card">
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("login_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">{t("log_in")}</p>
+
+      {staleVerifyLink && (
+        <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {t("verify_link_invalid")}
+        </div>
+      )}
 
       {/* Above both doors, because either can fail and the message has to
           land next to the thing that produced it. */}
