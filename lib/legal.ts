@@ -40,7 +40,7 @@ export const CONTACT = {
 } as const;
 
 export const LEGAL_DATES = {
-  lastUpdated: "8 July 2026",
+  lastUpdated: "4 September 2026",
   effective: "8 July 2026",
 } as const;
 
@@ -75,6 +75,11 @@ export const SUBPROCESSORS: { name: string; purpose: string }[] = [
   {
     name: "DigitalOcean",
     purpose: "cloud hosting for our application servers and database",
+  },
+  {
+    name: "Vercel",
+    purpose:
+      "hosting our websites and deriving the coarse location used in our aggregated site analytics",
   },
   {
     name: "Optical character recognition providers (e.g. Mistral, Cloudflare), where used",

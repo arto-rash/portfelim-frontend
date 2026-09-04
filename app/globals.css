@@ -442,3 +442,12 @@ math-field::part(menu-toggle) {
   transform-origin: bottom right;
   animation: support-pop-out 0.15s ease-in forwards;
 }
+
+/* Cəbiş face: the gentle bob for mood="happy" (shared with the marketing site). */
+@keyframes cebis-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4%); }
+}
+.cebis-bob {
+  animation: cebis-bob 2.4s ease-in-out infinite;
+}

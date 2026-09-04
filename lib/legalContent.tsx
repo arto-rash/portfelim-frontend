@@ -587,6 +587,13 @@ export const privacyDoc: LegalDocContent = {
             ru: `Мы используем только те файлы cookie и локальное хранилище браузера, которые необходимы для работы сервиса – главным образом, чтобы вы оставались в системе и чтобы запоминать базовые настройки, такие как язык интерфейса и выбранная организация. Мы не используем рекламные или сторонние отслеживающие файлы cookie. Вы можете очистить эти данные в настройках браузера, но тогда вы выйдете из системы.`,
           },
         },
+        {
+          p: {
+            en: `**Site analytics.** We measure how our websites are used with our own cookieless, privacy-friendly analytics. Nothing is stored in your browser for this purpose. On each page view our servers receive the page address, the referring page, your browser type, screen size and a coarse location derived from your IP address. Your IP address and browser signature are combined with a secret that changes every month into a one-way hash that cannot be traced back to you, and they are not stored in raw form. Reports are aggregated and kept for up to two years. Browsers that send the Global Privacy Control signal are not counted.`,
+            az: `**Sayt analitikası.** Saytlarımızın necə istifadə olunduğunu öz kukisiz, məxfiliyə hörmət edən analitika sistemimizlə ölçürük. Bu məqsədlə brauzerinizdə heç nə saxlanılmır. Hər səhifə baxışında serverlərimiz səhifənin ünvanını, keçid edilən səhifəni, brauzerinizin növünü, ekran ölçüsünü və IP ünvanınızdan çıxarılan təxmini məkanı alır. IP ünvanınız və brauzer imzanız hər ay dəyişən gizli açarla birləşdirilərək sizə qaytarıla bilməyən birtərəfli heşə çevrilir və xam şəkildə saxlanılmır. Hesabatlar ümumiləşdirilir və ən çox iki il saxlanılır. Global Privacy Control siqnalı göndərən brauzerlər sayılmır.`,
+            ru: `**Аналитика сайта.** Мы измеряем использование наших сайтов собственной аналитикой без cookie, уважающей приватность. Для этого в вашем браузере ничего не сохраняется. При каждом просмотре страницы наши серверы получают адрес страницы, страницу перехода, тип браузера, размер экрана и приблизительное местоположение, определённое по IP-адресу. IP-адрес и сигнатура браузера объединяются с секретом, меняющимся каждый месяц, в необратимый хеш, который нельзя связать с вами, и в исходном виде не хранятся. Отчёты агрегируются и хранятся не более двух лет. Браузеры, отправляющие сигнал Global Privacy Control, не учитываются.`,
+          },
+        },
       ],
     },
     {

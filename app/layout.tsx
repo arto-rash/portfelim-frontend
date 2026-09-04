@@ -5,6 +5,7 @@ import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
 import { MotionProvider } from "@/components/ui/motion";
+import { AnalyticsMount } from "@/components/analytics/AnalyticsMount";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext", "cyrillic"],
@@ -64,7 +65,10 @@ export default function RootLayout({
         <I18nProvider>
           <MotionProvider>
             <ConfirmProvider>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                <AnalyticsMount />
+                {children}
+              </AuthProvider>
             </ConfirmProvider>
           </MotionProvider>
         </I18nProvider>

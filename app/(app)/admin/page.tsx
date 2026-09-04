@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  BarChart3,
   Briefcase,
   Crown,
   FileText,
@@ -148,6 +149,7 @@ function AdminDashboard() {
 
       {/* Quick actions */}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <QuickLink href="/admin/analytics" icon={BarChart3} label={t("nav_admin_analytics")} />
         <QuickLink href="/admin/users" icon={Users} label={t("nav_admin_users")} />
         <QuickLink href="/admin/jobs" icon={Briefcase} label={t("nav_admin_jobs")} />
         <QuickLink href="/admin/resources" icon={FolderOpen} label={t("nav_admin_resources")} />

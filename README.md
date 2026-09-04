@@ -20,6 +20,21 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Environment
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | local + Vercel | API base, including `/api` (e.g. `https://api.jabish.az/api`) |
+| `NEXT_PUBLIC_SITE_URL` | Vercel | The marketing origin (`https://jabish.az`); teacher cards link to profiles there |
+| `ANALYTICS_INGEST_SECRET` | Vercel, server-only | Shared with the API; lets `/api/pulse` forward the visitor's real IP and location for analytics |
+| `NEXT_PUBLIC_ANALYTICS_DEBUG` | local only | `1` sends page views from localhost too |
+
+Page views are posted to the same-origin `/api/pulse` route by
+`components/analytics/PageViewTracker.tsx` and forwarded to the API by
+`lib/analyticsServer.ts` (identical copies live in the landing repo). Admins'
+own visits are dropped by the API; on jabish.az open `?jb_ignore=1` once to
+exclude your browser.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -728,6 +728,59 @@ export type RevenueReport = {
   purchases: Paginated<RevenueRow>;
 };
 
+export type AnalyticsSite = "all" | "landing" | "app";
+
+export type AnalyticsDimension =
+  | "pages"
+  | "entry_pages"
+  | "referrers"
+  | "utm_sources"
+  | "utm_campaigns"
+  | "devices"
+  | "browsers"
+  | "os"
+  | "countries"
+  | "cities"
+  | "languages"
+  | "teachers";
+
+export type AnalyticsSummary = {
+  pageviews: number;
+  visits: number;
+  visitors: number;
+  users: number;
+  signups: number;
+  views_per_visit: number;
+  bounce_rate: number;
+  avg_visit_seconds: number;
+};
+
+/** One row of a breakdown; `label` is set where the key needs a name (teachers). */
+export type AnalyticsBreakdownRow = {
+  key: string;
+  label?: string | null;
+  pageviews: number;
+  visitors: number;
+  contact_reveals?: number;
+};
+
+export type AnalyticsReport = {
+  range: { from: string; to: string; days: number };
+  summary: AnalyticsSummary & { live_visitors: number };
+  /** The window of equal length just before `range`, for deltas. */
+  previous: AnalyticsSummary;
+  series: {
+    day: string;
+    pageviews: number;
+    visits: number;
+    visitors: number;
+    users: number;
+    signups: number;
+  }[];
+  breakdowns: Record<AnalyticsDimension, AnalyticsBreakdownRow[]>;
+  events: { contact_reveal: number };
+};
+
 export type RecentSet = {
   id: number;
   group_id: string | null;
@@ -1124,6 +1177,32 @@ export const api = {
     if (params.page) search.set("page", String(params.page));
     const qs = search.toString();
     return request<RevenueReport>(`/admin/revenue${qs ? `?${qs}` : ""}`);
+  },
+
+  adminAnalytics: (params: { from?: string; to?: string; site?: AnalyticsSite } = {}) => {
+    const search = new URLSearchParams();
+    if (params.from) search.set("from", params.from);
+    if (params.to) search.set("to", params.to);
+    if (params.site && params.site !== "all") search.set("site", params.site);
+    const qs = search.toString();
+    return request<AnalyticsReport>(`/admin/analytics${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+  },
+
+  adminAnalyticsBreakdown: (params: {
+    dimension: AnalyticsDimension;
+    from?: string;
+    to?: string;
+    site?: AnalyticsSite;
+    page?: number;
+  }) => {
+    const search = new URLSearchParams({ dimension: params.dimension });
+    if (params.from) search.set("from", params.from);
+    if (params.to) search.set("to", params.to);
+    if (params.site && params.site !== "all") search.set("site", params.site);
+    if (params.page) search.set("page", String(params.page));
+    return request<Paginated<AnalyticsBreakdownRow>>(`/admin/analytics/breakdown?${search.toString()}`, {
+      cache: "no-store",
+    });
   },
 
   adminUsers: (params: { q?: string; role?: string; page?: number } = {}) => {

@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Briefcase,
   Building2,
   CalendarDays,
@@ -56,6 +57,7 @@ export function navFor(user: User): NavConfig {
           labelKey: "nav_group_manage",
           items: [
             { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
+            { labelKey: "nav_admin_analytics", href: "/admin/analytics", icon: BarChart3 },
             { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
             ...(FEATURES.orgs
               ? [{ labelKey: "nav_admin_orgs" as MessageKey, href: "/admin/orgs", icon: Building2 }]
