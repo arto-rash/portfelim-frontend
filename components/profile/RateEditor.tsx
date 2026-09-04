@@ -1,16 +1,22 @@
 "use client";
 
+import { useId, useState } from "react";
 import type { RateUnit, TeacherRate, TeachingMode } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { priceLabel } from "@/lib/priceLabel";
+import { Chips } from "@/components/ui/Chips";
+import { Field } from "@/components/ui/Field";
+import { UnitInput } from "@/components/ui/UnitInput";
 
 /**
- * One mode's price, in the unit the teacher actually sells in.
+ * One teaching mode's price, in the unit the teacher actually sells in.
  *
  * Shared between onboarding step 4 and the profile editor so the two can
- * never drift. The unit select reveals what the unit needs: a lesson needs
- * its length, an abonement needs the length and how many lessons the month
- * buys. Under the fields, a live preview of exactly what students will see —
- * including the ≈/saat equivalent used for comparisons — so a teacher
+ * never drift. The card asks in decision order: how you charge (by the hour,
+ * per lesson, or a monthly plan), how much, then only what that unit needs —
+ * a lesson needs its length, a plan needs the length and how many lessons a
+ * month buys. Under the fields sits the exact line students will see on the
+ * public card, with the ≈/saat equivalent search compares on, so a teacher
  * understands how they'll rank before saving, not after.
  */
 
@@ -24,6 +30,8 @@ export type RateDraft = {
 };
 
 export const DURATION_PRESETS = [45, 60, 90, 120];
+/** One to four lessons a week — the shapes almost every monthly plan takes. */
+export const LESSONS_PRESETS = [4, 8, 12, 16];
 
 export function emptyRateDraft(): RateDraft {
   return { price: "", unit: "hour", duration: "", lessons: "" };
@@ -63,10 +71,124 @@ function hourlyEquivalent(d: RateDraft): number | null {
   return price;
 }
 
-const inputCls =
-  "rounded-lg border border-line bg-surface px-2 py-1 text-sm outline-none transition-colors focus:border-brand-400 disabled:bg-surface-muted disabled:text-ink-muted";
+/**
+ * "1,5" -> "1.5": digits and one point, two decimals, six integer digits (the
+ * server caps at 100000). AZ/RU keyboards and the iOS decimal pad type ",".
+ */
+function sanitizeDecimal(raw: string): string {
+  const s = raw.replace(",", ".").replace(/[^\d.]/g, "");
+  const [int = "", ...rest] = s.split(".");
+  const intClean = int.replace(/^0+(?=\d)/, "").slice(0, 6);
+  if (rest.length === 0) return intClean;
 
-export function RateFields({
+  return `${intClean}.${rest.join("").slice(0, 2)}`;
+}
+
+/** Digits only, no leading zeros, three digits at most (300 is the largest legal value). */
+function sanitizeInt(raw: string): string {
+  return raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
+}
+
+/**
+ * Preset chips plus a "Başqa" chip that reveals exactly one input — the
+ * donation-form pattern. The revealed box stays open while the teacher types,
+ * even when the digits so far happen to equal a preset ("4" on the way to
+ * "40"): that preset lights up, the box does not vanish under the cursor.
+ */
+function PresetOrCustom({
+  label,
+  ariaLabel,
+  presets,
+  chipUnit,
+  suffix,
+  value,
+  onChange,
+  min,
+  max,
+  rangeText,
+  hint,
+}: {
+  label: string;
+  ariaLabel: string;
+  presets: readonly number[];
+  /** Appended to every preset chip: "60 dəq", "8 dərs". */
+  chipUnit: string;
+  /** Pinned inside the custom box: "dəq", "dərs/ay". */
+  suffix: string;
+  value: string;
+  onChange: (v: string) => void;
+  min: number;
+  max: number;
+  /** Doubles as the neutral hint under an empty custom box and the error when out of range. */
+  rangeText: string;
+  hint?: string;
+}) {
+  const { t } = useI18n();
+  const inputId = useId();
+  const isPresetValue = (v: string) => v !== "" && presets.includes(Number(v));
+  // A saved custom value opens the box on mount; from then on the box is the
+  // teacher's to close by picking a preset, never by emptying it. Focus only
+  // follows a click on "Başqa" — a box that opened because a saved value was
+  // loaded must not steal focus from the top of the page.
+  const [customOpen, setCustomOpen] = useState(() => value !== "" && !isPresetValue(value));
+  const [focusCustom, setFocusCustom] = useState(false);
+
+  const n = Number(value);
+  const isPreset = isPresetValue(value);
+  const showCustom = customOpen || (value !== "" && !isPreset);
+  const chipValue = isPreset ? value : showCustom ? "custom" : "";
+  const outOfRange = value !== "" && (n < min || n > max);
+
+  const options = [
+    ...presets.map((p) => ({ id: String(p), label: `${p} ${chipUnit}` })),
+    { id: "custom", label: t("rate_other") },
+  ];
+
+  return (
+    <Field
+      label={label}
+      htmlFor={showCustom ? inputId : undefined}
+      hint={showCustom && value === "" ? rangeText : hint}
+      error={outOfRange ? rangeText : null}
+    >
+      <div className="mt-1 space-y-2">
+        <Chips
+          ariaLabel={ariaLabel}
+          options={options}
+          value={chipValue}
+          onChange={(id) => {
+            if (id === "custom") {
+              onChange("");
+              setCustomOpen(true);
+              setFocusCustom(true);
+            } else {
+              onChange(id);
+              setCustomOpen(false);
+            }
+          }}
+        />
+        {showCustom && (
+          <UnitInput
+            id={inputId}
+            inputMode="numeric"
+            autoFocus={focusCustom}
+            suffix={suffix}
+            invalid={outOfRange}
+            aria-label={ariaLabel}
+            value={value}
+            onChange={(e) => {
+              setCustomOpen(true);
+              onChange(sanitizeInt(e.target.value));
+            }}
+            className="w-full sm:max-w-[10rem]"
+          />
+        )}
+      </div>
+    </Field>
+  );
+}
+
+function RateFields({
   draft,
   onChange,
   ariaPrefix,
@@ -76,106 +198,157 @@ export function RateFields({
   ariaPrefix: string;
 }) {
   const { t } = useI18n();
+  const priceId = useId();
 
-  const unitLabel: Record<RateUnit, string> = {
+  const unitSuffix: Record<RateUnit, string> = {
     hour: t("azn_per_hour"),
     lesson: t("rate_unit_lesson"),
     month: t("rate_unit_month"),
   };
+  const unitOptions: { id: RateUnit; label: string }[] = [
+    { id: "hour", label: t("rate_unit_hour_label") },
+    { id: "lesson", label: t("rate_unit_lesson_label") },
+    { id: "month", label: t("rate_unit_month_label") },
+  ];
 
-  const equiv = hourlyEquivalent(draft);
-  const needsDuration = draft.unit !== "hour";
-  const isCustomDuration =
-    draft.duration !== "" && !DURATION_PRESETS.includes(Number(draft.duration));
+  const switchUnit = (unit: RateUnit) =>
+    onChange({
+      ...draft,
+      unit,
+      // Seed the usual starting points the moment they become relevant, but
+      // never overwrite something the teacher already typed — flipping units
+      // while deciding must not cost them a value. The payload builder drops
+      // whatever the chosen unit does not use.
+      duration: unit === "hour" ? draft.duration : draft.duration || "60",
+      lessons: unit === "month" ? draft.lessons || "12" : draft.lessons,
+    });
+
+  const price = Number(draft.price);
+  const duration = Number(draft.duration);
+  const lessons = Number(draft.lessons);
+  const complete =
+    price > 0 && (draft.unit === "hour" || duration > 0) && (draft.unit !== "month" || lessons > 0);
+  const preview = complete
+    ? priceLabel(
+        {
+          unit: draft.unit,
+          price_azn: draft.price,
+          duration_minutes: draft.duration,
+          lessons_per_month: draft.lessons,
+          hourly_azn: hourlyEquivalent(draft),
+        },
+        t,
+      )
+    : null;
 
   return (
-    <div className="flex-1 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.5"
-          value={draft.price}
-          onChange={(e) => onChange({ ...draft, price: e.target.value })}
-          placeholder="0"
-          aria-label={`${ariaPrefix}: ${t("rate_price")}`}
-          className={`${inputCls} w-24`}
-        />
-        <select
-          value={draft.unit}
-          onChange={(e) => {
-            const unit = e.target.value as RateUnit;
-            // 60 is the sensible starting point the moment a duration becomes
-            // relevant; the teacher adjusts from there rather than from "".
-            onChange({
-              ...draft,
-              unit,
-              duration: unit === "hour" ? "" : draft.duration || "60",
-            });
-          }}
-          aria-label={`${ariaPrefix}: ${t("rate_unit")}`}
-          className={`${inputCls} py-[5px]`}
-        >
-          {(Object.keys(unitLabel) as RateUnit[]).map((u) => (
-            <option key={u} value={u}>
-              {unitLabel[u]}
-            </option>
-          ))}
-        </select>
-
-        {draft.unit === "month" && (
-          <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input
-              type="number"
-              min={1}
-              max={60}
-              value={draft.lessons}
-              onChange={(e) => onChange({ ...draft, lessons: e.target.value })}
-              placeholder="12"
-              aria-label={`${ariaPrefix}: ${t("rate_lessons_per_month")}`}
-              className={`${inputCls} w-16`}
-            />
-            {t("rate_lessons_suffix")}
-          </label>
-        )}
-      </div>
-
-      {needsDuration && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-ink-muted">{t("rate_duration")}:</span>
-          {DURATION_PRESETS.map((minutes) => (
-            <button
-              key={minutes}
-              type="button"
-              onClick={() => onChange({ ...draft, duration: String(minutes) })}
-              className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
-                Number(draft.duration) === minutes
-                  ? "border-brand-300 bg-brand-50 text-brand-700"
-                  : "border-line bg-surface text-ink-secondary hover:border-line-strong"
-              }`}
-            >
-              {minutes}
-            </button>
-          ))}
-          <input
-            type="number"
-            min={15}
-            max={300}
-            value={isCustomDuration ? draft.duration : ""}
-            onChange={(e) => onChange({ ...draft, duration: e.target.value })}
-            placeholder={t("rate_duration_custom")}
-            aria-label={`${ariaPrefix}: ${t("rate_duration")}`}
-            className={`${inputCls} w-20 px-2 py-0.5 text-xs`}
+    <div className="space-y-4">
+      <Field label={t("rate_unit")}>
+        <div className="mt-1">
+          <Chips
+            ariaLabel={`${ariaPrefix}: ${t("rate_unit")}`}
+            options={unitOptions}
+            value={draft.unit}
+            onChange={switchUnit}
           />
-          <span className="text-xs text-ink-muted">{t("t_price_min_unit")}</span>
         </div>
+      </Field>
+
+      <Field label={t("rate_price")} htmlFor={priceId}>
+        <UnitInput
+          id={priceId}
+          inputMode="decimal"
+          suffix={unitSuffix[draft.unit]}
+          value={draft.price}
+          onChange={(e) => onChange({ ...draft, price: sanitizeDecimal(e.target.value) })}
+          className="w-full sm:max-w-[14rem]"
+        />
+      </Field>
+
+      {draft.unit !== "hour" && (
+        <PresetOrCustom
+          label={t("rate_duration")}
+          ariaLabel={`${ariaPrefix}: ${t("rate_duration")}`}
+          presets={DURATION_PRESETS}
+          chipUnit={t("t_price_min_unit")}
+          suffix={t("t_price_min_unit")}
+          value={draft.duration}
+          onChange={(duration) => onChange({ ...draft, duration })}
+          min={15}
+          max={300}
+          rangeText={t("rate_duration_range")}
+        />
       )}
 
-      {equiv !== null && draft.unit !== "hour" && (
-        <p className="text-xs text-ink-muted">
-          ≈{Number(equiv.toFixed(2))} {t("azn_per_hour")} — {t("rate_equiv_hint")}
-        </p>
+      {draft.unit === "month" && (
+        <PresetOrCustom
+          label={t("rate_lessons_per_month")}
+          ariaLabel={`${ariaPrefix}: ${t("rate_lessons_per_month")}`}
+          presets={LESSONS_PRESETS}
+          chipUnit={t("rate_lessons_short")}
+          suffix={t("rate_lessons_suffix")}
+          value={draft.lessons}
+          onChange={(lessons) => onChange({ ...draft, lessons })}
+          min={1}
+          max={60}
+          rangeText={t("rate_lessons_range")}
+          hint={t("rate_lessons_hint")}
+        />
+      )}
+
+      {/* The same formatter the directory uses, fed the unsaved draft. */}
+      <div className="rounded-[var(--radius-control)] bg-surface-subtle px-3 py-2">
+        <p className="text-xs text-ink-muted">{t("rate_preview_title")}</p>
+        {preview ? (
+          <>
+            <p className="mt-0.5 text-sm font-bold text-ink">
+              {preview.main}
+              {preview.hint && (
+                <span className="ml-1.5 text-[11px] font-normal text-ink-muted">{preview.hint}</span>
+              )}
+            </p>
+            {draft.unit !== "hour" && <p className="mt-0.5 text-xs text-ink-muted">{t("rate_equiv_hint")}</p>}
+          </>
+        ) : (
+          <p className="mt-0.5 text-sm text-ink-muted">{t("rate_preview_empty")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One teaching mode as a card: the checkbox puts the mode on offer, and the
+ * rate fields unfold beneath it. `value` null means "not offered"; `onChange`
+ * null means the teacher just unticked it.
+ */
+export function RateModeCard({
+  mode,
+  value,
+  onChange,
+}: {
+  mode: { slug: string; label: string };
+  value: RateDraft | null;
+  onChange: (next: RateDraft | null) => void;
+}) {
+  const id = useId();
+
+  return (
+    <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2.5">
+      <label htmlFor={id} className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+        <input
+          id={id}
+          type="checkbox"
+          checked={value !== null}
+          onChange={(e) => onChange(e.target.checked ? emptyRateDraft() : null)}
+          className="h-4 w-4 accent-brand-600"
+        />
+        <span className="font-medium">{mode.label}</span>
+      </label>
+      {value && (
+        <div className="mt-3 border-t border-line pt-3">
+          <RateFields draft={value} onChange={onChange} ariaPrefix={mode.label} />
+        </div>
       )}
     </div>
   );

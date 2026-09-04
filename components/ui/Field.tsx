@@ -10,16 +10,23 @@ export function Field({
   label,
   hint,
   error,
+  htmlFor,
   children,
 }: {
   label?: string;
   hint?: string;
   error?: string | null;
+  /** Pass when the field holds exactly one control, so the label focuses it. */
+  htmlFor?: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      {label && <label className="block text-sm font-medium text-ink-secondary">{label}</label>}
+      {label && (
+        <label htmlFor={htmlFor} className="block text-sm font-medium text-ink-secondary">
+          {label}
+        </label>
+      )}
       {children}
       {hint && !error && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}

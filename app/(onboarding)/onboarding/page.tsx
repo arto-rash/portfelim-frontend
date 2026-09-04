@@ -8,11 +8,10 @@ import {
   api,
   ApiError,
   type Taxonomy,
-  type TeachingMode,
   type TeacherProfile,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
-import { RateFields, draftFromRate, draftToPayload, emptyRateDraft, type RateDraft } from "@/components/profile/RateEditor";
+import { RateModeCard, draftFromRate, draftToPayload, type RateDraft } from "@/components/profile/RateEditor";
 import { Confetti } from "@/components/ui/Confetti";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
@@ -456,42 +455,22 @@ function Wizard() {
 
               <Field label={t("modes_and_rates")}>
                 <div className="space-y-2">
-                  {(taxonomy?.modes ?? []).map((mode) => {
-                    const on = rates[mode.slug] !== undefined;
+                  {(taxonomy?.modes ?? []).map((mode) => (
+                    <RateModeCard
+                      key={mode.slug}
+                      mode={mode}
+                      value={rates[mode.slug] ?? null}
+                      onChange={(next) =>
+                        setRates((prev) => {
+                          const copy = { ...prev };
+                          if (next) copy[mode.slug] = next;
+                          else delete copy[mode.slug];
 
-                    return (
-                      <div
-                        key={mode.slug}
-                        className="flex items-start gap-3 rounded-lg border border-line px-3 py-2"
-                      >
-                        <input
-                          type="checkbox"
-                          id={`ob-mode-${mode.slug}`}
-                          checked={on}
-                          onChange={(e) =>
-                            setRates((prev) => {
-                              const copy = { ...prev };
-                              if (e.target.checked) copy[mode.slug] = emptyRateDraft();
-                              else delete copy[mode.slug];
-
-                              return copy;
-                            })
-                          }
-                          className="h-4 w-4 accent-brand-600"
-                        />
-                        <label htmlFor={`ob-mode-${mode.slug}`} className="flex-1 text-sm text-ink">
-                          {mode.label}
-                        </label>
-                        {on && (
-                          <RateFields
-                            draft={rates[mode.slug]}
-                            onChange={(next) => setRates((prev) => ({ ...prev, [mode.slug]: next }))}
-                            ariaPrefix={mode.label}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
+                          return copy;
+                        })
+                      }
+                    />
+                  ))}
                 </div>
               </Field>
             </>

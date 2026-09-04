@@ -10,11 +10,10 @@ import {
   type Certificate,
   type Taxonomy,
   type TeacherProfile,
-  type TeachingMode,
   type WorkExperience,
 } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
-import { RateFields, draftFromRate, draftToPayload, emptyRateDraft, type RateDraft } from "@/components/profile/RateEditor";
+import { RateModeCard, draftFromRate, draftToPayload, type RateDraft } from "@/components/profile/RateEditor";
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
@@ -553,47 +552,28 @@ function PublicProfileEditor() {
             )}
           </div>
 
-          {/* One hourly rate per way of teaching. Clearing the price withdraws
-              that mode — the row existing IS the offer. */}
+          {/* One rate per way of teaching, in whatever unit the teacher sells
+              in. Clearing the price withdraws that mode — the card being
+              ticked IS the offer. */}
           <div>
             <label className={label}>{t("modes_and_rates")}</label>
             <p className="mb-2 text-xs text-slate-400">{t("modes_and_rates_hint")}</p>
             <div className="space-y-2">
-              {(taxonomy?.modes ?? []).map((mode) => {
-                const on = rates[mode.slug] !== undefined;
-
-                return (
-                  <div
-                    key={mode.slug}
-                    className="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2"
-                  >
-                    <input
-                      type="checkbox"
-                      id={`mode-${mode.slug}`}
-                      checked={on}
-                      onChange={(e) =>
-                        setRates((prev) => {
-                          const next = { ...prev };
-                          if (e.target.checked) next[mode.slug] = emptyRateDraft();
-                          else delete next[mode.slug];
-                          return next;
-                        })
-                      }
-                      className="h-4 w-4"
-                    />
-                    <label htmlFor={`mode-${mode.slug}`} className="flex-1 text-sm text-slate-700">
-                      {mode.label}
-                    </label>
-                    {on && (
-                      <RateFields
-                        draft={rates[mode.slug]}
-                        onChange={(next) => setRates((prev) => ({ ...prev, [mode.slug]: next }))}
-                        ariaPrefix={mode.label}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+              {(taxonomy?.modes ?? []).map((mode) => (
+                <RateModeCard
+                  key={mode.slug}
+                  mode={mode}
+                  value={rates[mode.slug] ?? null}
+                  onChange={(next) =>
+                    setRates((prev) => {
+                      const copy = { ...prev };
+                      if (next) copy[mode.slug] = next;
+                      else delete copy[mode.slug];
+                      return copy;
+                    })
+                  }
+                />
+              ))}
             </div>
           </div>
 
