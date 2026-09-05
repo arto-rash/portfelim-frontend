@@ -682,6 +682,99 @@ export type AdminUser = {
   created_at: string;
 };
 
+/** Everything the admin user page shows about one account. */
+export type AdminUserDetail = {
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+    role: Role;
+    is_admin: boolean;
+    deactivated_at: string | null;
+    credits: number;
+    school: string | null;
+    organization: string | null;
+    referral_code: string | null;
+    referrals_count: number;
+    referred_by: { id: number; name: string; email: string } | null;
+    /** How they sign in. The credentials themselves are never sent. */
+    google_linked: boolean;
+    has_password: boolean;
+    created_at: string;
+    updated_at: string | null;
+    /** Newest session row, so null means they have never signed in. */
+    last_seen_at: string | null;
+    last_ip: string | null;
+    last_user_agent: string | null;
+  };
+  counts: {
+    exams: number;
+    quizzes: number;
+    materials: number;
+    lessons: number;
+    classrooms: number;
+    roster_students: number;
+    job_posts: number;
+    job_applications: number;
+  };
+  teacher_profile: {
+    id: number;
+    slug: string;
+    headline: string | null;
+    bio: string | null;
+    city: string | null;
+    district: string | null;
+    is_public: boolean;
+    is_premium: boolean;
+    premium_until: string | null;
+    listing_until: string | null;
+    has_avatar: boolean;
+    has_cv: boolean;
+    cv_original_name: string | null;
+    subjects: string[];
+    grades: string[];
+    languages: string[];
+    dayparts: string[];
+    programs: string[];
+    /** Only the channels actually filled in. */
+    contacts: Partial<Record<
+      "phone" | "whatsapp" | "telegram" | "contact_email" | "instagram" | "facebook" | "linkedin",
+      string
+    >>;
+    rates: TeacherRate[];
+  } | null;
+  organizations: {
+    id: number;
+    name: string;
+    slug: string;
+    org_role: OrgRole;
+    status: string;
+    joined_at: string | null;
+  }[];
+  credit_transactions: {
+    id: number;
+    amount: number;
+    type: string;
+    description: string | null;
+    balance_after: number;
+    created_at: string | null;
+  }[];
+  purchases: {
+    count: number;
+    total_azn: string;
+    recent: {
+      id: number;
+      kind: string;
+      reference: string | null;
+      credits: number;
+      amount_azn: string;
+      description: string | null;
+      created_at: string | null;
+    }[];
+  };
+};
+
 export type AdminJob = {
   id: number;
   title: string;
@@ -1213,6 +1306,8 @@ export const api = {
     const qs = search.toString();
     return request<Paginated<AdminUser>>(`/admin/users${qs ? `?${qs}` : ""}`);
   },
+
+  adminUser: (id: number) => request<AdminUserDetail>(`/admin/users/${id}`),
 
   adminDeleteUser: (id: number) =>
     request<{ message: string }>(`/admin/users/${id}`, { method: "DELETE" }),

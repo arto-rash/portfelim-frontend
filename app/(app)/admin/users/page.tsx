@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Ban, RotateCcw, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { Ban, ChevronRight, RotateCcw, Search, Trash2 } from "lucide-react";
 import { api, ApiError, type AdminUser, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -19,11 +21,16 @@ function AdminUsers() {
   const { t, lang } = useI18n();
   const confirm = useConfirm();
 
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [result, setResult] = useState<Paginated<AdminUser> | null>(null);
-  const [q, setQ] = useState("");
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("");
-  const [page, setPage] = useState(1);
+  // The filters live in the URL so that opening an account and coming back
+  // does not silently reset the list you were working through.
+  const [q, setQ] = useState(() => searchParams.get("q") ?? "");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [role, setRole] = useState(() => searchParams.get("role") ?? "");
+  const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -33,6 +40,21 @@ function AdminUsers() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Replace rather than push: Back should leave the list, not walk back
+  // through every filter the admin tried on the way here. Skipping the write
+  // when the URL already says this matters — an unconditional replace fires
+  // on mount too, and that re-render steals focus from the search box.
+  const currentQs = searchParams.toString();
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search) next.set("q", search);
+    if (role) next.set("role", role);
+    if (page > 1) next.set("page", String(page));
+    const qs = next.toString();
+    if (qs === currentQs) return;
+    router.replace(qs ? `/admin/users?${qs}` : "/admin/users", { scroll: false });
+  }, [search, role, page, router, currentQs]);
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -121,10 +143,20 @@ function AdminUsers() {
             {result.data.map((u, i) => (
               <div
                 key={u.id}
-                className={`flex flex-wrap items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-line" : ""}`}
+                className={`relative flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-subtle ${
+                  i > 0 ? "border-t border-line" : ""
+                }`}
               >
+                {/* Covers the row, so anywhere but the two buttons opens the
+                    account. The buttons sit above it on their own stacking
+                    level rather than being nested inside a link. */}
+                <Link
+                  href={`/admin/users/${u.id}`}
+                  aria-label={u.name}
+                  className="absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-brand-100"
+                />
                 <Avatar name={u.name} size="sm" />
-                <div className="min-w-0 flex-1">
+                <div className="pointer-events-none min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-medium text-ink">{u.name}</span>
                     {u.is_admin && (
@@ -135,7 +167,7 @@ function AdminUsers() {
                   </div>
                   <div className="truncate text-xs text-ink-muted">{u.email}</div>
                 </div>
-                <div className="hidden text-right text-xs text-ink-muted sm:block">
+                <div className="pointer-events-none hidden text-right text-xs text-ink-muted sm:block">
                   {u.role === "teacher" && `${u.exams_count} ${t("nav_exams").toLowerCase()}`}
                   {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
                   <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
@@ -152,6 +184,7 @@ function AdminUsers() {
                 <button
                   onClick={() => toggleActive(u)}
                   disabled={u.is_admin}
+                  style={{ position: "relative" }}
                   aria-label={u.deactivated_at ? t("admin_reactivate") : t("admin_deactivate")}
                   title={u.deactivated_at ? t("admin_reactivate") : t("admin_deactivate")}
                   className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:pointer-events-none disabled:opacity-30"
@@ -161,11 +194,13 @@ function AdminUsers() {
                 <button
                   onClick={() => remove(u)}
                   disabled={u.is_admin}
+                  style={{ position: "relative" }}
                   aria-label={t("delete")}
                   className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger disabled:pointer-events-none disabled:opacity-30"
                 >
                   <Trash2 size={14} />
                 </button>
+                <ChevronRight size={15} className="pointer-events-none shrink-0 text-ink-muted" />
               </div>
             ))}
           </div>
@@ -179,7 +214,9 @@ function AdminUsers() {
 export default function AdminUsersPage() {
   return (
     <RequireAdmin>
-      <AdminUsers />
+      <Suspense fallback={<SkeletonRows rows={6} />}>
+        <AdminUsers />
+      </Suspense>
     </RequireAdmin>
   );
 }
