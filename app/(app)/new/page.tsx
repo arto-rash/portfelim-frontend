@@ -630,7 +630,10 @@ function NewExam() {
       </form>
 
       {/* ③ Sticky cost + generate bar */}
-      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-surface/90 backdrop-blur lg:bottom-0 lg:left-60 lg:right-0">
+      {/* Sits flush on the tab bar. The old bottom-16 was a guess that
+          left a gap on phones without a home indicator and slid under
+          the bar on phones with one. */}
+      <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface/90 backdrop-blur lg:bottom-0 lg:left-60 lg:right-0">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <div className="text-sm text-ink-secondary">
             {FEATURES.credits ? (

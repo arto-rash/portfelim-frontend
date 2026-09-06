@@ -59,6 +59,11 @@
   --radius-card: 1rem;
   --radius-control: 0.625rem;
 
+  /* The mobile tab bar's content height. Anything that has to sit
+     directly on top of it — the exam builder's action bar — offsets by
+     this plus the safe-area inset, so the two cannot drift apart. */
+  --tabbar-h: 3.375rem;
+
   /* legacy names kept for existing utilities */
   --background: var(--surface-muted);
   --foreground: var(--ink);

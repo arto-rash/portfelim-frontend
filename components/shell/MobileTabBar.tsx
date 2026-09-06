@@ -35,7 +35,10 @@ export function MobileTabBar({ user, onOpenMenu }: { user: User; onOpenMenu: () 
   };
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    // Height is declared rather than content-derived so the exam builder
+    // can park its action bar exactly on top. Border-box, so the
+    // safe-area padding sits inside the declared height.
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] items-stretch border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       {tabs.slice(0, mid).map(tab)}
 
       {nav.cta && Cta && (
