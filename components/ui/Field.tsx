@@ -48,6 +48,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
 
 export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className = "", ...props }, ref) {
-    return <select ref={ref} className={`${controlClasses} ${className}`} {...props} />;
+    return <select ref={ref} className={`${controlClasses} select-chevron ${className}`} {...props} />;
   },
 );

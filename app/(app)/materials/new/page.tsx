@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BookOpen, FileText, ListChecks } from "lucide-react";
 import { api, ApiError, type MaterialKind, type Resource } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { EXAM_LANGUAGES } from "@/lib/examLanguages";
 import { useI18n } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { Card } from "@/components/ui/Card";
@@ -14,7 +15,6 @@ import { FileInput } from "@/components/ui/FileInput";
 import { FadeIn } from "@/components/ui/motion";
 import { FEATURES } from "@/lib/features";
 
-const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
 const AUTO = "auto";
 
 function NewMaterial() {
@@ -105,9 +105,9 @@ function NewMaterial() {
             <label className="block text-sm font-medium text-ink-secondary">{t("test_language")}</label>
             <Select value={language} onChange={(e) => setLanguage(e.target.value)}>
               <option value={AUTO}>{t("auto_detect")}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
+              {EXAM_LANGUAGES.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {t(l.key)}
                 </option>
               ))}
             </Select>

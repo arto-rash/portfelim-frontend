@@ -7,6 +7,7 @@ import { BookCheck, ChevronDown, Settings2 } from "lucide-react";
 import { api, ApiError, type AssessmentType, type BloomLevel, type CurriculumLookup, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
 import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
 import { useAuth } from "@/lib/auth";
+import { EXAM_LANGUAGES } from "@/lib/examLanguages";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/Button";
@@ -18,7 +19,6 @@ import { Switch } from "@/components/ui/Switch";
 import { FadeIn } from "@/components/ui/motion";
 import { FEATURES } from "@/lib/features";
 
-const LANGUAGES = ["Azerbaijani", "Russian", "English", "Turkish", "Arabic", "French", "German", "Spanish"];
 const AUTO = "auto";
 const OTHER = "__other__";
 
@@ -492,9 +492,9 @@ function NewExam() {
           <Field label={t("test_language")}>
             <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
               <option value={AUTO}>{t("auto_detect")}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
+              {EXAM_LANGUAGES.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {t(l.key)}
                 </option>
               ))}
               <option value={OTHER}>{t("other_lang")}</option>
