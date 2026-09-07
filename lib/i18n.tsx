@@ -2098,7 +2098,7 @@ const az: Partial<Messages> = {
   login_title: "Xoş gəlmisiniz",
   verify_link_invalid: "Təsdiq keçidinin vaxtı bitib. Daxil olun – yuxarıdakı bannerdən yenisini göndərə bilərsiniz.",
   register_title: "Hesab yaradın",
-  register_bonus: "Başlanğıc dövründə pulsuzdur",
+  register_bonus: "Başlanğıc mərhələsində pulsuzdur",
   register_teacher_note: "Bu hesab müəllimlər üçündür.",
   register_student_hint: "Müəllim axtarırsınız? Hesab lazım deyil –",
   register_student_link: "müəllimlərə baxın",
