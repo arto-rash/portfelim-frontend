@@ -461,171 +461,177 @@ function NewExam() {
             />
           </Field>
 
-          {/* Advanced — progressive disclosure */}
-          <button
-            type="button"
-            onClick={() => setShowAdvanced((s) => !s)}
-            className="flex w-full items-center justify-between rounded-[var(--radius-control)] border border-line px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle"
-          >
-            <span className="flex items-center gap-2">
-              <Settings2 size={15} /> {t("advanced")}
-            </span>
-            <ChevronDown size={15} className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
-          </button>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("curriculum")}>
+              <Select value={curriculum} onChange={(e) => setCurriculum(e.target.value)}>
+                {CURRICULA.map((c) => (
+                  <option key={c} value={c}>
+                    {c === "Azerbaijani national curriculum" ? t("curriculum_az") : c}
+                  </option>
+                ))}
+                <option value="">{t("curriculum_none")}</option>
+              </Select>
+            </Field>
+            <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
+              <Input
+                type="number"
+                min={1}
+                max={10}
+                value={numVariants}
+                onChange={(e) =>
+                  setNumVariants(
+                    e.target.value === ""
+                      ? ""
+                      : Math.min(10, Math.max(1, Math.floor(Number(e.target.value)))),
+                  )
+                }
+              />
+            </Field>
+          </div>
 
-          {showAdvanced && (
-            <div className="space-y-4 rounded-[var(--radius-control)] border border-line p-3">
-              <div>
-                <label className="block text-sm font-medium text-ink-secondary">{t("type_mix")}</label>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {QUESTION_TYPES.map((type) => (
-                    <label key={type} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
-                      <span className="flex items-center gap-1.5 text-ink-secondary">
-                        <span className={`h-2 w-2 rounded-full ${TYPE_COLORS[type]}`} />
-                        {typeLabel(type)}
-                      </span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={50}
-                        value={counts[type] ?? 0}
-                        onChange={(e) => setCount(type, Math.floor(Number(e.target.value || 0)))}
-                        className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
+          <Field label={t("test_language")}>
+            <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
+              <option value={AUTO}>{t("auto_detect")}</option>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+              <option value={OTHER}>{t("other_lang")}</option>
+            </Select>
+            {langChoice === OTHER && (
+              <Input
+                type="text"
+                value={customLang}
+                onChange={(e) => setCustomLang(e.target.value)}
+                placeholder={t("specify_language")}
+                className="mt-2"
+              />
+            )}
+          </Field>
 
-              <div
-                className={`-m-2 flex items-center justify-between rounded-lg p-2 transition-colors ${
-                  usePassage ? "bg-brand-50/70" : ""
-                }`}
-              >
+          {/* Advanced — progressive disclosure. The header and the panel it
+              opens share one border, so the chevron stays attached to the
+              thing it reveals instead of floating above a separate box. */}
+          <div className="overflow-hidden rounded-[var(--radius-control)] border border-line">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((s) => !s)}
+              aria-expanded={showAdvanced}
+              className={`flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle ${
+                showAdvanced ? "border-b border-line" : ""
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Settings2 size={15} /> {t("advanced")}
+              </span>
+              <ChevronDown size={15} className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
+            </button>
+
+            {showAdvanced && (
+              <div className="space-y-4 p-3">
                 <div>
-                  <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
-                  <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
-                </div>
-                <Switch checked={usePassage} onChange={setUsePassage} />
-              </div>
-
-              {/* Theory vs practice. Off = the model judges from the material;
-                  on = one slider, because two numbers that must sum to 100 are
-                  one number. */}
-              <div
-                className={`-m-2 rounded-lg p-2 transition-colors ${
-                  practicePct !== null ? "bg-brand-50/70" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-medium text-ink-secondary">{t("theory_practice")}</div>
-                    <div className="text-xs text-ink-muted">{t("theory_practice_hint")}</div>
-                  </div>
-                  <Switch
-                    checked={practicePct !== null}
-                    onChange={(on) => setPracticePct(on ? 50 : null)}
-                  />
-                </div>
-                {practicePct !== null && (
-                  <div className="mt-3 rounded-lg border border-line px-3 py-2.5">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="text-ink-secondary">
-                        {t("theory_label")} {100 - practicePct}%
-                      </span>
-                      <span className="text-brand-700">
-                        {t("practice_label")} {practicePct}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={10}
-                      value={practicePct}
-                      onChange={(e) => setPracticePct(Number(e.target.value))}
-                      aria-label={t("theory_practice")}
-                      className="mt-2 w-full accent-brand-600"
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-ink-secondary">
-                  {t("bloom_mix")} <span className="font-normal text-ink-muted">({t("bloom_hint")})</span>
-                </label>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {BLOOM_LEVELS.map((level) => (
-                    <label key={level} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
-                      <span className="text-ink-secondary">{bloomLabel(level)}</span>
-                      <span className="flex items-center gap-0.5">
+                  <label className="block text-sm font-medium text-ink-secondary">{t("type_mix")}</label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {QUESTION_TYPES.map((type) => (
+                      <label key={type} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                        <span className="flex items-center gap-1.5 text-ink-secondary">
+                          <span className={`h-2 w-2 rounded-full ${TYPE_COLORS[type]}`} />
+                          {typeLabel(type)}
+                        </span>
                         <input
                           type="number"
                           min={0}
-                          max={100}
-                          value={bloom[level] ?? 0}
-                          onChange={(e) => setBloomPct(level, Math.floor(Number(e.target.value || 0)))}
+                          max={50}
+                          value={counts[type] ?? 0}
+                          onChange={(e) => setCount(type, Math.floor(Number(e.target.value || 0)))}
                           className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
                         />
-                        <span className="text-xs text-ink-muted">%</span>
-                      </span>
-                    </label>
-                  ))}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className={`-m-2 flex items-center justify-between rounded-lg p-2 transition-colors ${
+                    usePassage ? "bg-brand-50/70" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
+                    <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
+                  </div>
+                  <Switch checked={usePassage} onChange={setUsePassage} />
+                </div>
+
+                {/* Theory vs practice. Off = the model judges from the material;
+                    on = one slider, because two numbers that must sum to 100 are
+                    one number. */}
+                <div
+                  className={`-m-2 rounded-lg p-2 transition-colors ${
+                    practicePct !== null ? "bg-brand-50/70" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-medium text-ink-secondary">{t("theory_practice")}</div>
+                      <div className="text-xs text-ink-muted">{t("theory_practice_hint")}</div>
+                    </div>
+                    <Switch
+                      checked={practicePct !== null}
+                      onChange={(on) => setPracticePct(on ? 50 : null)}
+                    />
+                  </div>
+                  {practicePct !== null && (
+                    <div className="mt-3 rounded-lg border border-line px-3 py-2.5">
+                      <div className="flex items-center justify-between text-xs font-medium">
+                        <span className="text-ink-secondary">
+                          {t("theory_label")} {100 - practicePct}%
+                        </span>
+                        <span className="text-brand-700">
+                          {t("practice_label")} {practicePct}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={10}
+                        value={practicePct}
+                        onChange={(e) => setPracticePct(Number(e.target.value))}
+                        aria-label={t("theory_practice")}
+                        className="mt-2 w-full accent-brand-600"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-ink-secondary">
+                    {t("bloom_mix")} <span className="font-normal text-ink-muted">({t("bloom_hint")})</span>
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {BLOOM_LEVELS.map((level) => (
+                      <label key={level} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                        <span className="text-ink-secondary">{bloomLabel(level)}</span>
+                        <span className="flex items-center gap-0.5">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={bloom[level] ?? 0}
+                            onChange={(e) => setBloomPct(level, Math.floor(Number(e.target.value || 0)))}
+                            className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                          />
+                          <span className="text-xs text-ink-muted">%</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Field label={t("curriculum")}>
-                  <Select value={curriculum} onChange={(e) => setCurriculum(e.target.value)}>
-                    {CURRICULA.map((c) => (
-                      <option key={c} value={c}>
-                        {c === "Azerbaijani national curriculum" ? t("curriculum_az") : c}
-                      </option>
-                    ))}
-                    <option value="">{t("curriculum_none")}</option>
-                  </Select>
-                </Field>
-                <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={numVariants}
-                    onChange={(e) =>
-                      setNumVariants(
-                        e.target.value === ""
-                          ? ""
-                          : Math.min(10, Math.max(1, Math.floor(Number(e.target.value)))),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-
-              <Field label={t("test_language")}>
-                <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
-                  <option value={AUTO}>{t("auto_detect")}</option>
-                  {LANGUAGES.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                  <option value={OTHER}>{t("other_lang")}</option>
-                </Select>
-                {langChoice === OTHER && (
-                  <Input
-                    type="text"
-                    value={customLang}
-                    onChange={(e) => setCustomLang(e.target.value)}
-                    placeholder={t("specify_language")}
-                    className="mt-2"
-                  />
-                )}
-              </Field>
-
-            </div>
-          )}
+            )}
+          </div>
         </Card>
       </form>
 
