@@ -39,6 +39,22 @@ export const metadata: Metadata = {
   ),
   title: TITLE,
   description: DESCRIPTION,
+  // This subdomain is deliberately absent from search. Everything here is
+  // behind a login, so there is nothing to rank – and because the app gates on
+  // the client, every one of its ~55 routes answers a crawler with a 200, this
+  // same title and an empty skeleton. Set at the root so all of them inherit
+  // it; no child route sets `robots`. The public directory lives on
+  // jabish.az, which is server-rendered and is the one that should be found.
+  //
+  // Note this is a noindex, NOT a robots.txt Disallow: a crawler that is
+  // blocked from fetching the page can never discover the noindex, and the URL
+  // sticks in the index with whatever title it last saw. app/robots.ts stays
+  // permissive on purpose.
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
   // Without an openGraph block Next emits the image but no og:title/description,
   // which renders as a bare card with the URL as its heading.
   openGraph: {

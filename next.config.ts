@@ -10,7 +10,20 @@ const nextConfig: NextConfig = {
       { source: "/blog/:slug", destination: "https://jabish.az/blogs/:slug", permanent: true },
     ];
   },
-  /* config options here */
+
+  async headers() {
+    return [
+      {
+        // The same noindex the metadata sets, as a header, because the
+        // metadata API cannot reach every response: /manifest.webmanifest,
+        // /opengraph-image.png, /favicon.ico and /api/* carry no <head>. Images
+        // in particular can be indexed in Google Images on their own, and a
+        // <meta> tag never gets near them.
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

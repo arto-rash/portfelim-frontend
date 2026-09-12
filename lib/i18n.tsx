@@ -75,6 +75,11 @@ const en = {
   sign_up: "Sign up",
   credits: "credits",
 
+  // app root (/) – the only public page here with real content
+  app_root_title: "Teacher workspace",
+  app_root_sub: "Sign in to your account, or create a new profile.",
+  app_root_find: "Looking for a teacher? jabish.az",
+
   // roles / registration
   account_type: "Account type",
   role_teacher: "Teacher",
@@ -852,6 +857,7 @@ const en = {
 
   // quiz (student)
   join_quiz: "Join a quiz",
+  join_quiz_help: "Open the quiz link your teacher gave you and enter the password.",
   enter_code: "Enter the 6-character code from your teacher.",
   continue: "Continue",
   checking: "Checking…",
@@ -1379,6 +1385,10 @@ const az: Partial<Messages> = {
   ob_nudge: "Şagirdlərin sizi tapması üçün profilinizi tamamlayın",
   sign_up: "Qeydiyyat",
   credits: "kredit",
+
+  app_root_title: "Müəllim kabineti",
+  app_root_sub: "Hesabınıza daxil olun və ya yeni profil yaradın.",
+  app_root_find: "Müəllim axtarırsınız? jabish.az",
 
   account_type: "Hesab növü",
   role_teacher: "Müəllim",
@@ -2138,6 +2148,7 @@ const az: Partial<Messages> = {
   have_account: "Artıq hesabınız var?",
 
   join_quiz: "Testə qoşul",
+  join_quiz_help: "Müəlliminizin verdiyi test linkini açın və parolu daxil edin.",
   enter_code: "Müəlliminizin verdiyi 6 simvollu kodu daxil edin.",
   continue: "Davam et",
   checking: "Yoxlanılır…",
@@ -2650,6 +2661,10 @@ const ru: Partial<Messages> = {
   ob_nudge: "Завершите профиль, чтобы ученики могли вас найти",
   sign_up: "Регистрация",
   credits: "кредитов",
+
+  app_root_title: "Кабинет преподавателя",
+  app_root_sub: "Войдите в аккаунт или создайте новый профиль.",
+  app_root_find: "Ищете преподавателя? jabish.az",
 
   account_type: "Тип аккаунта",
   role_teacher: "Учитель",
@@ -3409,6 +3424,7 @@ const ru: Partial<Messages> = {
   have_account: "Уже есть аккаунт?",
 
   join_quiz: "Присоединиться к тесту",
+  join_quiz_help: "Откройте ссылку на тест, которую дал ваш преподаватель, и введите пароль.",
   enter_code: "Введите 6-значный код от учителя.",
   continue: "Продолжить",
   checking: "Проверка…",

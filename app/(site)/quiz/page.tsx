@@ -7,9 +7,10 @@ export default function QuizLanding() {
   return (
     <div className="mx-auto max-w-md px-4 py-20 text-center">
       <h1 className="text-xl font-bold text-slate-900">{t("join_quiz")}</h1>
-      <p className="mt-2 text-sm text-slate-500">
-        Open the quiz link your teacher gave you (it looks like <code>/quiz/123</code>) and enter the password.
-      </p>
+      {/* Students reach this page by mistyping a quiz link, and they are the
+          one audience here who may not read English. The example path the copy
+          used to spell out was noise — nobody types a quiz URL by hand. */}
+      <p className="mt-2 text-sm text-slate-500">{t("join_quiz_help")}</p>
     </div>
   );
 }
