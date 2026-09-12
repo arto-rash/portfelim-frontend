@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import { BookCheck, ChevronDown, Settings2 } from "lucide-react";
 import { api, ApiError, type AssessmentType, type BloomLevel, type CurriculumLookup, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
 import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
@@ -20,6 +20,8 @@ import { FadeIn } from "@/components/ui/motion";
 import { FEATURES } from "@/lib/features";
 
 const AUTO = "auto";
+/** Mirrors the `passage_text` max on the API, so the box stops where it stops. */
+const PASSAGE_MAX = 5000;
 const OTHER = "__other__";
 
 const SUBJECT_KEYS: MessageKey[] = [
@@ -77,6 +79,13 @@ function NewExam() {
   const [customCounts, setCustomCounts] = useState<Partial<Record<QuestionType, number>> | null>(null);
   const [customBloom, setCustomBloom] = useState<Partial<Record<BloomLevel, number>> | null>(null);
   const [usePassage, setUsePassage] = useState(false);
+  // The teacher's own reading text; empty means the model writes one. The count
+  // is how many of the exam's questions hang off it – a slice of the total, not
+  // an addition to it, so it is clamped rather than allowed to exceed it.
+  const [passageText, setPassageText] = useState("");
+  const [passageCount, setPassageCount] = useState(4);
+  const passageTextId = useId();
+  const passageCountId = useId();
   // Null = the model balances by its own judgment; a number is the teacher's
   // chosen share of PRACTICAL questions (0 = fully theoretical).
   const [practicePct, setPracticePct] = useState<number | null>(null);
@@ -131,6 +140,9 @@ function NewExam() {
   const counts = customCounts ?? proposed.counts;
   const bloom = customBloom ?? proposed.bloom;
   const effectiveTotal = totalOf(counts);
+  // Shrinking the exam under the block size must not send an impossible request,
+  // so the displayed and submitted value is always the clamped one.
+  const passageQs = Math.max(1, Math.min(passageCount, effectiveTotal || 1));
 
   const variants = numVariants === "" ? 1 : numVariants;
   const cost = Math.max(1, effectiveTotal) * variants;
@@ -183,6 +195,10 @@ function NewExam() {
         if (pct > 0) fd.append(`bloom[${level}]`, String(pct));
       }
       fd.append("use_passage", usePassage ? "1" : "0");
+      if (usePassage) {
+        if (passageText.trim()) fd.append("passage_text", passageText.trim());
+        fd.append("passage_count", String(passageQs));
+      }
       if (practicePct !== null) fd.append("practice_pct", String(practicePct));
       fd.append("use_curriculum", curriculumInfo?.available && useCurriculum ? "1" : "0");
       if (instructions) fd.append("instructions", instructions);
@@ -534,10 +550,10 @@ function NewExam() {
                   <label className="block text-sm font-medium text-ink-secondary">{t("type_mix")}</label>
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {QUESTION_TYPES.map((type) => (
-                      <label key={type} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
-                        <span className="flex items-center gap-1.5 text-ink-secondary">
-                          <span className={`h-2 w-2 rounded-full ${TYPE_COLORS[type]}`} />
-                          {typeLabel(type)}
+                      <label key={type} title={typeLabel(type)} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                        <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${TYPE_COLORS[type]}`} />
+                          <span className="truncate">{typeLabel(type)}</span>
                         </span>
                         <input
                           type="number"
@@ -545,23 +561,74 @@ function NewExam() {
                           max={50}
                           value={counts[type] ?? 0}
                           onChange={(e) => setCount(type, Math.floor(Number(e.target.value || 0)))}
-                          className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                          className="num-compact w-10 shrink-0 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
                         />
                       </label>
                     ))}
                   </div>
                 </div>
 
+                {/* Reading block. Off = nothing; on = the teacher may paste the
+                    text and say how many questions hang off it. Both are
+                    optional: an empty text means the model writes one. */}
                 <div
-                  className={`-m-2 flex items-center justify-between rounded-lg p-2 transition-colors ${
+                  className={`-m-2 rounded-lg p-2 transition-colors ${
                     usePassage ? "bg-brand-50/70" : ""
                   }`}
                 >
-                  <div>
-                    <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
-                    <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink-secondary">{t("use_passage")}</div>
+                      <div className="text-xs text-ink-muted">{t("use_passage_hint")}</div>
+                    </div>
+                    <Switch checked={usePassage} onChange={setUsePassage} />
                   </div>
-                  <Switch checked={usePassage} onChange={setUsePassage} />
+
+                  {usePassage && (
+                    <div className="mt-3 space-y-3 rounded-lg border border-line bg-surface px-3 py-2.5">
+                      <div>
+                        <label htmlFor={passageTextId} className="block text-xs font-medium text-ink-secondary">
+                          {t("passage_text_label")}{" "}
+                          <span className="font-normal text-ink-muted">({t("passage_optional")})</span>
+                        </label>
+                        <Textarea
+                          id={passageTextId}
+                          rows={4}
+                          maxLength={PASSAGE_MAX}
+                          value={passageText}
+                          onChange={(e) => setPassageText(e.target.value)}
+                          placeholder={t("passage_text_ph")}
+                          className="resize-y"
+                        />
+                        {passageText.length > 0 && (
+                          <p className={`mt-1 text-right text-xs ${
+                            passageText.length >= PASSAGE_MAX ? "text-danger" : "text-ink-muted"
+                          }`}>
+                            {passageText.length} / {PASSAGE_MAX}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor={passageCountId} className="min-w-0">
+                          <span className="block text-xs font-medium text-ink-secondary">{t("passage_count_label")}</span>
+                          <span className="block text-xs text-ink-muted">{t("passage_count_hint")}</span>
+                        </label>
+                        <span className="flex shrink-0 items-center gap-1 text-sm text-ink-muted">
+                          <input
+                            id={passageCountId}
+                            type="number"
+                            min={1}
+                            max={Math.max(1, effectiveTotal)}
+                            value={passageQs}
+                            onChange={(e) => setPassageCount(Math.max(1, Math.floor(Number(e.target.value || 1))))}
+                            className="num-compact w-12 rounded border border-line px-1.5 py-0.5 text-right text-sm text-ink outline-none focus:border-brand-500"
+                          />
+                          <span>/ {effectiveTotal}</span>
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Theory vs practice. Off = the model judges from the material;
@@ -612,16 +679,16 @@ function NewExam() {
                   </label>
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {BLOOM_LEVELS.map((level) => (
-                      <label key={level} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
-                        <span className="text-ink-secondary">{bloomLabel(level)}</span>
-                        <span className="flex items-center gap-0.5">
+                      <label key={level} title={bloomLabel(level)} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
+                        <span className="min-w-0 truncate text-ink-secondary">{bloomLabel(level)}</span>
+                        <span className="flex shrink-0 items-center rounded border border-line pr-1 focus-within:border-brand-500">
                           <input
                             type="number"
                             min={0}
                             max={100}
                             value={bloom[level] ?? 0}
                             onChange={(e) => setBloomPct(level, Math.floor(Number(e.target.value || 0)))}
-                            className="w-14 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                            className="num-compact w-11 rounded bg-transparent py-0.5 pl-0.5 text-right text-sm outline-none"
                           />
                           <span className="text-xs text-ink-muted">%</span>
                         </span>

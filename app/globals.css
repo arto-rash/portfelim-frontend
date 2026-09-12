@@ -471,3 +471,17 @@ math-field::part(menu-toggle) {
 .cebis-bob {
   animation: cebis-bob 2.4s ease-in-out infinite;
 }
+
+/* Compact number fields — the type-mix and Bloom grids, where a label and a
+   number share one narrow box. Chrome reserves room for the spin buttons even
+   when they are never shown, which clipped two-digit values and pushed the "%"
+   out of its border. Dropping them buys back ~10px per field. */
+.num-compact::-webkit-outer-spin-button,
+.num-compact::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.num-compact {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
