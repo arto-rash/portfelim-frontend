@@ -237,6 +237,10 @@ export type QuestionSet = {
   blueprint?: Blueprint | null;
   language: string;
   instructions?: string | null;
+  /** The last AI refine instruction, kept so the panel can show what was asked. */
+  refine_instruction?: string | null;
+  /** True while the pre-refine questions are still restorable. */
+  can_undo_refine?: boolean;
   num_mcq: number;
   num_open: number;
   status: "processing" | "completed" | "failed" | string;
@@ -1114,6 +1118,14 @@ export const api = {
 
   retrySet: (id: number) =>
     request<QuestionSet>(`/question-sets/${id}/retry`, { method: "POST" }),
+
+  /** Rewrite a finished exam from one instruction; the set returns to "processing". */
+  refineSet: (id: number, instruction: string) =>
+    request<QuestionSet>(`/question-sets/${id}/refine`, { method: "POST", body: { instruction } }),
+
+  /** Put back the questions as they were before the last refine. One step only. */
+  undoRefine: (id: number) =>
+    request<QuestionSet>(`/question-sets/${id}/undo-refine`, { method: "POST" }),
 
   // ---- Quizzes (teacher) ----
   shareGroup: (

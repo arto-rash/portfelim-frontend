@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, Sparkles } from "lucide-react";
 import {
   api,
   ApiError,
@@ -15,6 +15,10 @@ import {
   type QuestionType,
 } from "@/lib/api";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { useConfirm } from "@/components/ConfirmProvider";
+import { Button } from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { Markup } from "@/components/Markup";
@@ -90,6 +94,8 @@ function Editor() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const { t } = useI18n();
+  const confirm = useConfirm();
+  const { refresh } = useAuth();
 
   const [set, setSet] = useState<QuestionSet | null>(null);
   const [title, setTitle] = useState("");
@@ -100,6 +106,12 @@ function Editor() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [refineText, setRefineText] = useState("");
+  const [refining, setRefining] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  // Set when this tab asked for the rewrite, so only that tab announces the
+  // result — a poll landing after a reload should not claim credit for it.
+  const awaitingRefine = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -131,12 +143,25 @@ function Editor() {
             setTitle(d.title);
             setLanguage(d.language);
             setQuestions((d.questions ?? []).map(toEdit));
+            setDirty(false);
+
+            if (awaitingRefine.current) {
+              awaitingRefine.current = false;
+              // A refine that fails leaves the exam completed and intact, with
+              // the reason on the set — so success is "completed and quiet".
+              if (d.error_message) setError(d.error_message);
+              else {
+                setNotice(t("refine_done"));
+                setTimeout(() => setNotice(null), 3000);
+              }
+              refresh();
+            }
           }
         })
         .catch(() => {});
     }, 4000);
     return () => clearInterval(timer);
-  }, [set?.status, id]);
+  }, [set?.status, id, t, refresh]);
 
   function patchQuestion(i: number, patch: Partial<EditQ>) {
     setQuestions((prev) => prev.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
@@ -236,6 +261,75 @@ function Editor() {
     setDirty(true);
   }
 
+  /**
+   * Ask the AI to rewrite the exam. Unsaved edits are written first, or the
+   * model would rewrite a version the teacher can no longer see.
+   */
+  async function handleRefine() {
+    const instruction = refineText.trim();
+    if (!instruction) return;
+
+    if (dirty) {
+      const saved = await handleSave();
+      if (!saved) return;
+    }
+
+    if (!(await confirm({ message: t("refine_confirm"), confirmLabel: t("refine_cta") }))) return;
+
+    setRefining(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await api.refineSet(id, instruction);
+      setSet(updated);
+      setRefineText("");
+
+      if (updated.status === "processing") {
+        // The usual path: a queued worker picks it up and the poll below
+        // hydrates the editor when it lands.
+        awaitingRefine.current = true;
+      } else {
+        // The job already ran (a synchronous queue, or it finished before the
+        // response was serialised), so the rewrite is in hand — show it now
+        // rather than waiting for a poll that will never start.
+        setTitle(updated.title);
+        setLanguage(updated.language);
+        setQuestions((updated.questions ?? []).map(toEdit));
+        setDirty(false);
+        if (updated.error_message) setError(updated.error_message);
+        else {
+          setNotice(t("refine_done"));
+          setTimeout(() => setNotice(null), 3000);
+        }
+        refresh();
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("refine_failed"));
+    } finally {
+      setRefining(false);
+    }
+  }
+
+  async function handleUndoRefine() {
+    setUndoing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const restored = await api.undoRefine(id);
+      setSet(restored);
+      setTitle(restored.title);
+      setLanguage(restored.language);
+      setQuestions((restored.questions ?? []).map(toEdit));
+      setDirty(false);
+      setNotice(t("refine_undone"));
+      setTimeout(() => setNotice(null), 3000);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("refine_failed"));
+    } finally {
+      setUndoing(false);
+    }
+  }
+
   async function handleSave(): Promise<boolean> {
     setSaving(true);
     setError(null);
@@ -280,8 +374,12 @@ function Editor() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
         <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
-        <p className="mt-4 font-medium text-slate-700">{t("preparing_exam")}</p>
-        <p className="mt-1 text-sm text-slate-500">{t("preparing_sub")}</p>
+        <p className="mt-4 font-medium text-slate-700">
+          {set.refine_instruction ? t("refine_working") : t("preparing_exam")}
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          {set.refine_instruction ? set.refine_instruction : t("preparing_sub")}
+        </p>
         <Link href="/exams" className="mt-4 inline-block text-sm text-brand-600 hover:underline">
           <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
         </Link>
@@ -351,6 +449,54 @@ function Editor() {
             {questions.length} {t("questions")} ·{" "}
             {questions.reduce((s, q) => s + (q.points || 0), 0)} {t("points").toLocaleLowerCase()}
           </span>
+        </div>
+      </div>
+
+      {/* Refine with AI — the teacher's own words, over the finished exam. Sits
+          above the questions because that is what it rewrites, and it is the
+          fastest way to change all of them at once. */}
+      <div className="mt-5 rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 p-4">
+        <div className="flex items-center gap-2">
+          <Sparkles size={16} className="shrink-0 text-brand-600" aria-hidden />
+          <h2 className="font-display text-sm font-bold text-ink">{t("refine_title")}</h2>
+        </div>
+        <p className="mt-0.5 text-xs text-ink-secondary">{t("refine_sub")}</p>
+
+        <Textarea
+          value={refineText}
+          onChange={(e) => setRefineText(e.target.value)}
+          rows={2}
+          placeholder={t("refine_ph")}
+          className="bg-surface"
+          aria-label={t("refine_title")}
+        />
+
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          {set.refine_instruction && (
+            <span className="mr-auto min-w-0 truncate text-xs text-ink-muted">
+              {t("refine_last")}: {set.refine_instruction}
+            </span>
+          )}
+          {set.can_undo_refine && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleUndoRefine}
+              loading={undoing}
+              iconLeft={<RotateCcw size={14} />}
+            >
+              {t("refine_undo")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            onClick={handleRefine}
+            loading={refining}
+            disabled={!refineText.trim()}
+            iconLeft={<Sparkles size={14} />}
+          >
+            {t("refine_cta")}
+          </Button>
         </div>
       </div>
 
