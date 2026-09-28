@@ -686,6 +686,20 @@ export type AdminUser = {
   created_at: string;
 };
 
+/** Fields an admin may change on an account. All optional: the API is partial. */
+export type AdminUserUpdate = Partial<{
+  name: string;
+  email: string;
+  email_verified: boolean;
+  role: Role;
+  is_admin: boolean;
+  credits: number;
+  school: string | null;
+  organization: string | null;
+  referral_code: string | null;
+  password: string;
+}>;
+
 /** Everything the admin user page shows about one account. */
 export type AdminUserDetail = {
   user: {
@@ -1320,6 +1334,10 @@ export const api = {
   },
 
   adminUser: (id: number) => request<AdminUserDetail>(`/admin/users/${id}`),
+
+  /** Edit account fields. Send only what changed; the reply is the refreshed detail. */
+  adminUpdateUser: (id: number, data: AdminUserUpdate) =>
+    request<AdminUserDetail>(`/admin/users/${id}`, { method: "PATCH", body: data }),
 
   adminDeleteUser: (id: number) =>
     request<{ message: string }>(`/admin/users/${id}`, { method: "DELETE" }),
