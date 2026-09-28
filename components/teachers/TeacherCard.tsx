@@ -138,10 +138,10 @@ export function TeacherCard({
 
               return (
                 <li key={rate.mode} className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-xs text-ink-secondary">{modeLabel(rate.mode)}</span>
+                  <span className="min-w-0 truncate text-xs text-ink-secondary">{modeLabel(rate.mode)}</span>
                   <span className="shrink-0 text-right">
-                    <span className="font-display text-sm font-bold text-ink">{main}</span>
-                    {hint && <span className="ml-1.5 text-[11px] text-ink-muted">{hint}</span>}
+                    <span className="whitespace-nowrap font-display text-sm font-bold text-ink">{main}</span>
+                    {hint && <span className="block text-[11px] text-ink-muted">{hint}</span>}
                   </span>
                 </li>
               );
