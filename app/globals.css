@@ -137,6 +137,13 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Uploaded photos are often phone "Ultra HDR" JPEGs, which HDR screens light
+   up past the page's white. Keep every image at standard brightness; the API
+   also strips the gain map on upload (AvatarImage). */
+img {
+  dynamic-range-limit: standard;
+}
+
 /* Skeleton shimmer */
 @keyframes shimmer {
   0% {
