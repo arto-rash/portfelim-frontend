@@ -5,7 +5,7 @@ import type { User } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { FreeAiBanner } from "@/components/FreeAiBanner";
 import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
-import { SupportWidget } from "@/components/SupportWidget";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { MobileTabBar } from "./MobileTabBar";
@@ -45,7 +45,7 @@ export function ShellChrome({ user, children }: { user: User; children: React.Re
         <main className="flex-1 pb-20 lg:pb-0">{children}</main>
       </div>
 
-      <SupportWidget />
+      <WhatsAppButton />
       <MobileTabBar user={user} onOpenMenu={() => setDrawerOpen(true)} />
       <MobileDrawer user={user} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </div>

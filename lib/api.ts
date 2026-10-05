@@ -608,31 +608,6 @@ export type PremiumState = {
   price_azn: number;
 };
 
-export type SupportMessage = {
-  id: number;
-  from_admin: boolean;
-  body: string;
-  created_at: string | null;
-};
-
-export type SupportThreadSummary = {
-  id: number;
-  name: string | null;
-  email: string | null;
-  is_guest: boolean;
-  unread_count: number;
-  last_body: string | null;
-  last_from_admin: boolean;
-  last_message_at: string | null;
-};
-
-export type SupportThreadInfo = {
-  id: number;
-  name: string | null;
-  email: string | null;
-  is_guest: boolean;
-};
-
 export type BlogPostSummary = {
   id: number;
   slug: string;
@@ -1275,28 +1250,6 @@ export const api = {
 
   resendVerificationEmail: () =>
     request<{ message: string }>("/email/resend", { method: "POST" }),
-
-  // ---- Support chat ----
-  supportThread: () =>
-    request<{ messages: SupportMessage[] }>("/support/thread", { cache: "no-store" }),
-
-  supportSend: (body: string) =>
-    request<{ message: SupportMessage }>("/support/thread", { method: "POST", body: { body } }),
-
-  adminSupportThreads: () =>
-    request<{ threads: SupportThreadSummary[] }>("/admin/support/threads", { cache: "no-store" }),
-
-  adminSupportThread: (id: number) =>
-    request<{ thread: SupportThreadInfo; messages: SupportMessage[] }>(
-      `/admin/support/threads/${id}`,
-      { cache: "no-store" },
-    ),
-
-  adminSupportReply: (id: number, body: string) =>
-    request<{ message: SupportMessage }>(`/admin/support/threads/${id}/reply`, {
-      method: "POST",
-      body: { body },
-    }),
 
   adminOverview: () => request<AdminOverview>("/admin/overview"),
 

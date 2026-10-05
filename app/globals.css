@@ -446,29 +446,6 @@ math-field::part(menu-toggle) {
 }
 
 
-/* Support widget: the panel pops from the launcher's corner. The existing
-   prefers-reduced-motion block above zeroes these durations, so reduced
-   motion gets an instant show/hide for free. */
-@keyframes support-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.95);
-  }
-}
-@keyframes support-pop-out {
-  to {
-    opacity: 0;
-    transform: translateY(10px) scale(0.95);
-  }
-}
-.support-panel-in {
-  transform-origin: bottom right;
-  animation: support-pop-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.support-panel-out {
-  transform-origin: bottom right;
-  animation: support-pop-out 0.15s ease-in forwards;
-}
 
 /* Cəbiş face: the gentle bob for mood="happy" (shared with the marketing site). */
 @keyframes cebis-bob {
