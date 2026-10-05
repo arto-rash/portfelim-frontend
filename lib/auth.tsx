@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, clearToken, getToken, setToken, type Role, type User } from "./api";
+import { setIgnored } from "@/components/analytics/PageViewTracker";
 
 type AuthContextType = {
   user: User | null;
@@ -58,6 +59,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
+
+  // A team account marks this browser for both sites' analytics. Signing out
+  // leaves the mark: the device is still the team's.
+  useEffect(() => {
+    if (user?.analytics_ignore) setIgnored(true);
+  }, [user]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { user, token } = await api.login({ email, password });

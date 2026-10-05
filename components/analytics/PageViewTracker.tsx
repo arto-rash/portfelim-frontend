@@ -13,15 +13,20 @@ import { usePathname, useSearchParams } from "next/navigation";
  * browser signature, and the raw values are never stored.
  *
  * Skipped for automation, for browsers sending Global Privacy Control, on
- * localhost and Vercel previews (unless NEXT_PUBLIC_ANALYTICS_DEBUG=1), and for anyone who opened
- * the site with ?jb_ignore=1 — the way the team keeps its own visits out of
- * the numbers. ?jb_ignore=0 undoes that.
+ * localhost and Vercel previews (unless NEXT_PUBLIC_ANALYTICS_DEBUG=1), and in
+ * the team's own browsers. A browser becomes the team's when a team account
+ * signs in to the app (the API says so with `analytics_ignore`) or when the
+ * site is opened with ?jb_ignore=1; ?jb_ignore=0 undoes it. The mark is a
+ * cookie on .jabish.az, so setting it on either site covers both.
  *
  * Keep this file identical in the landing and app repos.
  */
 
 const ENDPOINT = "/api/pulse";
 const IGNORE_KEY = "jb_analytics_ignore";
+const IGNORE_COOKIE = "jb_ignore";
+/** Five years: a team laptop stays a team laptop. */
+const IGNORE_MAX_AGE = 60 * 60 * 24 * 365 * 5;
 
 type Props = Record<string, string | number | boolean>;
 
@@ -36,6 +41,8 @@ function skip(): boolean {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname) || location.hostname.endsWith(".vercel.app");
   if (local && process.env.NEXT_PUBLIC_ANALYTICS_DEBUG !== "1") return true;
 
+  if (document.cookie.split("; ").includes(`${IGNORE_COOKIE}=1`)) return true;
+
   try {
     if (localStorage.getItem(IGNORE_KEY) === "1") return true;
   } catch {
@@ -43,6 +50,32 @@ function skip(): boolean {
   }
 
   return false;
+}
+
+/**
+ * Mark (or unmark) this browser as the team's on both sites.
+ *
+ * The cookie is scoped to the parent domain so jabish.az and app.jabish.az
+ * share it — the landing has no login, so this is the only way it can know.
+ * Elsewhere (a preview host) the cookie stays host-only; localStorage is the
+ * fallback when cookies are blocked.
+ */
+export function setIgnored(on: boolean) {
+  if (typeof document === "undefined") return;
+
+  const host = location.hostname;
+  const domain = host === "jabish.az" || host.endsWith(".jabish.az") ? "; Domain=.jabish.az" : "";
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = on
+    ? `${IGNORE_COOKIE}=1; Path=/; Max-Age=${IGNORE_MAX_AGE}; SameSite=Lax${domain}${secure}`
+    : `${IGNORE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${domain}${secure}`;
+
+  try {
+    if (on) localStorage.setItem(IGNORE_KEY, "1");
+    else localStorage.removeItem(IGNORE_KEY);
+  } catch {
+    // Storage blocked: the cookie carries it.
+  }
 }
 
 function send(payload: Record<string, unknown>) {
@@ -87,14 +120,7 @@ export function PageViewTracker({ auth }: { auth?: () => string | null }) {
     const params = new URLSearchParams(query);
 
     const ignore = params.get("jb_ignore");
-    if (ignore === "1" || ignore === "0") {
-      try {
-        if (ignore === "1") localStorage.setItem(IGNORE_KEY, "1");
-        else localStorage.removeItem(IGNORE_KEY);
-      } catch {
-        // Storage blocked: the visit is still counted, or still not.
-      }
-    }
+    if (ignore === "1" || ignore === "0") setIgnored(ignore === "1");
 
     const url = `${pathname}?${query}`;
     if (last.current === url) return;

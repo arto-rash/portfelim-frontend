@@ -323,6 +323,17 @@ function AdminAnalytics() {
         </div>
       ) : (
         <div className={`transition-opacity ${loading && report ? "opacity-60" : ""}`} aria-busy={loading}>
+          {/* Before the ingest secret was set, visitors were keyed on Vercel's
+              egress address and no location was kept — say so rather than
+              letting old numbers pass for exact ones. */}
+          {report?.accurate_since && report.range.from < report.accurate_since && (
+            <p className="mt-5 text-xs text-ink-muted">
+              {t("admin_analytics_accurate_since").replace(
+                "{date}",
+                new Date(`${report.accurate_since}T00:00:00`).toLocaleDateString(lang),
+              )}
+            </p>
+          )}
           {/* Headline numbers */}
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
             <StatCard

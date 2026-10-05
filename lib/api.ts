@@ -104,6 +104,8 @@ export type User = {
   /** Null until the confirmation link is clicked; Google accounts arrive set. */
   email_verified_at?: string | null;
   org_memberships?: OrgMembership[];
+  /** The team's own account: its browser is marked so analytics skips it. */
+  analytics_ignore?: boolean;
 };
 
 export type Organization = {
@@ -877,6 +879,8 @@ export type AnalyticsBreakdownRow = {
 
 export type AnalyticsReport = {
   range: { from: string; to: string; days: number };
+  /** Day (Y-m-d) from which visitor identity and location are exact; null if always. */
+  accurate_since: string | null;
   summary: AnalyticsSummary & { live_visitors: number };
   /** The window of equal length just before `range`, for deltas. */
   previous: AnalyticsSummary;
