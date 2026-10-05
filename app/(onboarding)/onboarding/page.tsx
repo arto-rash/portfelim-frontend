@@ -20,6 +20,7 @@ import { isPartial } from "@/lib/phone";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
+import { useAuth } from "@/lib/auth";
 import { addPendingSubject } from "@/lib/subjects";
 
 /**
@@ -75,6 +76,7 @@ export default function OnboardingPage() {
 function Wizard() {
   const { t } = useI18n();
   const router = useRouter();
+  const { refresh } = useAuth();
 
   const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
@@ -231,7 +233,12 @@ function Wizard() {
       return;
     }
 
-    if (await save(true)) setDone(true);
+    if (await save(true)) {
+      setDone(true);
+      // Publishing may have made them a founding teacher; the dashboard reads
+      // that from the signed-in user, so pick it up now.
+      void refresh();
+    }
   }
 
   if (!profile) return <SkeletonPage />;
@@ -277,6 +284,11 @@ function Wizard() {
           </span>
           <h2 className="mt-4 font-display text-2xl font-bold text-ink">{t("ob_done_title")}</h2>
           <p className="mt-2 text-sm text-ink-secondary">{t("ob_done_sub")}</p>
+          {profile.founding_member_no && (
+            <p className="mx-auto mt-4 max-w-sm rounded-xl bg-brand-50 px-4 py-3 text-sm font-medium text-ink">
+              🎉 {t("founding_badge").replace("{n}", String(profile.founding_member_no))}
+            </p>
+          )}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <a
               href={publicProfileUrl(profile.slug)}

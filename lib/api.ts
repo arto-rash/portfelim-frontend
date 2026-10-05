@@ -106,7 +106,12 @@ export type User = {
   org_memberships?: OrgMembership[];
   /** The team's own account: its browser is marked so analytics skips it. */
   analytics_ignore?: boolean;
+  /** Founding teacher number (first 25 to publish): AI tools free for life. */
+  founding_member_no?: number | null;
 };
+
+/** The Teachers' Day founding-teacher spots. */
+export type FoundingSpots = { limit: number; taken: number; left: number };
 
 export type Organization = {
   id: number;
@@ -531,6 +536,8 @@ export type TeacherContacts = {
 export type TeacherProfile = {
   id: number;
   slug: string;
+  /** Set when publishing claimed (or already held) a founding-teacher spot. */
+  founding_member_no?: number | null;
   headline: string | null;
   bio: string | null;
   /** Slugs from the taxonomy, not free text — see api.taxonomy(). */
@@ -713,6 +720,7 @@ export type AdminUserDetail = {
     is_admin: boolean;
     deactivated_at: string | null;
     credits: number;
+    founding_member_no: number | null;
     school: string | null;
     organization: string | null;
     referral_code: string | null;
@@ -1712,6 +1720,8 @@ export const api = {
 
   // ---- Teacher dashboard + premium ----
   teacherOverview: () => request<TeacherOverview>("/teacher/overview"),
+
+  foundingSpots: () => request<FoundingSpots>("/public/founding-spots"),
 
   activatePremium: () =>
     request<{ premium: PremiumState }>("/premium/activate", { method: "POST" }),

@@ -72,6 +72,9 @@ const en = {
   ob_view_profile: "View my profile",
   ob_go_dashboard: "Go to dashboard",
   ob_nudge: "Finish setting up your profile so learners can find you",
+  founding_nudge: "Finish your profile: the first 25 teachers get the AI tools free for life — {left} spots left",
+  founding_badge: "You are founding teacher #{n} — the AI tools are free for you, for life.",
+  admin_user_founding: "Founding teacher",
   sign_up: "Sign up",
   credits: "credits",
 
@@ -1391,6 +1394,9 @@ const az: Partial<Messages> = {
   ob_view_profile: "Profilimə bax",
   ob_go_dashboard: "Panelə keç",
   ob_nudge: "Şagirdlərin sizi tapması üçün profilinizi tamamlayın",
+  founding_nudge: "Profilinizi tamamlayın: ilk 25 müəllimə AI alətləri ömürlük pulsuz — {left} yer qaldı",
+  founding_badge: "Siz {n} nömrəli təsisçi müəllimsiniz — AI alətləri sizin üçün ömürlük pulsuzdur.",
+  admin_user_founding: "Təsisçi müəllim",
   sign_up: "Qeydiyyat",
   credits: "kredit",
 
@@ -2675,6 +2681,9 @@ const ru: Partial<Messages> = {
   ob_view_profile: "Открыть профиль",
   ob_go_dashboard: "В панель",
   ob_nudge: "Завершите профиль, чтобы ученики могли вас найти",
+  founding_nudge: "Завершите профиль: первым 25 преподавателям ИИ-инструменты бесплатно навсегда — осталось мест: {left}",
+  founding_badge: "Вы преподаватель-основатель №{n} — ИИ-инструменты для вас бесплатны навсегда.",
+  admin_user_founding: "Преподаватель-основатель",
   sign_up: "Регистрация",
   credits: "кредитов",
 

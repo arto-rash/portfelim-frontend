@@ -491,6 +491,9 @@ function AdminUserDetailPage() {
             <Row label={t("admin_user_ip")}>{user.last_ip}</Row>
             <Row label={t("admin_user_school")}>{user.school}</Row>
             <Row label={t("admin_user_org_field")}>{user.organization}</Row>
+            <Row label={t("admin_user_founding")}>
+              {user.founding_member_no ? `#${user.founding_member_no}` : null}
+            </Row>
             <Row label={t("admin_user_balance")}>
               {user.credits} {t("credits").toLowerCase()}
             </Row>

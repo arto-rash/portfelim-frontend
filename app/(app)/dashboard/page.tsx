@@ -13,7 +13,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { api, type RecentSet, type TeacherOverview } from "@/lib/api";
+import { api, type FoundingSpots, type RecentSet, type TeacherOverview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -155,6 +155,7 @@ function TeacherHome() {
   const { user } = useAuth();
   const { t } = useI18n();
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
+  const [spots, setSpots] = useState<FoundingSpots | null>(null);
 
   const loadOverview = useCallback(() => {
     api.teacherOverview().then(setOverview).catch(() => {});
@@ -162,7 +163,10 @@ function TeacherHome() {
 
   useEffect(() => {
     loadOverview();
+    api.foundingSpots().then(setSpots).catch(() => {});
   }, [loadOverview]);
+
+  const foundingNo = user?.founding_member_no ?? null;
 
   const firstName = user?.name.split(" ")[0] ?? "";
   const toGrade = overview?.quizzes.ungraded_submissions ?? 0;
@@ -189,6 +193,13 @@ function TeacherHome() {
         )}
       </div>
 
+      {/* Founding teacher (Teachers' Day 2026): the gift, said once, quietly. */}
+      {foundingNo && (
+        <p className="mt-4 rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-ink">
+          🎉 {t("founding_badge").replace("{n}", String(foundingNo))}
+        </p>
+      )}
+
       {/* The three AI creators */}
       <h2 className="mt-8 text-xs font-semibold uppercase tracking-widest text-ink-muted">
         {t("dash_create_title")}
@@ -211,7 +222,11 @@ function TeacherHome() {
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600/10 text-brand-600">
             <UserRound size={18} />
           </span>
-          <span className="text-sm text-ink">{t("ob_nudge")}</span>
+          <span className="text-sm text-ink">
+            {spots && spots.left > 0 && !foundingNo
+              ? t("founding_nudge").replace("{left}", String(spots.left))
+              : t("ob_nudge")}
+          </span>
           <ChevronRight size={16} className="ml-auto shrink-0 text-brand-600" />
         </Link>
       )}
