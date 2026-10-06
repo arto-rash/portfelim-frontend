@@ -28,6 +28,12 @@ import { RetryButton } from "@/components/RetryButton";
 import { hasMarkup } from "@/lib/examMarkup";
 
 type EditQ = {
+  /**
+   * The saved question's id, sent back on save so it is updated in place:
+   * quiz answers are keyed by question id, and a fresh id would zero the
+   * score of a student who opened the quiz before the save. New cards have none.
+   */
+  id?: number;
   type: QuestionType;
   prompt: string;
   passage: string;
@@ -52,6 +58,7 @@ function toEdit(q: Question): EditQ {
   const pairs = q.type === "matching" && isPairArray(raw) ? raw : [];
   const options = q.type !== "matching" && !isPairArray(raw) ? raw : [];
   return {
+    id: q.id,
     type: q.type,
     prompt: q.prompt,
     passage: q.passage ?? "",
@@ -77,6 +84,7 @@ function toApi(q: EditQ): Question {
   else delete meta.accept;
 
   return {
+    id: q.id,
     type: q.type,
     prompt: q.prompt,
     passage: q.passage.trim() || null,
