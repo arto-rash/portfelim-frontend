@@ -777,11 +777,18 @@ function Editor() {
                     className="w-16 rounded border border-slate-200 px-2 py-1 outline-none focus:border-brand-500"
                   />
                 </label>
-                <input
+              </div>
+
+              {/* The same formula-aware field as the question: a plain input
+                  showed the AI's LaTeX as raw "$\sqrt{25}$" code. */}
+              <div className="mt-3">
+                <label className="block text-xs font-medium text-slate-500">{t("explanation_label")}</label>
+                <RichField
                   value={q.explanation}
-                  onChange={(e) => patchQuestion(i, { explanation: e.target.value })}
+                  onChange={(v) => patchQuestion(i, { explanation: v })}
                   placeholder={t("explanation_ph")}
-                  className="flex-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
+                  className="mt-1"
+                  compact
                 />
               </div>
 
