@@ -273,6 +273,41 @@ function Editor() {
    * Ask the AI to rewrite the exam. Unsaved edits are written first, or the
    * model would rewrite a version the teacher can no longer see.
    */
+  /**
+   * How many quizzes built on this exam students can open right now. A refine
+   * (or undoing one) replaces every question, so answers already given in
+   * those quizzes no longer line up — the teacher should know before that.
+   * Read fresh at click time; an error counts as none rather than blocking.
+   */
+  async function liveQuizCount(): Promise<number> {
+    if (!set?.group_id) return 0;
+    const now = Date.now();
+    const quizzes = await api.listQuizzes().catch(() => []);
+
+    return quizzes.filter(
+      (q) =>
+        q.group_id === set.group_id &&
+        q.is_open &&
+        (!q.opens_at || new Date(q.opens_at).getTime() <= now) &&
+        (!q.expires_at || new Date(q.expires_at).getTime() > now),
+    ).length;
+  }
+
+  /** Ask before replacing the questions; warn harder when a quiz is open. */
+  async function confirmReplace(message: string, confirmLabel: string): Promise<boolean> {
+    const live = await liveQuizCount();
+    if (live > 0) {
+      return confirm({
+        title: t("refine_live_title"),
+        message: t("refine_live_warning").replace("{n}", String(live)),
+        confirmLabel: t("refine_live_confirm"),
+        danger: true,
+      });
+    }
+
+    return message ? confirm({ message, confirmLabel }) : true;
+  }
+
   async function handleRefine() {
     const instruction = refineText.trim();
     if (!instruction) return;
@@ -282,7 +317,7 @@ function Editor() {
       if (!saved) return;
     }
 
-    if (!(await confirm({ message: t("refine_confirm"), confirmLabel: t("refine_cta") }))) return;
+    if (!(await confirmReplace(t("refine_confirm"), t("refine_cta")))) return;
 
     setRefining(true);
     setError(null);
@@ -319,6 +354,10 @@ function Editor() {
   }
 
   async function handleUndoRefine() {
+    // Undo brings the old questions back as new rows, so it needs the same
+    // warning when a quiz is open (and no extra click when none is).
+    if (!(await confirmReplace("", ""))) return;
+
     setUndoing(true);
     setError(null);
     setNotice(null);
