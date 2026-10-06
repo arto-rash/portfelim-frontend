@@ -1018,8 +1018,6 @@ const en = {
   match_edit_hint: "Pairs are stored in the correct order – students see the right column shuffled.",
   add_item: "Add item",
   order_edit_hint: "Write the items in the CORRECT order – students see them shuffled.",
-  standard_label: "Curriculum standard",
-  standard_ph: "Standard (6.1.2.)",
   // Quiz player
   read_passage: "Read the text",
   match_pick_hint: "Pick the matching item for each row.",
@@ -2315,8 +2313,6 @@ const az: Partial<Messages> = {
   match_edit_hint: "Cütlər düzgün ardıcıllıqla saxlanılır – şagirdlər sağ sütunu qarışıq görür.",
   add_item: "Bənd əlavə et",
   order_edit_hint: "Bəndləri DÜZGÜN ardıcıllıqla yazın – şagirdlər qarışıq görür.",
-  standard_label: "Kurikulum standartı",
-  standard_ph: "Standart (6.1.2.)",
   // Quiz player
   read_passage: "Mətni oxuyun",
   match_pick_hint: "Hər sətir üçün uyğun bəndi seçin.",
@@ -3599,8 +3595,6 @@ const ru: Partial<Messages> = {
   match_edit_hint: "Пары хранятся в правильном порядке – ученики видят правый столбец перемешанным.",
   add_item: "Добавить элемент",
   order_edit_hint: "Запишите элементы в ПРАВИЛЬНОМ порядке – ученики увидят их перемешанными.",
-  standard_label: "Стандарт куррикулума",
-  standard_ph: "Стандарт (6.1.2.)",
   // Quiz player
   read_passage: "Прочитайте текст",
   match_pick_hint: "Выберите соответствие для каждой строки.",

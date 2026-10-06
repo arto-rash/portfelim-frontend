@@ -785,7 +785,7 @@ function Editor() {
                 />
               </div>
 
-              {/* Assessment metadata — Bloom, difficulty, standard, minutes */}
+              {/* Assessment metadata — Bloom level and difficulty */}
               <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">
                 <select
                   value={q.meta.bloom ?? ""}
@@ -815,26 +815,6 @@ function Editor() {
                     </option>
                   ))}
                 </select>
-                <input
-                  value={q.meta.standard ?? ""}
-                  onChange={(e) => patchMeta(i, { standard: e.target.value || undefined })}
-                  placeholder={t("standard_ph")}
-                  className="w-28 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
-                  title={t("standard_label")}
-                />
-                <label className="flex items-center gap-1 text-slate-400">
-                  <input
-                    type="number"
-                    min={1}
-                    max={60}
-                    value={q.meta.minutes ?? ""}
-                    onChange={(e) =>
-                      patchMeta(i, { minutes: e.target.value === "" ? undefined : Math.max(1, Number(e.target.value)) })
-                    }
-                    className="w-14 rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
-                  />
-                  min
-                </label>
               </div>
             </div>
           );

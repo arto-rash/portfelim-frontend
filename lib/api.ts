@@ -193,9 +193,7 @@ export type MatchPair = { l: string; r: string };
 export type QuestionMeta = {
   bloom?: BloomLevel;
   difficulty?: Difficulty;
-  standard?: string;
   skill?: string;
-  minutes?: number;
   accept?: string[];
 };
 
