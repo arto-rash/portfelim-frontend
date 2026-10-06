@@ -486,7 +486,7 @@ function Editor() {
           <button
             onClick={handleSave}
             disabled={saving || !dirty}
-            className="whitespace-nowrap rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+            className="whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 sm:px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
           </button>
