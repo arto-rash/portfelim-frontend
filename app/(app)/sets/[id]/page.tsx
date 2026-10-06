@@ -390,7 +390,7 @@ function Editor() {
       setSet(updated);
       setQuestions((updated.questions ?? []).map(toEdit));
       setDirty(false);
-      setNotice("Saved.");
+      setNotice(t("saved"));
       setTimeout(() => setNotice(null), 2000);
       return true;
     } catch (err) {

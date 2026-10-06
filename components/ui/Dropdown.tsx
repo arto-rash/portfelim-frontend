@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export type DropdownItem =
@@ -28,6 +28,24 @@ export function Dropdown({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  /**
+   * Opens to the side asked for, but flips when that would push the menu off
+   * the screen — on a phone a right-aligned menu under a button near the left
+   * edge used to open half off-screen. Measured and moved before paint.
+   */
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!open || !el) return;
+    const rect = el.getBoundingClientRect();
+    if (align === "right" && rect.left < 8) {
+      el.style.right = "auto";
+      el.style.left = "0";
+    } else if (align === "left" && rect.right > window.innerWidth - 8) {
+      el.style.left = "auto";
+      el.style.right = "0";
+    }
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +69,7 @@ export function Dropdown({
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
