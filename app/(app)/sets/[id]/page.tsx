@@ -461,17 +461,24 @@ function Editor() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-4 flex items-center justify-between">
-        <Link href="/exams" className="text-sm text-slate-500 hover:text-slate-900">
+      {/* On a phone the back link takes its own line and the three actions
+          share the next one, each on a single line — squeezed side by side
+          they all wrapped into two-line buttons. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+        <Link href="/exams" className="whitespace-nowrap text-sm text-slate-500 hover:text-slate-900">
           <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
         </Link>
         <div className="flex items-center gap-2">
-          <DownloadMenu label={t("download_test")} onSelect={(f) => handleDownload("test", f)} />
-          <DownloadMenu label={t("download_answers")} onSelect={(f) => handleDownload("answers", f)} />
+          <DownloadMenu label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
+          <DownloadMenu
+            label={t("download_answers")}
+            shortLabel={t("download_answers_short")}
+            onSelect={(f) => handleDownload("answers", f)}
+          />
           <button
             onClick={handleSave}
             disabled={saving || !dirty}
-            className="rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+            className="whitespace-nowrap rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
           </button>
@@ -614,25 +621,29 @@ function Editor() {
               {(q.type === "mcq" || q.type === "true_false") && (
                 <div className="mt-3 space-y-2">
                   {q.options.map((opt, oi) => (
-                    <div key={oi} className="flex items-start gap-2">
-                      <input
-                        type="radio"
-                        name={`correct-${i}`}
-                        checked={q.correctIndex === oi}
-                        onChange={() => patchQuestion(i, { correctIndex: oi })}
-                        title="Mark as correct answer"
-                        className="mt-7 h-4 w-4 accent-emerald-600"
-                      />
-                      <span className="mt-7 w-5 text-sm font-medium text-slate-400">{LETTERS[oi] ?? oi + 1}</span>
-                      <div
-                        className={`flex-1 rounded-lg ${q.correctIndex === oi ? "bg-emerald-50/60 p-1" : ""}`}
-                      >
+                    // Bottom-aligned, with the controls in a box one input-line
+                    // tall: they stay centred on the field whether or not its
+                    // toolbar (shown above it while editing) is open.
+                    <div key={oi} className="flex items-end gap-2">
+                      <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`correct-${i}`}
+                          checked={q.correctIndex === oi}
+                          onChange={() => patchQuestion(i, { correctIndex: oi })}
+                          title="Mark as correct answer"
+                          className="h-4 w-4 accent-emerald-600"
+                        />
+                        <span className="w-5 text-sm font-medium text-slate-400">{LETTERS[oi] ?? oi + 1}</span>
+                      </label>
+                      {/* Tint only — padding here made the correct answer smaller than the rest. */}
+                      <div className={`flex-1 rounded-lg ${q.correctIndex === oi ? "bg-emerald-50/60" : ""}`}>
                         <RichField value={opt} onChange={(v) => patchOption(i, oi, v)} compact />
                       </div>
                       {q.type === "mcq" && (
                         <button
                           onClick={() => removeOption(i, oi)}
-                          className="mt-7 px-1 text-slate-400 hover:text-red-600"
+                          className="flex h-11 shrink-0 items-center px-1 text-slate-400 hover:text-red-600"
                           title="Remove option"
                         >
                           ✕
