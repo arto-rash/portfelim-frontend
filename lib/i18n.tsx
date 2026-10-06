@@ -1390,7 +1390,7 @@ const az: Partial<Messages> = {
   ob_go_dashboard: "Panelə keç",
   ob_nudge: "Şagirdlərin sizi tapması üçün profilinizi tamamlayın",
   whatsapp_label: "WhatsApp ilə yazın",
-  founding_nudge: "Profilinizi tamamlayın: ilk 25 müəllimə AI alətləri ömürlük pulsuz — {left} yer qaldı",
+  founding_nudge: "Profilinizi tamamlayın: ilk 25 müəllimə AI alətləri ömürlük pulsuz — {left} yer qalıb",
   founding_badge: "Siz {n} nömrəli təsisçi müəllimsiniz — AI alətləri sizin üçün ömürlük pulsuzdur.",
   admin_user_founding: "Təsisçi müəllim",
   sign_up: "Qeydiyyat",
