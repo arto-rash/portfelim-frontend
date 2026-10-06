@@ -461,12 +461,20 @@ function Editor() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      {/* On a phone the back link takes its own line and the three actions
-          share the next one, each on a single line — squeezed side by side
-          they all wrapped into two-line buttons. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
-        <Link href="/exams" className="whitespace-nowrap text-sm text-slate-500 hover:text-slate-900">
-          <ChevronLeft size={15} className="inline align-[-0.15em]" /> {t("back_to_exams")}
+      {/* One row. On a phone the back link is just the arrow (the words took
+          a whole line of their own) and the actions keep single-line labels;
+          on a narrow phone the actions may still wrap under the arrow. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+        <Link
+          href="/exams"
+          aria-label={t("back_to_exams")}
+          title={t("back_to_exams")}
+          className="-ml-2 inline-flex items-center whitespace-nowrap rounded-lg p-2 text-sm text-slate-500 hover:text-slate-900 sm:ml-0 sm:p-0"
+        >
+          <ChevronLeft size={20} className="sm:hidden" />
+          <span className="hidden items-center gap-1 sm:inline-flex">
+            <ChevronLeft size={15} /> {t("back_to_exams")}
+          </span>
         </Link>
         <div className="flex items-center gap-2">
           <DownloadMenu label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
