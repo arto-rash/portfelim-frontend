@@ -9,6 +9,7 @@ import {
   type AnalyticsDimension,
   type AnalyticsReport,
   type AnalyticsSite,
+  type AnalyticsUtmVisit,
   type Paginated,
 } from "@/lib/api";
 import { addDays, toDateInput } from "@/lib/date";
@@ -29,6 +30,7 @@ import { SkeletonPage, SkeletonRows } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
 import { BreakdownCard, BreakdownRows } from "@/components/admin/BreakdownCard";
 import { TimeSeriesChart } from "@/components/admin/TimeSeriesChart";
+import { UtmVisitCard, UtmVisitRows } from "@/components/admin/UtmVisitList";
 
 /**
  * Site analytics: what the visitors of jabish.az and app.jabish.az did, by
@@ -192,6 +194,30 @@ function AdminAnalytics() {
     };
   }, [modal, from, to, site]);
 
+  // ---- "View all" for UTM visits -----------------------------------------
+  const [utmPage, setUtmPage] = useState<number | null>(null);
+  const [utmRows, setUtmRows] = useState<Paginated<AnalyticsUtmVisit> | null>(null);
+
+  useEffect(() => {
+    if (utmPage === null) return;
+    let alive = true;
+
+    queueMicrotask(async () => {
+      if (!alive) return;
+      setUtmRows(null);
+      try {
+        const rows = await api.adminAnalyticsUtmVisits({ page: utmPage, from, to, site });
+        if (alive) setUtmRows(rows);
+      } catch {
+        if (alive) setUtmRows({ data: [], current_page: 1, last_page: 1, per_page: 25, total: 0 });
+      }
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [utmPage, from, to, site]);
+
   // ---- Labels ----------------------------------------------------------
   const regionNames = useMemo(() => {
     try {
@@ -236,6 +262,17 @@ function AdminAnalytics() {
     columns: { views: t("admin_analytics_col_views"), visitors: t("admin_analytics_col_visitors") },
     emptyLabel: t("admin_analytics_none"),
   });
+
+  const utmProps = {
+    lang,
+    formatCountry: (code: string) => formatters.countries!(code),
+    formatDevice: (device: string) => formatters.devices!(device),
+    labels: {
+      pages: (n: number) => t("admin_analytics_pages_n").replace("{n}", String(n)),
+      signedIn: t("admin_analytics_signed_in"),
+      empty: t("admin_analytics_none"),
+    },
+  };
 
   function delta(current: number, previous: number): string | undefined {
     if (previous === 0) return undefined;
@@ -452,6 +489,19 @@ function AdminAnalytics() {
               />
             ))}
           </div>
+
+          {/* Tagged visits, one by one — when each came in */}
+          <div className="mt-5">
+            <UtmVisitCard
+              title={t("admin_analytics_utm_visits")}
+              hint={t("admin_analytics_utm_visits_hint")}
+              visits={report?.utm_visits ?? []}
+              loading={!report}
+              viewAllLabel={t("admin_analytics_view_all")}
+              onViewAll={() => setUtmPage(1)}
+              {...utmProps}
+            />
+          </div>
         </div>
       )}
 
@@ -482,6 +532,19 @@ function AdminAnalytics() {
                 lastPage={modalRows.last_page}
                 onChange={(page) => setModal({ ...modal, page })}
               />
+            )}
+          </>
+        )}
+      </Modal>
+
+      <Modal open={utmPage !== null} onClose={() => setUtmPage(null)} title={t("admin_analytics_utm_visits")} size="lg">
+        {!utmRows ? (
+          <SkeletonRows rows={8} />
+        ) : (
+          <>
+            <UtmVisitRows visits={utmRows.data} {...utmProps} />
+            {utmRows.last_page > 1 && (
+              <Pagination page={utmRows.current_page} lastPage={utmRows.last_page} onChange={(page) => setUtmPage(page)} />
             )}
           </>
         )}

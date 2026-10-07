@@ -858,6 +858,22 @@ export type AnalyticsBreakdownRow = {
   contact_reveals?: number;
 };
 
+/** One visit that arrived with a UTM tag: when, from where, and how far it went. */
+export type AnalyticsUtmVisit = {
+  /** ISO instant of the visit's first tagged view. */
+  at: string;
+  source: string;
+  medium: string | null;
+  campaign: string | null;
+  site: "landing" | "app";
+  landing: string;
+  views: number;
+  signed_in: boolean;
+  device: string | null;
+  country: string | null;
+  city: string | null;
+};
+
 export type AnalyticsReport = {
   range: { from: string; to: string; days: number };
   /** Day (Y-m-d) from which visitor identity and location are exact; null if always. */
@@ -874,6 +890,8 @@ export type AnalyticsReport = {
     signups: number;
   }[];
   breakdowns: Record<AnalyticsDimension, AnalyticsBreakdownRow[]>;
+  /** The latest ten UTM-tagged visits; `adminAnalyticsUtmVisits` pages through all. */
+  utm_visits: AnalyticsUtmVisit[];
   events: { contact_reveal: number };
 };
 
@@ -1283,6 +1301,17 @@ export const api = {
     if (params.site && params.site !== "all") search.set("site", params.site);
     if (params.page) search.set("page", String(params.page));
     return request<Paginated<AnalyticsBreakdownRow>>(`/admin/analytics/breakdown?${search.toString()}`, {
+      cache: "no-store",
+    });
+  },
+
+  adminAnalyticsUtmVisits: (params: { from?: string; to?: string; site?: AnalyticsSite; page?: number }) => {
+    const search = new URLSearchParams();
+    if (params.from) search.set("from", params.from);
+    if (params.to) search.set("to", params.to);
+    if (params.site && params.site !== "all") search.set("site", params.site);
+    if (params.page) search.set("page", String(params.page));
+    return request<Paginated<AnalyticsUtmVisit>>(`/admin/analytics/utm-visits?${search.toString()}`, {
       cache: "no-store",
     });
   },
