@@ -69,7 +69,8 @@ export function TimeSeriesChart({
     observer.observe(el);
 
     return () => observer.disconnect();
-  }, []);
+    // The wrapper only exists once loading is over: observe it then.
+  }, [loading]);
 
   if (loading) return <Skeleton className="h-[260px] w-full rounded-xl" />;
 

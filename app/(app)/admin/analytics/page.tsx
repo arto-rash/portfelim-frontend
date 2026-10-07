@@ -430,7 +430,9 @@ function AdminAnalytics() {
 
           {/* Chart */}
           <Card className="mt-5">
-            <h2 className="text-sm font-semibold text-ink">{t("admin_analytics_chart_title")}</h2>
+            <h2 className="text-sm font-semibold text-ink">
+              {t(report?.granularity === "hour" ? "admin_analytics_chart_title_hourly" : "admin_analytics_chart_title")}
+            </h2>
             <div className="mt-3">
               <TimeSeriesChart
                 data={report?.series ?? []}
