@@ -103,7 +103,7 @@ export function TimeSeriesChart({
   // enough from the previous label to not sit on top of it.
   const labelled = new Set<number>();
   for (let i = 0; i < n; i += labelEvery) labelled.add(i);
-  if (n > 1 && n - 1 - Math.max(...labelled) >= labelEvery * 0.6) labelled.add(n - 1);
+  if (n > 1 && n - 1 - Math.max(...labelled) >= labelEvery * 0.8) labelled.add(n - 1);
 
   function onMove(e: React.PointerEvent<SVGSVGElement>) {
     if (n === 0) return;
