@@ -19,6 +19,7 @@ import {
   Underline as UnderlineIcon,
   Strikethrough,
   Code,
+  SquareCode,
   Superscript as SupIcon,
   Subscript as SubIcon,
   List,
@@ -87,7 +88,9 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
     enableInputRules: false,
     enablePasteRules: false,
     extensions: [
-      StarterKit.configure({ heading: false, codeBlock: false }),
+      // Code blocks keep a language ("language-python"), which the views and
+      // exports highlight by.
+      StarterKit.configure({ heading: false }),
       Underline,
       Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { rel: "noopener noreferrer" } }),
       Superscript,
@@ -193,6 +196,13 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
             </Btn>
             <Btn active={e.isActive("code")} onClick={() => e.chain().focus().toggleCode().run()} title={t("tt_code")}>
               <Code size={15} />
+            </Btn>
+            <Btn
+              active={e.isActive("codeBlock")}
+              onClick={() => e.chain().focus().toggleCodeBlock().run()}
+              title={t("tt_code_block")}
+            >
+              <SquareCode size={15} />
             </Btn>
             <Sep />
             <Btn

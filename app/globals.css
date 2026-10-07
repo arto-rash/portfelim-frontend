@@ -233,20 +233,75 @@ math-field::part(menu-toggle) {
   font-family: ui-monospace, monospace;
   font-size: 0.9em;
 }
+/* Code blocks, light and paper-like: the same palette as the PDF and Word
+   exports (backend CodeMarkup), so what a teacher sees is what prints. */
 .ProseMirror pre,
 .fa-content pre {
-  background: #0f172a;
-  color: #e2e8f0;
-  padding: 0.6rem 0.75rem;
+  display: block;
+  background: #f6f8fa;
+  color: #1f2328;
+  border: 1px solid #d0d7de;
+  padding: 0.55rem 0.75rem;
+  margin: 0.4rem 0;
   border-radius: 6px;
   overflow-x: auto;
+  white-space: pre;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
+  line-height: 1.45;
+  text-align: left;
 }
 .ProseMirror pre code,
 .fa-content pre code {
   background: none;
   color: inherit;
   padding: 0;
+  font-size: 1em;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: #cf222e;
+}
+.hljs-built_in,
+.hljs-title,
+.hljs-section,
+.hljs-selector-id {
+  color: #8250df;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string,
+.hljs-template-tag {
+  color: #0a3069;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-attr,
+.hljs-attribute,
+.hljs-meta {
+  color: #0550ae;
+}
+.hljs-type,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-selector-class,
+.hljs-params {
+  color: #953800;
+}
+.hljs-params {
+  color: inherit;
+}
+.hljs-name,
+.hljs-tag {
+  color: #116329;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #6e7781;
+  font-style: italic;
 }
 .ProseMirror a,
 .fa-content a {
