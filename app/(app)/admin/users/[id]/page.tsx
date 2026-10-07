@@ -7,11 +7,24 @@ import {
   ArrowLeft,
   Ban,
   ExternalLink,
+  LogIn,
   Pencil,
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { api, ApiError, type AdminUserDetail, type AdminUserUpdate, type Role } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type AdminTeacherProfileUpdate,
+  type AdminUserContent,
+  type AdminUserDetail,
+  type AdminUserUpdate,
+  type Role,
+  type TaxonomyOption,
+  type TeacherContactField,
+} from "@/lib/api";
+import { startImpersonation } from "@/lib/impersonation";
+import { UserContent } from "@/components/admin/UserContent";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
@@ -22,7 +35,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Switch } from "@/components/ui/Switch";
 import { SkeletonPage } from "@/components/ui/Skeleton";
@@ -275,6 +288,153 @@ function AccountEditor({
   );
 }
 
+const CONTACTS: { key: TeacherContactField; label: string }[] = [
+  { key: "phone", label: "contact_phone" },
+  { key: "whatsapp", label: "contact_whatsapp" },
+  { key: "telegram", label: "contact_telegram" },
+  { key: "contact_email", label: "contact_email_label" },
+  { key: "instagram", label: "contact_instagram" },
+  { key: "facebook", label: "contact_facebook" },
+  { key: "linkedin", label: "contact_linkedin" },
+];
+
+type ProfileDraft = Record<
+  "slug" | "headline" | "bio" | "city" | "district" | "premium_until" | "listing_until" | TeacherContactField,
+  string
+> & { is_public: boolean };
+
+/** `<input type="date">` wants Y-m-d; the API speaks ISO instants. */
+const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+
+function profileDraftFrom(profile: NonNullable<AdminUserDetail["teacher_profile"]>): ProfileDraft {
+  return {
+    slug: profile.slug,
+    headline: profile.headline ?? "",
+    bio: profile.bio ?? "",
+    city: profile.city ?? "",
+    district: profile.district ?? "",
+    premium_until: dayOf(profile.premium_until),
+    listing_until: dayOf(profile.listing_until),
+    is_public: profile.is_public,
+    ...(Object.fromEntries(CONTACTS.map(({ key }) => [key, profile.contacts[key] ?? ""])) as Record<TeacherContactField, string>),
+  };
+}
+
+/**
+ * The public profile's own fields. Like the account form, only what changed
+ * is sent. Subjects, grades, rates and files live in the teacher's own
+ * editor — reachable through "log in as".
+ */
+function ProfileEditor({
+  userId,
+  profile,
+  cities,
+  onSaved,
+  onCancel,
+}: {
+  userId: number;
+  profile: NonNullable<AdminUserDetail["teacher_profile"]>;
+  cities: TaxonomyOption[];
+  onSaved: (data: AdminUserDetail) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const initial = profileDraftFrom(profile);
+  const [draft, setDraft] = useState<ProfileDraft>(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const set = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+
+  const pending: AdminTeacherProfileUpdate = {};
+  for (const key of Object.keys(draft) as (keyof ProfileDraft)[]) {
+    if (draft[key] === initial[key]) continue;
+    const value = draft[key];
+    (pending as Record<string, unknown>)[key] = typeof value === "string" ? value.trim() || null : value;
+  }
+  const dirty = Object.keys(pending).length > 0;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!dirty) return onCancel();
+    setSaving(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      onSaved(await api.adminUpdateTeacherProfile(userId, pending));
+    } catch (err) {
+      if (err instanceof ApiError && err.errors) setFieldErrors(err.errors);
+      else setError(err instanceof ApiError ? err.message : "Could not save this profile.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const fieldError = (key: string) => fieldErrors[key]?.join(" ") ?? null;
+  // Publish-guard messages can name fields this form doesn't have.
+  const otherErrors = Object.entries(fieldErrors)
+    .filter(([key]) => !(key in draft))
+    .flatMap(([, messages]) => messages);
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      <Switch checked={draft.is_public} onChange={(v) => set("is_public", v)} label={t("admin_user_public_switch")} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("admin_user_slug")} htmlFor="pf-slug" error={fieldError("slug")}>
+          <Input id="pf-slug" required value={draft.slug} onChange={(e) => set("slug", e.target.value.toLowerCase())} />
+        </Field>
+        <Field label={t("headline")} htmlFor="pf-headline" error={fieldError("headline")}>
+          <Input id="pf-headline" value={draft.headline} onChange={(e) => set("headline", e.target.value)} />
+        </Field>
+      </div>
+      <Field label={t("bio")} htmlFor="pf-bio" error={fieldError("bio")}>
+        <Textarea id="pf-bio" rows={4} value={draft.bio} onChange={(e) => set("bio", e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("city_label")} htmlFor="pf-city" error={fieldError("city")}>
+          <Select id="pf-city" value={draft.city} onChange={(e) => set("city", e.target.value)}>
+            <option value="">—</option>
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("district_label")} htmlFor="pf-district" error={fieldError("district")}>
+          <Input id="pf-district" value={draft.district} onChange={(e) => set("district", e.target.value)} />
+        </Field>
+        <Field label={t("admin_user_premium_until")} htmlFor="pf-premium" error={fieldError("premium_until")}>
+          <Input id="pf-premium" type="date" value={draft.premium_until} onChange={(e) => set("premium_until", e.target.value)} />
+        </Field>
+        <Field label={t("admin_user_listing_until")} htmlFor="pf-listing" error={fieldError("listing_until")}>
+          <Input id="pf-listing" type="date" value={draft.listing_until} onChange={(e) => set("listing_until", e.target.value)} />
+        </Field>
+        {CONTACTS.map(({ key, label }) => (
+          <Field key={key} label={t(label as "contact_phone")} htmlFor={`pf-${key}`} error={fieldError(key)}>
+            <Input id={`pf-${key}`} value={draft[key]} onChange={(e) => set(key, e.target.value)} />
+          </Field>
+        ))}
+      </div>
+      <p className="text-xs text-ink-muted">{t("admin_user_profile_more")}</p>
+
+      {(error || otherErrors.length > 0) && (
+        <div className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">{error ?? otherErrors.join(" ")}</div>
+      )}
+
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={saving}>
+          {t("cancel")}
+        </Button>
+        <Button type="submit" size="sm" disabled={!dirty || saving}>
+          {t("save_changes")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function AdminUserDetailPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -287,6 +447,9 @@ function AdminUserDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [content, setContent] = useState<AdminUserContent | null>(null);
+  const [cities, setCities] = useState<TaxonomyOption[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -300,6 +463,25 @@ function AdminUserDetailPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    api.adminUserContent(id).then((c) => alive && setContent(c)).catch(() => undefined);
+    api.taxonomy().then((tx) => alive && setCities(tx.cities)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  /** Open the real app as this user, on `path`. */
+  async function openAs(path = "/dashboard") {
+    setError(null);
+    try {
+      await startImpersonation(id, path);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not log in as this user.");
+    }
+  }
 
   // Plain locale formatting, like the list: Chrome renders the "medium" style
   // as "2026 M09 5" for az, which reads as a bug rather than a date.
@@ -360,15 +542,15 @@ function AdminUserDetailPage() {
   const { user, counts, teacher_profile: profile, organizations, credit_transactions, purchases } = data;
   const suspended = user.deactivated_at !== null;
 
-  const activity: [string, number][] = [
-    [t("nav_exams"), counts.exams],
-    [t("admin_user_quizzes"), counts.quizzes],
-    [t("nav_materials"), counts.materials],
-    [t("admin_user_lessons"), counts.lessons],
-    [t("nav_classes"), counts.classrooms],
-    [t("admin_user_roster"), counts.roster_students],
-    [t("nav_jobs"), counts.job_posts],
-    [t("admin_user_applications"), counts.job_applications],
+  const activity: [string, number, string][] = [
+    [t("nav_exams"), counts.exams, "exams"],
+    [t("admin_user_quizzes"), counts.quizzes, "quizzes"],
+    [t("nav_materials"), counts.materials, "materials"],
+    [t("admin_user_lessons"), counts.lessons, "lessons"],
+    [t("nav_classes"), counts.classrooms, "classes"],
+    [t("admin_user_roster"), counts.roster_students, "roster"],
+    [t("nav_jobs"), counts.job_posts, "jobs"],
+    [t("admin_user_applications"), counts.job_applications, "jobs"],
   ];
 
   return (
@@ -411,6 +593,11 @@ function AdminUserDetailPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {!user.is_admin && !suspended && (
+            <Button variant="secondary" size="sm" onClick={() => openAs()} iconLeft={<LogIn size={14} />}>
+              {t("admin_user_login_as")}
+            </Button>
+          )}
           {profile && (
             // A plain anchor, not Button: the profile lives on the marketing
             // origin, so this must leave the app rather than client-route.
@@ -489,10 +676,20 @@ function AdminUserDetailPage() {
               )}
             </Row>
             <Row label={t("admin_user_ip")}>{user.last_ip}</Row>
+            <Row label={t("admin_user_user_agent")}>
+              {user.last_user_agent && (
+                <span className="block max-w-[16rem] truncate text-xs" title={user.last_user_agent}>
+                  {user.last_user_agent}
+                </span>
+              )}
+            </Row>
+            <Row label={t("admin_user_updated")}>{dateTime(user.updated_at)}</Row>
             <Row label={t("admin_user_school")}>{user.school}</Row>
             <Row label={t("admin_user_org_field")}>{user.organization}</Row>
             <Row label={t("admin_user_founding")}>
-              {user.founding_member_no ? `#${user.founding_member_no}` : null}
+              {user.founding_member_no
+                ? [`#${user.founding_member_no}`, date(user.founding_member_at)].filter(Boolean).join(" · ")
+                : null}
             </Row>
             <Row label={t("admin_user_balance")}>
               {user.credits} {t("credits").toLowerCase()}
@@ -513,21 +710,46 @@ function AdminUserDetailPage() {
         </Section>
 
         <Section title={t("admin_user_activity")}>
-          <dl className="grid grid-cols-2 gap-x-4">
-            {activity.map(([label, n]) => (
-              <div key={label} className="flex items-baseline justify-between gap-2 py-1.5">
-                <dt className="truncate text-xs text-ink-muted">{label}</dt>
-                <dd className={`font-display text-sm font-bold ${n > 0 ? "text-ink" : "text-ink-muted"}`}>{n}</dd>
-              </div>
+          <div className="grid grid-cols-2 gap-x-4">
+            {activity.map(([label, n, anchor]) => (
+              <a
+                key={label}
+                href={`#${anchor}`}
+                className="flex items-baseline justify-between gap-2 rounded py-1.5 hover:bg-surface-subtle"
+              >
+                <span className="truncate text-xs text-ink-muted">{label}</span>
+                <span className={`font-display text-sm font-bold ${n > 0 ? "text-ink" : "text-ink-muted"}`}>{n}</span>
+              </a>
             ))}
-          </dl>
+          </div>
         </Section>
       </div>
 
       <div className="mt-4 grid gap-4">
-        <Section title={t("admin_user_profile")}>
+        <Section
+          title={t("admin_user_profile")}
+          action={
+            profile &&
+            !editingProfile && (
+              <Button variant="ghost" size="sm" onClick={() => setEditingProfile(true)} iconLeft={<Pencil size={13} />}>
+                {t("edit")}
+              </Button>
+            )
+          }
+        >
           {!profile ? (
             <p className="text-sm text-ink-muted">{t("admin_user_no_profile")}</p>
+          ) : editingProfile ? (
+            <ProfileEditor
+              userId={user.id}
+              profile={profile}
+              cities={cities}
+              onSaved={(next) => {
+                setData(next);
+                setEditingProfile(false);
+              }}
+              onCancel={() => setEditingProfile(false)}
+            />
           ) : (
             <dl className="divide-y divide-line">
               <Row label={t("admin_user_listed")}>
@@ -541,11 +763,18 @@ function AdminUserDetailPage() {
                   </Badge>
                 )}
               </Row>
+              <Row label={t("admin_user_slug")}>
+                <code className="text-xs">{profile.slug}</code>
+              </Row>
               <Row label={t("headline")}>{profile.headline}</Row>
+              <Row label={t("bio")}>
+                {profile.bio && <span className="block whitespace-pre-line text-left text-sm">{profile.bio}</span>}
+              </Row>
               <Row label={t("city_label")}>
                 {[profile.city, profile.district].filter(Boolean).join(" · ")}
               </Row>
               <Row label={t("admin_user_premium_until")}>{date(profile.premium_until)}</Row>
+              <Row label={t("admin_user_listing_until")}>{date(profile.listing_until)}</Row>
               <Row label={t("subjects")}>
                 {profile.subjects.length > 0 ? <Tags items={profile.subjects} /> : null}
               </Row>
@@ -554,6 +783,12 @@ function AdminUserDetailPage() {
               </Row>
               <Row label={t("admin_user_languages")}>
                 {profile.languages.length > 0 ? <Tags items={profile.languages} /> : null}
+              </Row>
+              <Row label={t("admin_user_dayparts")}>
+                {profile.dayparts.length > 0 ? <Tags items={profile.dayparts} /> : null}
+              </Row>
+              <Row label={t("programs_taught")}>
+                {profile.programs.length > 0 ? <Tags items={profile.programs} /> : null}
               </Row>
               <Row label={t("admin_user_cv")}>{profile.has_cv ? profile.cv_original_name || "✓" : null}</Row>
               <Row label={t("admin_user_rates")}>
@@ -609,6 +844,8 @@ function AdminUserDetailPage() {
             </ul>
           )}
         </Section>
+
+        <UserContent content={content} onOpen={(path) => openAs(path)} canOpen={!user.is_admin && !suspended} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Section title={t("admin_user_credit_history")}>

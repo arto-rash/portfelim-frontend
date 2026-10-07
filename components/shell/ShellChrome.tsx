@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { User } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { FreeAiBanner } from "@/components/FreeAiBanner";
+import { ImpersonationBanner } from "@/components/ImpersonationBanner";
 import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Sidebar } from "./Sidebar";
@@ -35,6 +36,7 @@ export function ShellChrome({ user, children }: { user: User; children: React.Re
       <Sidebar user={user} collapsed={collapsed} onToggle={toggleSidebar} />
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <ImpersonationBanner user={user} />
         <TopBar user={user} />
         {/* Above the page rather than inside it, so it reads as a message from
             the platform on every page a teacher opens — not as one page's

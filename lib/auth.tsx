@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { ApiError, api, clearToken, getToken, setToken, type Role, type User } from "./api";
 import { setIgnored } from "@/components/analytics/PageViewTracker";
+import { endImpersonation, isImpersonating } from "./impersonation";
 
 type AuthContextType = {
   user: User | null;
@@ -57,6 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
+          // An admin's "log in as" session ran out: back to their own.
+          if (isImpersonating()) return endImpersonation();
           clearToken();
           setUser(null);
           return;
@@ -113,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Signing out of a "log in as" session ends it, not the admin's own.
+    if (isImpersonating()) return endImpersonation();
     try {
       await api.logout();
     } catch {

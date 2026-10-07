@@ -108,6 +108,8 @@ export type User = {
   analytics_ignore?: boolean;
   /** Founding teacher number (first 25 to publish): AI tools free for life. */
   founding_member_no?: number | null;
+  /** Set when an admin is viewing the app as this user ("log in as"). */
+  impersonated_by?: { id: number; name: string } | null;
 };
 
 /** The Teachers' Day founding-teacher spots. */
@@ -682,6 +684,80 @@ export type AdminUserUpdate = Partial<{
   password: string;
 }>;
 
+export type TeacherContactField =
+  | "phone"
+  | "whatsapp"
+  | "telegram"
+  | "contact_email"
+  | "instagram"
+  | "facebook"
+  | "linkedin";
+
+/** The public profile's own fields, as the admin edits them. */
+export type AdminTeacherProfileUpdate = Partial<
+  {
+    slug: string;
+    headline: string | null;
+    bio: string | null;
+    city: string | null;
+    district: string | null;
+    is_public: boolean;
+    premium_until: string | null;
+    listing_until: string | null;
+  } & Record<TeacherContactField, string | null>
+>;
+
+/** Everything a user has made, for the admin user page — newest first. */
+export type AdminUserContent = {
+  exams: {
+    title: string;
+    subject: string | null;
+    grade: string | null;
+    purpose: string;
+    instructions: string | null;
+    created_at: string | null;
+    variants: {
+      id: number;
+      variant_number: number;
+      status: string;
+      questions: number;
+      credits_spent: number;
+      refine_instruction: string | null;
+      updated_at: string | null;
+    }[];
+  }[];
+  materials: { id: number; title: string; kind: string; status: string; created_at: string | null; updated_at: string | null }[];
+  quizzes: {
+    id: number;
+    title: string;
+    kind: string;
+    classroom: string | null;
+    is_open: boolean;
+    opens_at: string | null;
+    expires_at: string | null;
+    submissions: number;
+    created_at: string | null;
+  }[];
+  classrooms: { id: number; name: string; subject: string | null; students: number; created_at: string | null }[];
+  roster: { id: number; name: string; email: string | null; phone: string | null; created_at: string | null }[];
+  lessons: { id: number; title: string | null; student: string | null; starts_at: string | null; recurs_weekly: boolean }[];
+  documents: { id: number; title: string; kind: string | null; original_name: string | null; size: number | null; created_at: string | null }[];
+  job_applications: { id: number; job: string | null; status: string; created_at: string | null }[];
+  job_posts: { id: number; title: string; status: string; applications: number; created_at: string | null }[];
+  sessions: { id: number; impersonation: boolean; created_at: string | null; last_used_at: string | null; expires_at: string | null }[];
+  visits: {
+    started_at: string | null;
+    site: string | null;
+    landing: string | null;
+    views: number;
+    utm_source: string | null;
+    utm_medium: string | null;
+    referrer: string | null;
+    device: string | null;
+    city: string | null;
+  }[];
+};
+
 /** Everything the admin user page shows about one account. */
 export type AdminUserDetail = {
   user: {
@@ -694,6 +770,7 @@ export type AdminUserDetail = {
     deactivated_at: string | null;
     credits: number;
     founding_member_no: number | null;
+    founding_member_at: string | null;
     school: string | null;
     organization: string | null;
     referral_code: string | null;
@@ -1353,6 +1430,16 @@ export const api = {
     const qs = search.toString();
     return request<Paginated<AdminOrg>>(`/admin/orgs${qs ? `?${qs}` : ""}`);
   },
+
+  adminUserContent: (id: number) => request<AdminUserContent>(`/admin/users/${id}/content`, { cache: "no-store" }),
+
+  adminUpdateTeacherProfile: (id: number, data: AdminTeacherProfileUpdate) =>
+    request<AdminUserDetail>(`/admin/users/${id}/teacher-profile`, { method: "PATCH", body: data }),
+
+  /** A short-lived token for viewing the app as this user. */
+  adminImpersonate: (id: number) => request<{ token: string }>(`/admin/users/${id}/impersonate`, { method: "POST" }),
+
+  stopImpersonation: () => request<{ message: string }>("/impersonation/stop", { method: "POST" }),
 
   adminActivateOrgPlan: (id: number, months: number) =>
     request<{ id: number; plan: string; plan_until: string | null; plan_active: boolean }>(
