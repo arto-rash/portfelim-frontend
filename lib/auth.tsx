@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, clearToken, getToken, setToken, type Role, type User } from "./api";
+import { ApiError, api, clearToken, getToken, setToken, type Role, type User } from "./api";
 import { setIgnored } from "@/components/analytics/PageViewTracker";
 
 type AuthContextType = {
@@ -47,12 +47,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       return;
     }
-    try {
-      const me = await api.me();
-      setUser(me);
-    } catch {
-      clearToken();
-      setUser(null);
+    // A phone coming back from another app often has no network for a
+    // moment, and that used to sign people out mid-work. Only the API saying
+    // the token is no good (401) ends the session; anything else is retried,
+    // and if it keeps failing the token is kept for the next load.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        setUser(await api.me());
+        return;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          clearToken();
+          setUser(null);
+          return;
+        }
+        if (attempt >= 3) return;
+        await new Promise((resolve) => setTimeout(resolve, [600, 1500, 3000][attempt]));
+      }
     }
   }, []);
 
