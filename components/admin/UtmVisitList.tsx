@@ -26,10 +26,12 @@ export function UtmVisitRows({
 }) {
   if (visits.length === 0) return <p className="py-6 text-center text-sm text-ink-muted">{labels.empty}</p>;
 
+  // Numeric, like the rest of the console: Chrome spells the Azerbaijani
+  // short month as "M10", which reads as a bug.
   const when = new Intl.DateTimeFormat(lang, {
     timeZone: "Asia/Baku",
-    day: "numeric",
-    month: "short",
+    day: "2-digit",
+    month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   });

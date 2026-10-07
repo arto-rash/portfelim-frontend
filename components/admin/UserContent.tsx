@@ -176,7 +176,8 @@ export function UserContent({
           )}
         </Block>
 
-        <Block id="roster" title={t("admin_user_roster")} count={c.roster.length}>
+        {/* The label is the activity card's lowercase "students"; a heading needs the capital. */}
+        <Block id="roster" title={t("admin_user_roster").replace(/^\p{L}/u, (ch) => ch.toLocaleUpperCase(lang))} count={c.roster.length}>
           {c.roster.length === 0 ? empty : (
             <ul className="divide-y divide-line">
               {c.roster.map((s) => (
