@@ -958,8 +958,11 @@ export type AnalyticsReport = {
   summary: AnalyticsSummary & { live_visitors: number };
   /** The window of equal length just before `range`, for deltas. */
   previous: AnalyticsSummary;
+  /** "hour" when the range is one day: then `series` is its 24 hours. */
+  granularity?: "hour" | "day";
   series: {
     day: string;
+    hour?: string;
     pageviews: number;
     visits: number;
     visitors: number;

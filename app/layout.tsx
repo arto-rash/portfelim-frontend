@@ -6,6 +6,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
 import { MotionProvider } from "@/components/ui/motion";
 import { AnalyticsMount } from "@/components/analytics/AnalyticsMount";
+import { CookieConsent } from "@/components/analytics/CookieConsent";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext", "cyrillic"],
@@ -84,6 +85,8 @@ export default function RootLayout({
               <AuthProvider>
                 <AnalyticsMount />
                 {children}
+                {/* Above the mobile tab bar, like the WhatsApp button. */}
+                <CookieConsent className="bottom-24 lg:bottom-5" />
               </AuthProvider>
             </ConfirmProvider>
           </MotionProvider>

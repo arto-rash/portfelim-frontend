@@ -2,15 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { consentedVisitorId } from "./CookieConsent";
 
 /**
- * Cookieless page-view beacon.
+ * Page-view beacon.
  *
  * On every navigation it posts the page, the referrer, the screen width and
  * the UTM tags to this site's own /api/pulse route, which forwards them to the
- * API. Nothing is written to the browser and nothing identifies the visitor
- * here: the API derives a short-lived visitor hash from the address and the
- * browser signature, and the raw values are never stored.
+ * API. With cookie consent it also sends the anonymous `jb_vid` ID (see
+ * CookieConsent); without it, nothing identifies the visitor here and the API
+ * falls back to a short-lived hash of the network and browser signature. The
+ * API hashes the ID too: neither raw value is stored.
  *
  * Skipped for automation, for browsers sending Global Privacy Control, on
  * localhost and Vercel previews (unless NEXT_PUBLIC_ANALYTICS_DEBUG=1), and in
@@ -80,6 +82,9 @@ export function setIgnored(on: boolean) {
 
 function send(payload: Record<string, unknown>) {
   if (skip()) return;
+
+  const vid = consentedVisitorId();
+  if (vid) payload = { ...payload, vid };
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = readAuth?.();

@@ -449,7 +449,9 @@ function AdminAnalytics() {
                   <table className="w-full text-xs">
                     <thead className="text-left text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                       <tr>
-                        <th className="py-1 pr-3">{t("admin_analytics_day")}</th>
+                        <th className="py-1 pr-3">
+                          {t(report.granularity === "hour" ? "admin_analytics_hour" : "admin_analytics_day")}
+                        </th>
                         <th className="py-1 pr-3 text-right">{t("admin_analytics_pageviews")}</th>
                         <th className="py-1 pr-3 text-right">{t("admin_analytics_visits")}</th>
                         <th className="py-1 pr-3 text-right">{t("admin_analytics_visitors")}</th>
@@ -459,8 +461,8 @@ function AdminAnalytics() {
                     </thead>
                     <tbody className="tabular-nums text-ink">
                       {report.series.map((d) => (
-                        <tr key={d.day} className="border-t border-line">
-                          <td className="py-1 pr-3">{d.day}</td>
+                        <tr key={`${d.day}-${d.hour ?? ""}`} className="border-t border-line">
+                          <td className="py-1 pr-3">{d.hour ?? d.day}</td>
                           <td className="py-1 pr-3 text-right">{d.pageviews}</td>
                           <td className="py-1 pr-3 text-right">{d.visits}</td>
                           <td className="py-1 pr-3 text-right">{d.visitors}</td>

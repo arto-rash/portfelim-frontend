@@ -5,7 +5,7 @@ import { fmtDate } from "@/lib/date";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
- * Daily traffic as an area (page views) and a dashed line (visitors), drawn
+ * Traffic by day — or by hour, for a single day — as an area (page views) and a dashed line (visitors), drawn
  * by hand in SVG. Two series on one axis is the whole requirement; a charting
  * library would be far more code shipped than code written.
  *
@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
  * one crosshair that finds the day under the pointer and lists both values.
  */
 
-export type SeriesPoint = { day: string; pageviews: number; visitors: number };
+/** `hour` ("14:00") is set when the range is one day and the points are its hours. */
+export type SeriesPoint = { day: string; hour?: string; pageviews: number; visitors: number };
 
 /** Violet for views, teal for visitors — validated as a colour-blind-safe pair. */
 const VIEWS_COLOR = "var(--brand-500)";
@@ -52,7 +53,9 @@ export function TimeSeriesChart({
   emptyLabel: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(640);
+  // Measured from the wrapper. The svg itself is width:100%, so it can never
+  // push its container wider than the screen and fool the measurement.
+  const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
@@ -71,6 +74,13 @@ export function TimeSeriesChart({
   if (loading) return <Skeleton className="h-[260px] w-full rounded-xl" />;
 
   const n = data.length;
+  const hourly = data[0]?.hour !== undefined;
+  // Hours: "14:00" on the axis, "14:00–15:00" in the tooltip.
+  const axisLabel = (p: SeriesPoint) => (hourly ? p.hour! : fmtDate(dayDate(p.day), lang, { day: "numeric", month: "short" }));
+  const tipLabel = (p: SeriesPoint) =>
+    hourly
+      ? `${p.hour}–${String((Number(p.hour!.slice(0, 2)) + 1) % 24).padStart(2, "0")}:00`
+      : fmtDate(dayDate(p.day), lang, { weekday: "short", day: "numeric", month: "short" });
   const innerW = Math.max(1, width - PAD.left - PAD.right);
   const innerH = HEIGHT - PAD.top - PAD.bottom;
   const maxValue = Math.max(0, ...data.map((d) => Math.max(d.pageviews, d.visitors)));
@@ -86,7 +96,8 @@ export function TimeSeriesChart({
   const area = n > 0 ? `${line((p) => p.pageviews)} L${x(n - 1).toFixed(1)},${baseline} L${x(0).toFixed(1)},${baseline} Z` : "";
 
   const gridSteps = 4;
-  const labelEvery = Math.max(1, Math.ceil(n / 8));
+  // Fewer labels on a narrow screen, so they never touch.
+  const labelEvery = Math.max(1, Math.ceil(n / (width < 480 ? 5 : 8)));
   // Every labelEvery-th day, plus the last one — but only when it is far
   // enough from the previous label to not sit on top of it.
   const labelled = new Set<number>();
@@ -107,11 +118,11 @@ export function TimeSeriesChart({
   const tipRight = tipLeft > width * 0.65;
 
   return (
-    <div ref={wrap} className="relative w-full">
+    <div ref={wrap} className="relative w-full min-w-0">
       <svg
-        width={width}
+        width="100%"
         height={HEIGHT}
-        viewBox={`0 0 ${width} ${HEIGHT}`}
+        viewBox={`0 0 ${Math.max(width, 1)} ${HEIGHT}`}
         role="img"
         aria-label={`${labels.pageviews}, ${labels.visitors}`}
         className="block overflow-visible"
@@ -136,14 +147,14 @@ export function TimeSeriesChart({
         {data.map((p, i) =>
           labelled.has(i) ? (
             <text
-              key={p.day}
+              key={`${p.day}-${p.hour ?? ""}`}
               x={x(i)}
               y={HEIGHT - 8}
               textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"}
               fontSize={10}
               fill="var(--ink-muted)"
             >
-              {fmtDate(dayDate(p.day), lang, { day: "numeric", month: "short" })}
+              {axisLabel(p)}
             </text>
           ) : null,
         )}
@@ -191,7 +202,7 @@ export function TimeSeriesChart({
           style={tipRight ? { right: width - tipLeft + 10 } : { left: tipLeft + 10 }}
         >
           <div className="font-medium text-ink">
-            {fmtDate(dayDate(point.day), lang, { weekday: "short", day: "numeric", month: "short" })}
+            {tipLabel(point)}
           </div>
           <div className="mt-1 flex items-center gap-2">
             <span className="inline-block h-0.5 w-3 rounded" style={{ background: VIEWS_COLOR }} />
