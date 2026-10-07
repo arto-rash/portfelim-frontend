@@ -45,7 +45,9 @@ export function SiteFooter() {
     {
       titleKey: "footer_company",
       links: [
-        { href: "/blog", labelKey: "footer_blog" },
+        // The blog lives on jabish.az. Linked there directly: "/blog" is only a
+        // redirect, and prefetching it made the browser fetch the other origin.
+        { href: "https://jabish.az/blogs", labelKey: "footer_blog" },
         { href: "/privacy", labelKey: "footer_privacy" },
         { href: "/terms", labelKey: "footer_terms" },
       ],
