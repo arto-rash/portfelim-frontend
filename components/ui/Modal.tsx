@@ -69,6 +69,9 @@ export function Modal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className={`max-h-[90vh] w-full ${SIZES[size]} overflow-y-auto rounded-[var(--radius-card)] bg-surface p-6 shadow-modal`}
             onClick={(e) => e.stopPropagation()}
           >

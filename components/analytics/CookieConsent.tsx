@@ -30,20 +30,20 @@ const TEXT = {
   az: {
     body: "Saytın necə istifadə olunduğunu anlamaq üçün anonim kukidən istifadə edirik.",
     more: "Ətraflı",
-    necessary: "Yalnız zəruri",
-    all: "Hamısını qəbul et",
+    reject: "Rədd et",
+    accept: "Qəbul et",
   },
   en: {
     body: "We use an anonymous cookie to understand how the site is used.",
     more: "Learn more",
-    necessary: "Only necessary",
-    all: "Accept all",
+    reject: "Reject",
+    accept: "Accept",
   },
   ru: {
     body: "Мы используем анонимный cookie, чтобы понимать, как используется сайт.",
     more: "Подробнее",
-    necessary: "Только необходимые",
-    all: "Принять все",
+    reject: "Отклонить",
+    accept: "Принять",
   },
 } as const;
 
@@ -143,20 +143,21 @@ export function CookieConsent({ className = "bottom-4" }: { className?: string }
           {text.more}
         </a>
       </p>
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      {/* Rejecting is as easy and as visible as accepting: same size, side by side. */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => decide("necessary")}
-          className="rounded-full border border-line px-3.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-300 hover:text-ink"
+          className="rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
         >
-          {text.necessary}
+          {text.reject}
         </button>
         <button
           type="button"
           onClick={() => decide("all")}
-          className="rounded-full bg-brand-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700"
+          className="rounded-[var(--radius-control)] border border-brand-600 bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
         >
-          {text.all}
+          {text.accept}
         </button>
       </div>
     </div>
