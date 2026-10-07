@@ -168,7 +168,13 @@ function AdminUsers() {
                   <div className="truncate text-xs text-ink-muted">{u.email}</div>
                 </div>
                 <div className="pointer-events-none hidden text-right text-xs text-ink-muted sm:block">
-                  {u.role === "teacher" && `${u.exams_count} ${t("nav_exams").toLowerCase()}`}
+                  {u.role === "teacher" &&
+                    [
+                      t("admin_n_exams").replace("{n}", String(u.exams_count)),
+                      u.variants_count > u.exams_count ? t("admin_n_variants").replace("{n}", String(u.variants_count)) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
                   <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
                 </div>

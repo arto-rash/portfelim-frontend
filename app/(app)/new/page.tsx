@@ -468,7 +468,8 @@ function NewExam() {
           {/* The teacher's own words to the model – the highest-leverage input
               on the page, so it sits in the main flow rather than buried in
               the advanced panel. */}
-          <Field label={`${t("extra_instructions")} (${t("optional")})`}>
+          {/* Instructions win over the balance (the API reads them into the mix). */}
+          <Field label={`${t("extra_instructions")} (${t("optional")})`} hint={t("instructions_mix_hint")}>
             <Textarea
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}

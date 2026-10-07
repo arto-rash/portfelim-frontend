@@ -542,15 +542,30 @@ function AdminUserDetailPage() {
   const { user, counts, teacher_profile: profile, organizations, credit_transactions, purchases } = data;
   const suspended = user.deactivated_at !== null;
 
-  const activity: [string, number, string][] = [
-    [t("nav_exams"), counts.exams, "exams"],
-    [t("admin_user_quizzes"), counts.quizzes, "quizzes"],
-    [t("nav_materials"), counts.materials, "materials"],
-    [t("admin_user_lessons"), counts.lessons, "lessons"],
-    [t("nav_classes"), counts.classrooms, "classes"],
-    [t("admin_user_roster"), counts.roster_students, "roster"],
-    [t("nav_jobs"), counts.job_posts, "jobs"],
-    [t("admin_user_applications"), counts.job_applications, "jobs"],
+  const n = (key: Parameters<typeof t>[0], value: number) => t(key).replace("{n}", String(value));
+  // label, the number, what's inside it, where its list is. Exams count as
+  // exams (variant groups); the variants, questions, refines and failures
+  // they're made of follow.
+  const activity: [string, number, string, string][] = [
+    [
+      t("nav_exams"),
+      counts.exams,
+      [
+        n("admin_n_variants", counts.exam_variants),
+        n("admin_n_questions", counts.questions),
+        counts.refined ? n("admin_n_refined", counts.refined) : "",
+        counts.failed ? n("admin_n_failed", counts.failed) : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      "exams",
+    ],
+    [t("admin_stat_shared_tests"), counts.shared_tests, n("admin_n_submissions", counts.submissions), "quizzes"],
+    [t("nav_homework"), counts.homework_sets, counts.homework ? n("admin_n_assigned", counts.homework) : "", "quizzes"],
+    [t("nav_materials"), counts.materials, "", "materials"],
+    [t("nav_classes"), counts.classrooms, n("admin_n_students", counts.roster_students), "classes"],
+    [t("admin_stat_lessons"), counts.lessons, "", "lessons"],
+    [t("nav_jobs"), counts.job_posts, counts.job_applications ? n("admin_n_applications", counts.job_applications) : "", "jobs"],
   ];
 
   return (
@@ -710,15 +725,20 @@ function AdminUserDetailPage() {
         </Section>
 
         <Section title={t("admin_user_activity")}>
-          <div className="grid grid-cols-2 gap-x-4">
-            {activity.map(([label, n, anchor]) => (
+          <div className="divide-y divide-line">
+            {activity.map(([label, value, detail, anchor]) => (
               <a
                 key={label}
                 href={`#${anchor}`}
-                className="flex items-baseline justify-between gap-2 rounded py-1.5 hover:bg-surface-subtle"
+                className="flex items-baseline gap-3 rounded px-1 py-1.5 hover:bg-surface-subtle"
               >
-                <span className="truncate text-xs text-ink-muted">{label}</span>
-                <span className={`font-display text-sm font-bold ${n > 0 ? "text-ink" : "text-ink-muted"}`}>{n}</span>
+                <span className="w-32 shrink-0 truncate text-xs text-ink-muted">{label}</span>
+                <span className={`w-8 shrink-0 font-display text-sm font-bold ${value > 0 ? "text-ink" : "text-ink-muted"}`}>
+                  {value}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs text-ink-secondary" title={detail}>
+                  {detail}
+                </span>
               </a>
             ))}
           </div>

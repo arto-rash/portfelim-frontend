@@ -637,7 +637,7 @@ export type AdminOverview = {
     new_this_week: number;
   };
   orgs: { total: number; active_plans: number };
-  content: { exams: number; quizzes: number; public_profiles: number; global_resources: number };
+  content: ContentStats & { exams_7d: number; quizzes: number; public_profiles: number; global_resources: number };
   jobs: { open: number; total: number; applications: number };
   premium: { active: number; price_azn: number; mrr_azn: number };
   revenue: { total_azn: number; this_month_azn: number };
@@ -665,7 +665,9 @@ export type AdminUser = {
   /** ISO timestamp when the account was suspended; null while active. */
   deactivated_at: string | null;
   credits: number;
+  /** Exams (variant groups), and the variant rows they're made of. */
   exams_count: number;
+  variants_count: number;
   jobs_count: number;
   created_at: string;
 };
@@ -758,6 +760,23 @@ export type AdminUserContent = {
   }[];
 };
 
+/**
+ * What teachers made, counted as people count it: an exam is one group of
+ * variants. Homework sets, shared online tests and class homework apart.
+ */
+export type ContentStats = {
+  exams: number;
+  exam_variants: number;
+  questions: number;
+  refined: number;
+  failed: number;
+  homework_sets: number;
+  shared_tests: number;
+  homework: number;
+  submissions: number;
+  materials: number;
+};
+
 /** Everything the admin user page shows about one account. */
 export type AdminUserDetail = {
   user: {
@@ -786,8 +805,7 @@ export type AdminUserDetail = {
     last_ip: string | null;
     last_user_agent: string | null;
   };
-  counts: {
-    exams: number;
+  counts: ContentStats & {
     quizzes: number;
     materials: number;
     lessons: number;

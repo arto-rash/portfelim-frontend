@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 type Opener = (path: string) => void;
 
-function Block({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
+function Block({ id, title, count, children }: { id: string; title: string; count: number | string; children: React.ReactNode }) {
   return (
     <section id={id} className="min-w-0 scroll-mt-20">
       <Card>
@@ -97,7 +97,11 @@ export function UserContent({
 
   return (
     <div className="grid gap-4">
-      <Block id="exams" title={t("nav_exams")} count={c.exams.length}>
+      <Block
+        id="exams"
+        title={t("nav_exams")}
+        count={`${c.exams.length} (${n("admin_n_variants", c.exams.reduce((sum, e) => sum + e.variants.length, 0))})`}
+      >
         {c.exams.length === 0 ? (
           empty
         ) : (

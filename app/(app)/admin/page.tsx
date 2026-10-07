@@ -16,7 +16,12 @@ import {
   Users,
   Wallet,
   ChevronRight,
+  ClipboardCheck,
+  Inbox,
+  Layers,
+  ListChecks,
   Newspaper,
+  Wand2,
 } from "lucide-react";
 import { api, type AdminOverview } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -78,7 +83,20 @@ function AdminDashboard() {
       {/* Primary metrics */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard icon={Users} label={t("admin_stat_users")} value={data?.users.total ?? 0} hint={data ? `+${data.users.new_this_week} ${t("stat_this_week")}` : undefined} loading={!data} />
-        <StatCard icon={FileText} label={t("admin_stat_exams")} value={data?.content.exams ?? 0} loading={!data} />
+        <StatCard
+          icon={FileText}
+          label={t("admin_stat_exams")}
+          value={data?.content.exams ?? 0}
+          hint={
+            data
+              ? [
+                  t("admin_n_variants").replace("{n}", String(data.content.exam_variants)),
+                  t("admin_n_this_week").replace("{n}", String(data.content.exams_7d)),
+                ].join(" · ")
+              : undefined
+          }
+          loading={!data}
+        />
         <StatCard icon={Briefcase} label={t("admin_stat_open_jobs")} value={data?.jobs.open ?? 0} hint={data ? `${data.jobs.total} ${t("stat_total")}` : undefined} loading={!data} />
         <StatCard icon={Crown} label={t("admin_stat_premium")} value={data?.premium.active ?? 0} hint={data ? `${data.premium.mrr_azn} AZN/${t("premium_per_month")}` : undefined} tone="premium" loading={!data} />
       </div>
@@ -109,9 +127,17 @@ function AdminDashboard() {
           {/* Content + engagement */}
           <Card>
             <h2 className="text-sm font-semibold text-ink">{t("admin_platform_activity")}</h2>
+            {/* Exams count as exams (variant groups), with what's inside them;
+                shared tests, class homework and their answers apart. */}
             <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
               <MiniStat icon={FileText} label={t("admin_stat_exams")} value={data?.content.exams} />
-              <MiniStat icon={Sparkles} label={t("nav_quizzes")} value={data?.content.quizzes} />
+              <MiniStat icon={Layers} label={t("admin_stat_variants")} value={data?.content.exam_variants} />
+              <MiniStat icon={ListChecks} label={t("admin_stat_questions")} value={data?.content.questions} />
+              <MiniStat icon={Wand2} label={t("admin_stat_refined")} value={data?.content.refined} />
+              <MiniStat icon={Sparkles} label={t("admin_stat_shared_tests")} value={data?.content.shared_tests} />
+              <MiniStat icon={ClipboardCheck} label={t("nav_homework")} value={data?.content.homework} />
+              <MiniStat icon={Inbox} label={t("admin_stat_submissions")} value={data?.content.submissions} />
+              <MiniStat icon={FolderOpen} label={t("nav_materials")} value={data?.content.materials} />
               <MiniStat icon={UserRound} label={t("admin_public_profiles")} value={data?.content.public_profiles} />
               <MiniStat icon={Send} label={t("admin_applications")} value={data?.jobs.applications} />
             </div>
