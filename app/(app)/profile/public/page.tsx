@@ -151,53 +151,61 @@ function PublicProfileEditor() {
     setTimeout(() => setSaved(false), 2500);
   }
 
-  async function saveBasics(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
+  /** Everything the basics form holds, as the API takes it. */
+  function basicsPayload() {
+    return {
+      headline: headline || null,
+      bio: bio || null,
+      city: city || null,
+      district: district || null,
+      subjects,
+      new_subjects: newSubjects,
+      grades,
+      languages,
+      dayparts,
+      programs,
+      // Only modes with a usable number are sent; the rest are withdrawn.
+      rates: Object.entries(rates)
+        .map(([mode, draft]) => draftToPayload(mode, draft))
+        .filter((r): r is NonNullable<typeof r> => r !== null),
+      ...Object.fromEntries(
+        Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
+      ),
+    };
+  }
 
-    // A half-typed number reads as a plausible string to the API, so it has to
-    // be stopped here or it is simply stored.
+  /**
+   * Saves the form, with whatever else `extra` changes. A half-typed number
+   * reads as a plausible string to the API, so it is stopped here or it is
+   * simply stored. True when the save went through.
+   */
+  async function submitBasics(extra: { is_public?: boolean } = {}): Promise<boolean> {
     if (PRIMARY_CONTACTS.some((c) => c.tel && isPartial(contacts[c.field] ?? ""))) {
       setError(t("phone_incomplete"));
 
-      return;
+      return false;
     }
 
+    const created = newSubjects.length > 0;
+    applyProfile(await api.updateTeacherProfile({ ...basicsPayload(), ...extra }));
+
+    // A subject the teacher just invented is not in the vocabulary this page
+    // loaded with, so its chip would fall back to showing the raw slug —
+    // "3d-modellesdirme" instead of "3D modelləşdirmə". Refetching is what
+    // gives the new entries their labels.
+    if (created) {
+      await api.taxonomy({ fresh: true }).then(setTaxonomy).catch(() => {});
+    }
+
+    return true;
+  }
+
+  async function saveBasics(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
     setSaving(true);
     try {
-      const created = newSubjects.length > 0;
-
-      applyProfile(
-        await api.updateTeacherProfile({
-          headline: headline || null,
-          bio: bio || null,
-          city: city || null,
-          district: district || null,
-          subjects,
-          new_subjects: newSubjects,
-          grades,
-          languages,
-          dayparts,
-          programs,
-          // Only modes with a usable number are sent; the rest are withdrawn.
-          rates: Object.entries(rates)
-            .map(([mode, draft]) => draftToPayload(mode, draft))
-            .filter((r): r is NonNullable<typeof r> => r !== null),
-          ...Object.fromEntries(
-            Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
-          ),
-        }),
-      );
-
-      // A subject the teacher just invented is not in the vocabulary this page
-      // loaded with, so its chip would fall back to showing the raw slug —
-      // "3d-modellesdirme" instead of "3D modelləşdirmə". Refetching is what
-      // gives the new entries their labels.
-      if (created) {
-        await api.taxonomy({ fresh: true }).then(setTaxonomy).catch(() => {});
-      }
-
-      flashSaved();
+      if (await submitBasics()) flashSaved();
     } catch (err) {
       setError(errText(err));
     } finally {
@@ -205,12 +213,23 @@ function PublicProfileEditor() {
     }
   }
 
+  /**
+   * Publishing saves the form with it: teachers fill it in and reach for the
+   * button at the top, and publishing only what was stored before rejected
+   * subjects that were right there on screen. The server saves first and
+   * judges the result, so a failed publish still keeps what was typed.
+   * Hiding sends nothing else — it shouldn't quietly save half-done edits.
+   */
   async function togglePublish() {
     if (!profile) return;
     setError(null);
     setPublishing(true);
     try {
-      applyProfile(await api.updateTeacherProfile({ is_public: !profile.is_public }));
+      if (profile.is_public) {
+        applyProfile(await api.updateTeacherProfile({ is_public: false }));
+      } else {
+        await submitBasics({ is_public: true });
+      }
     } catch (err) {
       setError(errText(err));
     } finally {
