@@ -80,5 +80,8 @@ export type ImageFigure = {
 
 export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure;
 
+/** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
+export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);
+
 /** What a renderer returns: an SVG document and its intrinsic size. */
 export type Rendered = { svg: string; width: number; height: number };

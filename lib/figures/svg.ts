@@ -24,12 +24,16 @@ const SUP: Record<string, string> = {
   "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "+": "⁺", n: "ⁿ", x: "ˣ",
 };
 
+const SUB: Record<string, string> = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+
 /**
- * A label as a textbook prints it: "x^2" -> "x²", "x^-1" -> "x⁻¹", "*" -> "·",
+ * A label as a textbook prints it: "x^2" -> "x²", "x_1" -> "x₁", "*" -> "·",
  * and a real minus sign.
  */
 export function prettyLabel(text: string): string {
   return text
+    .replace(/\$/g, "")
+    .replace(/_\{?([0-9]+)\}?/g, (_m, p: string) => [...p].map((c) => SUB[c] ?? c).join(""))
     .replace(/\^\(?([-+]?[0-9nx]+)\)?/g, (_m, p: string) => [...p].map((c) => SUP[c] ?? c).join(""))
     .replace(/\*/g, "·")
     .replace(/(^|[^a-z])-/gi, "$1−");

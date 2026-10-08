@@ -210,6 +210,10 @@ export type Question = {
   passage?: string | null;
   /** A graph or solid drawn under the prompt (lib/figures). */
   figure?: Figure | null;
+  /** One per option, aligned with `options` (mcq/true_false): choices that are figures. */
+  option_figures?: (Figure | null)[] | null;
+  /** Shown only in the answer key and to the teacher. */
+  answer_figure?: Figure | null;
   /** string[] for mcq/true_false/ordering; MatchPair[] for matching; [] otherwise */
   options: string[] | MatchPair[];
   answer: string;
@@ -396,6 +400,8 @@ export type StudentSubmissionDetail = {
     prompt: string;
     passage?: string | null;
     figure?: Figure | null;
+    option_figures?: (Figure | null)[] | null;
+    answer_figure?: Figure | null;
     options: string[] | MatchPair[];
     points: number;
     correct_index: number | null;
@@ -419,6 +425,8 @@ export type SubmissionQuestion = {
   prompt: string;
   passage?: string | null;
   figure?: Figure | null;
+  option_figures?: (Figure | null)[] | null;
+  answer_figure?: Figure | null;
   meta?: QuestionMeta | null;
   options: string[] | MatchPair[];
   points: number;
@@ -474,6 +482,7 @@ export type PublicQuestion = {
   prompt: string;
   passage?: string | null;
   figure?: Figure | null;
+  option_figures?: (Figure | null)[] | null;
   /** mcq/tf: choices · matching: shuffled right column · ordering: shuffled items */
   options: string[];
   /** matching only: the left column, in fixed order */

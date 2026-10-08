@@ -1,5 +1,7 @@
 "use client";
 
+import { FigureView } from "@/components/figures/FigureView";
+import type { Figure } from "@/lib/figures/types";
 import { ChevronRight } from "lucide-react";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
@@ -13,6 +15,8 @@ export type ReviewQuestion = {
   type: QuestionType;
   prompt: string;
   options: string[] | MatchPair[];
+  option_figures?: (Figure | null)[] | null;
+  answer_figure?: Figure | null;
   points: number;
   correct_index: number | null;
   correct_answer: string | null;
@@ -43,7 +47,7 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
           return (
             <div
               key={oi}
-              className={`flex items-center gap-2 rounded border px-2 py-1 text-sm ${
+              className={`flex flex-wrap items-center gap-2 rounded border px-2 py-1 text-sm ${
                 isCorrect
                   ? "border-emerald-300 bg-emerald-50"
                   : isStudent
@@ -62,10 +66,12 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
               {isStudent && !isCorrect && (
                 <span className="ml-auto text-xs font-medium text-red-700">{t("chosen")} ✗</span>
               )}
+              {q.option_figures?.[oi] && <FigureView figure={q.option_figures[oi]} className="w-full max-w-[260px]" />}
             </div>
           );
         })}
         {q.student_index === null && <p className="text-xs text-slate-400">{t("no_answer_given")}</p>}
+        {q.answer_figure && <FigureView figure={q.answer_figure} className="mt-2" />}
       </div>
     );
   }

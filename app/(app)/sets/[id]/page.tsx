@@ -29,10 +29,7 @@ import { hasMarkup } from "@/lib/examMarkup";
 import { FEATURES } from "@/lib/features";
 import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
-import { GraphEditor } from "@/components/figures/GraphEditor";
-import { SolidEditor } from "@/components/figures/SolidEditor";
-import { ShapeEditor } from "@/components/figures/ShapeEditor";
-import { ImagePicker } from "@/components/figures/ImagePicker";
+import { FigureSlot } from "@/components/figures/FigureSlot";
 
 type EditQ = {
   /**
@@ -46,6 +43,8 @@ type EditQ = {
   passage: string;
   figure: Figure | null;
   options: string[]; // mcq/true_false choices; ordering items (correct order)
+  optionFigures: (Figure | null)[]; // aligned with options (mcq/true_false)
+  answerFigure: Figure | null; // answer key only
   pairs: MatchPair[]; // matching only
   correctIndex: number; // for mcq/true_false
   answer: string; // model answer (open) / expected text (fill_blank)
@@ -72,6 +71,8 @@ function toEdit(q: Question): EditQ {
     passage: q.passage ?? "",
     figure: q.figure ?? null,
     options,
+    optionFigures: (options as string[]).map((_, i) => q.option_figures?.[i] ?? null),
+    answerFigure: q.answer_figure ?? null,
     pairs,
     correctIndex: Math.max(0, (options as string[]).indexOf(q.answer)),
     answer: q.type === "open" || q.type === "fill_blank" ? q.answer : "",
@@ -98,6 +99,8 @@ function toApi(q: EditQ): Question {
     prompt: q.prompt,
     passage: q.passage.trim() || null,
     figure: q.figure,
+    option_figures: isChoice && q.optionFigures.some(Boolean) ? q.options.map((_, i) => q.optionFigures[i] ?? null) : null,
+    answer_figure: q.answerFigure,
     options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options : [],
     answer: isChoice ? q.options[q.correctIndex] ?? "" : q.answer,
     explanation: q.explanation,
@@ -119,12 +122,8 @@ function Editor() {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("");
   const [questions, setQuestions] = useState<EditQ[]>([]);
-  /** The question whose figure is open for editing; one at a time keeps the page calm. */
-  const [editingFigure, setEditingFigure] = useState<number | null>(null);
-  /** The question whose "add figure" choice is open. */
-  const [figurePicker, setFigurePicker] = useState<number | null>(null);
-  /** The question choosing its first picture (no figure yet). */
-  const [pickingPicture, setPickingPicture] = useState<number | null>(null);
+  /** Questions whose choices were opened up for figures (one quiet link per question, not one per choice). */
+  const [figureChoices, setFigureChoices] = useState<Set<number>>(new Set());
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -203,7 +202,7 @@ function Editor() {
 
   function addOption(qi: number) {
     setQuestions((prev) =>
-      prev.map((q, idx) => (idx === qi ? { ...q, options: [...q.options, ""] } : q)),
+      prev.map((q, idx) => (idx === qi ? { ...q, options: [...q.options, ""], optionFigures: [...q.optionFigures, null] } : q)),
     );
     setDirty(true);
   }
@@ -213,10 +212,11 @@ function Editor() {
       prev.map((q, idx) => {
         if (idx !== qi) return q;
         const options = q.options.filter((_, j) => j !== oi);
+        const optionFigures = q.optionFigures.filter((_, j) => j !== oi);
         let correctIndex = q.correctIndex;
         if (oi === correctIndex) correctIndex = 0;
         else if (oi < correctIndex) correctIndex -= 1;
-        return { ...q, options, correctIndex };
+        return { ...q, options, optionFigures, correctIndex };
       }),
     );
     setDirty(true);
@@ -228,6 +228,8 @@ function Editor() {
       prompt: "",
       passage: "",
       figure: null,
+      optionFigures: [],
+      answerFigure: null,
       options: [],
       pairs: [],
       correctIndex: 0,
@@ -635,38 +637,6 @@ function Editor() {
                   >
                     + {t("add_passage")}
                   </button>
-                  {/* One quiet link; the kinds appear only when asked for. */}
-                  {FEATURES.figures && !q.figure && (
-                    <span className="inline-flex flex-wrap items-center gap-x-3">
-                      <button
-                        onClick={() => setFigurePicker(figurePicker === i ? null : i)}
-                        className="text-xs text-slate-400 hover:text-brand-600"
-                      >
-                        + {t("fig_add")}
-                      </button>
-                      {figurePicker === i &&
-                        ([
-                          ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
-                          ["solid", { v: 1, kind: "solid", shape: "cylinder" }],
-                          ["shape", { v: 1, kind: "shape", shape: "triangle" }],
-                          ["image", null],
-                        ] as const).map(([kind, figure]) => (
-                          <button
-                            key={kind}
-                            onClick={() => {
-                              // A picture has nothing to show until one is chosen.
-                              if (figure) patchQuestion(i, { figure: structuredClone(figure) as Figure });
-                              else setPickingPicture(i);
-                              setEditingFigure(i);
-                              setFigurePicker(null);
-                            }}
-                            className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
-                          >
-                            {t(`fig_kind_${kind}`)}
-                          </button>
-                        ))}
-                    </span>
-                  )}
                 </div>
               )}
 
@@ -677,55 +647,11 @@ function Editor() {
                 placeholder="Question text"
               />
 
-              {pickingPicture === i && !q.figure && (
-                <div className="mt-3">
-                  <ImagePicker
-                    figure={null}
-                    onChange={(figure) => {
-                      patchQuestion(i, { figure });
-                      setPickingPicture(null);
-                    }}
-                  />
-                  <button onClick={() => setPickingPicture(null)} className="mt-1.5 text-xs text-slate-400 hover:text-red-600">
-                    {t("cancel")}
-                  </button>
-                </div>
-              )}
-
               {/* The figure under the prompt, where students see it. */}
-              {q.figure && (
-                <div className="mt-3">
-                  {editingFigure === i && q.figure.kind === "graph" ? (
-                    <GraphEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
-                  ) : editingFigure === i && q.figure.kind === "solid" ? (
-                    <SolidEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
-                  ) : editingFigure === i && q.figure.kind === "shape" ? (
-                    <ShapeEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
-                  ) : editingFigure === i && q.figure.kind === "image" ? (
-                    <ImagePicker figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
-                  ) : (
-                    <FigureView figure={q.figure} />
-                  )}
-                  <div className="mt-1.5 flex gap-4 text-xs">
-                    {q.figure && (
-                      <button
-                        onClick={() => setEditingFigure(editingFigure === i ? null : i)}
-                        className="text-slate-500 hover:text-brand-600"
-                      >
-                        {editingFigure === i ? t("fig_done") : t("fig_edit")}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        patchQuestion(i, { figure: null });
-                        if (editingFigure === i) setEditingFigure(null);
-                      }}
-                      className="text-slate-400 hover:text-red-600"
-                    >
-                      {t("fig_remove")}
-                    </button>
-                  </div>
-                </div>
+              {FEATURES.figures ? (
+                <FigureSlot className="mt-2 block" figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+              ) : (
+                q.figure && <FigureView figure={q.figure} className="mt-3" />
               )}
 
               {(q.type === "mcq" || q.type === "true_false") && (
@@ -734,7 +660,7 @@ function Editor() {
                     // Bottom-aligned, with the controls in a box one input-line
                     // tall: they stay centred on the field whether or not its
                     // toolbar (shown above it while editing) is open.
-                    <div key={oi} className="flex items-end gap-2">
+                    <div key={oi} className={`flex gap-2 ${q.optionFigures[oi] ? "items-start" : "items-end"}`}>
                       <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2">
                         <input
                           type="radio"
@@ -749,6 +675,18 @@ function Editor() {
                       {/* Tint only — padding here made the correct answer smaller than the rest. */}
                       <div className={`flex-1 rounded-lg ${q.correctIndex === oi ? "bg-emerald-50/60" : ""}`}>
                         <RichField value={opt} onChange={(v) => patchOption(i, oi, v)} compact />
+                        {/* A choice can be a figure: "which graph shows y = x²?" */}
+                        {FEATURES.figures && (figureChoices.has(i) || q.optionFigures.some(Boolean)) && (
+                          <FigureSlot
+                            className="mt-1 block"
+                            small
+                            addLabel={t("fig_add_option")}
+                            figure={q.optionFigures[oi]}
+                            onChange={(figure) =>
+                              patchQuestion(i, { optionFigures: q.options.map((_, j) => (j === oi ? figure : (q.optionFigures[j] ?? null))) })
+                            }
+                          />
+                        )}
                       </div>
                       {q.type === "mcq" && (
                         <button
@@ -761,14 +699,24 @@ function Editor() {
                       )}
                     </div>
                   ))}
-                  {q.type === "mcq" && (
-                    <button
-                      onClick={() => addOption(i)}
-                      className="text-xs font-medium text-brand-600 hover:underline"
-                    >
-                      + {t("add_option")}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap gap-x-4">
+                    {q.type === "mcq" && (
+                      <button
+                        onClick={() => addOption(i)}
+                        className="text-xs font-medium text-brand-600 hover:underline"
+                      >
+                        + {t("add_option")}
+                      </button>
+                    )}
+                    {FEATURES.figures && !figureChoices.has(i) && !q.optionFigures.some(Boolean) && (
+                      <button
+                        onClick={() => setFigureChoices((prev) => new Set(prev).add(i))}
+                        className="text-xs text-slate-400 hover:text-brand-600"
+                      >
+                        + {t("fig_add_options")}
+                      </button>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400">{t("correct_hint")}</p>
                 </div>
               )}
@@ -893,6 +841,16 @@ function Editor() {
                   compact
                 />
               </div>
+
+              {/* For the answer key only: never shown to students before they answer. */}
+              {FEATURES.figures && (
+                <FigureSlot
+                  className="mt-2 block"
+                  addLabel={t("fig_add_answer")}
+                  figure={q.answerFigure}
+                  onChange={(answerFigure) => patchQuestion(i, { answerFigure })}
+                />
+              )}
 
               {/* Assessment metadata — Bloom level and difficulty */}
               <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs">

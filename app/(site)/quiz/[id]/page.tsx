@@ -1,5 +1,6 @@
 "use client";
 
+import { isNeutralCaption } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -269,11 +270,12 @@ export default function StudentQuizPage() {
                   {q.figure && <FigureView figure={q.figure} className="mt-3" />}
 
                   {(q.type === "mcq" || q.type === "true_false") && (
-                    <div className="mt-3 space-y-2">
+                    // Choices that are figures sit in a grid, each picture inside its choice.
+                    <div className={q.option_figures?.some(Boolean) ? "mt-3 grid gap-2 sm:grid-cols-2" : "mt-3 space-y-2"}>
                       {q.options.map((opt, oi) => (
                         <label
                           key={oi}
-                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                          className={`flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
                             answers[q.id] === oi ? "border-brand-400 bg-brand-50" : "border-slate-200 hover:bg-slate-50"
                           }`}
                         >
@@ -285,7 +287,8 @@ export default function StudentQuizPage() {
                             className="h-4 w-4 accent-brand-600"
                           />
                           <span className="font-medium text-slate-400">{LETTERS[oi] ?? oi + 1}.</span>
-                          <Content source={opt} />
+                          {!(q.option_figures?.[oi] && isNeutralCaption(opt)) && <Content source={opt} />}
+                          {q.option_figures?.[oi] && <FigureView figure={q.option_figures[oi]} className="w-full" />}
                         </label>
                       ))}
                     </div>

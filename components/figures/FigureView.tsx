@@ -16,12 +16,14 @@ import type { Figure } from "@/lib/figures/types";
  */
 export function FigureView({ figure, className = "" }: { figure: Figure | null | undefined; className?: string }) {
   const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure]);
+  // A caller's own width wins over the default (two max-widths would race in the CSS).
+  const width = className.includes("max-w-") ? "" : "max-w-[480px]";
 
   // A picture: our copy, at most as wide as a graph, with the credit its license asks for.
   if (figure?.kind === "image") {
     const credit = [figure.credit?.author, figure.credit?.license].filter(Boolean).join(" · ");
     return (
-      <figure data-figure="image" className={`max-w-[480px] ${className}`}>
+      <figure data-figure="image" className={`${width} ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- our own API serves it; next/image would proxy it again */}
         <img
           src={figurePictureUrl(figure.file)}
@@ -51,7 +53,7 @@ export function FigureView({ figure, className = "" }: { figure: Figure | null |
   return (
     <div
       data-figure={figure?.kind}
-      className={`max-w-[480px] overflow-hidden rounded-lg border border-line [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${className}`}
+      className={`${width} overflow-hidden rounded-lg border border-line [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${className}`}
       dangerouslySetInnerHTML={{ __html: rendered.svg }}
     />
   );
