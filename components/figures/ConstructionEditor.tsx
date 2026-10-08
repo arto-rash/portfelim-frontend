@@ -58,6 +58,13 @@ const TOOLS: Record<string, Tool> = {
   ticks: { type: "ticks", picks: ["seg"] },
   angle_mark: { type: "angle_mark", picks: ["pt", "pt", "pt"] },
   right_mark: { type: "right_mark", picks: ["pt", "pt", "pt"] },
+  vector: { type: "vector", picks: ["pt"] },
+  body: { type: "body", picks: [] },
+  ball: { type: "ball", picks: [] },
+  incline: { type: "incline", picks: ["pt", "pt"] },
+  ground: { type: "ground", picks: ["ln"] },
+  lens: { type: "lens", picks: ["pt"] },
+  mirror: { type: "mirror", picks: ["pt", "pt"] },
 };
 
 const GROUPS: [string, string[]][] = [
@@ -66,7 +73,17 @@ const GROUPS: [string, string[]][] = [
   ["circle", ["circle", "circumcircle", "incircle"]],
   ["centre", ["centroid", "orthocenter", "incenter", "circumcenter"]],
   ["mark", ["ticks", "angle_mark", "right_mark"]],
+  ["physics", ["vector", "body", "ball", "incline", "ground", "lens", "mirror"]],
 ];
+
+/** Objects with a number of their own, edited in the list: an angle, a focal length, a size, a radius. */
+const VALUED: Partial<Record<ConstructionType, { step: number; unit: string }>> = {
+  incline: { step: 1, unit: "°" },
+  lens: { step: 0.5, unit: "f" },
+  body: { step: 0.1, unit: "" },
+  ball: { step: 0.05, unit: "" },
+  circle_r: { step: 0.5, unit: "r" },
+};
 
 const COUNTED = new Set(["ticks", "angle_mark"]);
 
@@ -212,6 +229,28 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       return;
     }
 
+    // A body or a ball: on a point, resting on a line or slope (at a hidden sliding point), or on empty paper.
+    if (spec.type === "body" || spec.type === "ball") {
+      const at = hit(x, y, "pt");
+      const on = at ? null : hit(x, y, "ln");
+      const anchor: ConstructionObject | null = at ? null : { ...newPoint(x, y, objects), style: { hidden: true } };
+      const base = anchor ? [...objects, anchor] : objects;
+      const refs = [at ?? anchor!.id, ...(on && anchor?.type === "glider" ? [on] : [])];
+      commit([...base, { id: nextId(base, spec.type === "body" ? "box" : "ball"), type: spec.type, refs, value: spec.type === "body" ? 1 : 0.35, label: "m" }]);
+      return;
+    }
+
+    // A vector: its start picked (or made), then its tip wherever the second click lands.
+    if (spec.type === "vector" && picks.length === 1) {
+      const from = layout.values.get(picks[0].id);
+      if (from?.kind === "pt") {
+        const tip = layout.unpx(x, y);
+        commit([...objects, { id: nextId(objects, "v"), type: "vector", refs: [picks[0].id], x: r1(tip.x - from.x), y: r1(tip.y - from.y), label: "F" }]);
+      }
+      setPicks([]);
+      return;
+    }
+
     let list = objects;
     const want: Pick = spec.type === "polygon" ? "pt" : spec.picks[picks.length];
     let id = hit(x, y, want);
@@ -229,7 +268,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     if (!id || picks.some((p) => p.id === id)) return;
 
     const chosen = [...picks, { id, at: [x, y] as [number, number] }];
-    if (spec.type === "polygon" || chosen.length < spec.picks.length) {
+    if (spec.type === "polygon" || spec.type === "vector" || chosen.length < spec.picks.length) {
       if (list !== objects) commit(list);
       setPicks(chosen);
       return;
@@ -278,6 +317,22 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       case "incenter":
       case "circumcenter":
         return [{ id: nextPointId(list), type, refs }];
+      case "incline":
+        return [{ id: nextId(list, "inc"), type, refs, value: 30, label: "30°" }];
+      case "ground":
+      case "mirror":
+        return [{ id: nextId(list, type === "ground" ? "gr" : "mir"), type, refs }];
+      case "lens": {
+        // With both focal points, named F.
+        const id = nextId(list, "lens");
+        const f1 = nextId([...list, { id, type }], "fo");
+        const f2 = nextId([...list, { id, type }, { id: f1, type: "focus" }], "fo");
+        return [
+          { id, type, refs, value: 2 },
+          { id: f1, type: "focus", refs: [id], value: 0 },
+          { id: f2, type: "focus", refs: [id], value: 1 },
+        ];
+      }
       case "ticks":
       case "angle_mark":
       case "right_mark":
@@ -307,7 +362,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   const edit = (id: string, patch: Partial<ConstructionObject>) => commit(objects.map((o) => (o.id === id ? { ...o, ...patch } : o)));
-  const style = (o: ConstructionObject, key: "dashed" | "hidden") => {
+  const style = (o: ConstructionObject, key: "dashed" | "hidden" | "arrow") => {
     const s = { ...o.style, [key]: !o.style?.[key] };
     if (!s[key]) delete s[key];
     edit(o.id, { style: Object.keys(s).length ? s : undefined });
@@ -326,6 +381,10 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
         ? t("fig_c_hint_point")
         : spec.type === "polygon"
           ? t("fig_c_hint_polygon")
+          : spec.type === "body" || spec.type === "ball"
+            ? t("fig_c_hint_body")
+            : spec.type === "vector" && picks.length === 1
+              ? t("fig_c_hint_vector")
           : spec.type === "bisector" || spec.type === "angle_mark" || spec.type === "right_mark"
             ? t(picks.length === 1 ? "fig_c_pick_vertex" : "fig_c_pick_pt")
             : t(`fig_c_pick_${want}` as MessageKey);
@@ -433,7 +492,25 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
                     ))}
                   </select>
                 )}
-                {!isPointType(o.type) && !["ticks", "angle_mark", "right_mark", "polygon"].includes(o.type) && (
+                {VALUED[o.type] && (
+                  <label className="flex items-center gap-0.5 text-slate-400">
+                    {VALUED[o.type]!.unit === "°" ? "" : VALUED[o.type]!.unit}
+                    <input
+                      type="number"
+                      step={VALUED[o.type]!.step}
+                      value={o.value ?? ""}
+                      onChange={(e) => edit(o.id, { value: e.target.value === "" ? undefined : Number(e.target.value) })}
+                      className="w-16 rounded border border-slate-200 bg-white px-1 py-0.5 text-slate-700"
+                    />
+                    {VALUED[o.type]!.unit === "°" ? "°" : ""}
+                  </label>
+                )}
+                {["segment", "ray", "line"].includes(o.type) && (
+                  <button type="button" title={t("fig_c_arrow")} onClick={() => style(o, "arrow")} className={`rounded px-1 ${o.style?.arrow ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
+                    →
+                  </button>
+                )}
+                {!isPointType(o.type) && !["ticks", "angle_mark", "right_mark", "polygon", "body", "ball", "incline", "lens", "ground", "mirror"].includes(o.type) && (
                   <button type="button" title={t("fig_c_dashed")} onClick={() => style(o, "dashed")} className={`rounded px-1 font-mono ${o.style?.dashed ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
                     ┄
                   </button>

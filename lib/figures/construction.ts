@@ -112,6 +112,8 @@ export function evaluate(objects: ConstructionObject[]): Map<string, Value> {
     return v?.kind === "ci" ? v : null;
   };
 
+  const byId = new Map(objects.map((o) => [o.id, o]));
+
   for (const o of objects) {
     const r = o.refs ?? [];
     const which = Math.round(o.value ?? 0) === 1 ? 1 : 0;
@@ -262,6 +264,75 @@ export function evaluate(objects: ConstructionObject[]): Map<string, Value> {
         v = pts.length >= 3 && pts.every(Boolean) ? { kind: "poly", pts: pts as Pt[] } : null;
         break;
       }
+      case "vector": {
+        // From a point: to another point, or by its components (x, y).
+        const a = P(r[0]);
+        const b = r[1] !== undefined ? P(r[1]) : a && Number.isFinite(o.x) && Number.isFinite(o.y) ? pt(a.x + o.x!, a.y + o.y!) : null;
+        v = a && b && dist(a, b) > EPS ? { kind: "ln", a, b, extent: "segment" } : null;
+        break;
+      }
+      case "body":
+      case "ball": {
+        // Its centre: at its point, or above it when it rests on a surface (refs[1]) —
+        // so forces drawn from the body start in its middle.
+        const a = P(r[0]);
+        const on = L(r[1]);
+        if (a && on) {
+          let [dx, dy] = sub(on.b, on.a);
+          if (dx < 0 || (dx === 0 && dy < 0)) [dx, dy] = [-dx, -dy];
+          const l = Math.hypot(dx, dy) || 1;
+          const up = o.type === "ball" ? (o.value ?? 0.35) : (o.value ?? 0.8) * 0.35;
+          v = pt(a.x - (dy / l) * up, a.y + (dx / l) * up);
+        } else {
+          v = a;
+        }
+        break;
+      }
+      case "incline": {
+        // A slope rising from refs[0] at "value" degrees over the base to refs[1]; its value is the slope.
+        const [a, b] = [P(r[0]), P(r[1])];
+        const deg = o.value ?? 30;
+        if (a && b && dist(a, b) > EPS && deg > 0 && deg < 85) {
+          const [dx, dy] = sub(b, a);
+          const t = Math.tan((deg * Math.PI) / 180);
+          v = { kind: "ln", a, b: pt(b.x - dy * t, b.y + dx * t), extent: "segment" };
+        }
+        break;
+      }
+      case "ground":
+        v = L(r[0]);
+        break;
+      case "mirror": {
+        const [a, b] = [P(r[0]), P(r[1])];
+        v = a && b && dist(a, b) > EPS ? { kind: "ln", a, b, extent: "segment" } : null;
+        break;
+      }
+      case "lens": {
+        // Across the principal axis (refs[1], horizontal without one) at its centre; focal length "value", negative for a diverging lens.
+        const c = P(r[0]);
+        const axis = L(r[1]);
+        const f = o.value ?? 2;
+        if (c && Math.abs(f) > EPS) {
+          const [dx, dy] = axis ? sub(axis.b, axis.a) : [1, 0];
+          const l = Math.hypot(dx, dy) || 1;
+          const h = Math.max(1, Math.abs(f) * 0.9);
+          v = { kind: "ln", a: pt(c.x - (dy / l) * h, c.y + (dx / l) * h), b: pt(c.x + (dy / l) * h, c.y - (dx / l) * h), extent: "segment" };
+        }
+        break;
+      }
+      case "focus": {
+        // A lens's focal point: "value" 0 on the far side along the axis, 1 on the near side.
+        const lens = byId.get(r[0] ?? "");
+        const lv = L(r[0]);
+        if (lens?.type === "lens" && lv) {
+          const c = pt((lv.a.x + lv.b.x) / 2, (lv.a.y + lv.b.y) / 2);
+          const [dx, dy] = sub(lv.a, lv.b);
+          const l = Math.hypot(dx, dy) || 1;
+          const f = Math.abs(lens.value ?? 2) * (which ? -1 : 1);
+          v = pt(c.x + (dy / l) * f, c.y - (dx / l) * f);
+        }
+        break;
+      }
       default:
         v = null; // marks have no value of their own
     }
@@ -271,7 +342,7 @@ export function evaluate(objects: ConstructionObject[]): Map<string, Value> {
   return values;
 }
 
-const POINT_TYPES = new Set(["point", "glider", "midpoint", "intersection", "foot", "centroid", "circumcenter", "incenter", "orthocenter", "reflection", "tangent_point"]);
+const POINT_TYPES = new Set(["point", "glider", "midpoint", "intersection", "foot", "centroid", "circumcenter", "incenter", "orthocenter", "reflection", "tangent_point", "focus"]);
 export const isPointType = (t: string) => POINT_TYPES.has(t);
 
 /** The window: everything shown, with room for labels; square units. */
@@ -363,10 +434,11 @@ export function visiblePart(l: Ln, px: (p: Pt) => [number, number], width: numbe
 }
 
 /** A point's name by default: an id like "A", "B1", "O'" names itself; "p3" does not. */
-export const defaultLabel = (o: ConstructionObject) => (o.label !== undefined ? o.label : /^[A-Z][0-9']*$/.test(o.id) ? o.id : "");
+export const defaultLabel = (o: ConstructionObject) =>
+  o.label !== undefined ? o.label : /^[A-Z][0-9']*$/.test(o.id) ? o.id : o.type === "focus" ? "F" : "";
 
 export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION_SIZE.width, height = CONSTRUCTION_SIZE.height): Rendered {
-  const { values, px } = constructionLayout(fig, width, height);
+  const { values, px, scale } = constructionLayout(fig, width, height);
   const fills: string[] = [];
   const strokes: string[] = [];
   const marks: string[] = [];
@@ -398,6 +470,22 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
   const stroke = (o: ConstructionObject, d: string, extra = "") =>
     `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}${extra}/>`;
 
+  /** A filled arrowhead with its tip at (x, y), pointing along (ux, uy). */
+  const head = (x: number, y: number, ux: number, uy: number, size = 10) =>
+    `<path d="M${r2(x)} ${r2(y)}L${r2(x - ux * size - uy * size * 0.42)} ${r2(y - uy * size + ux * size * 0.42)}L${r2(x - ux * size + uy * size * 0.42)} ${r2(y - uy * size - ux * size * 0.42)}Z" fill="${INK}"/>`;
+  /** Short slanted strokes along a surface, on the right of a→b: under the ground, behind a mirror. */
+  const hatch = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const [ux, uy] = [(x1 - x0) / len, (y1 - y0) / len];
+    const [nx, ny] = [-uy, ux];
+    let d = "";
+    for (let k = 6; k < len; k += 9) {
+      const [x, y] = [x0 + ux * k, y0 + uy * k];
+      d += `M${r2(x)} ${r2(y)}l${r2(nx * 7 - ux * 6)} ${r2(ny * 7 - uy * 6)}`;
+    }
+    return `<path d="${d}" stroke="${INK}" stroke-width="1"/>`;
+  };
+
   for (const o of visible) {
     const v = values.get(o.id);
     if (!v) continue;
@@ -422,10 +510,94 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       strokes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.abs(ex - cx))}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
       // A circle's name (ω) sits just outside it, upper right.
       if (o.label) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(o.label!), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
+    } else if (v.kind === "pt" && (o.type === "body" || o.type === "ball")) {
+      // A box or a ball at its point; resting on a surface (refs[1]) when given one.
+      const anchor = values.get(o.refs?.[0] ?? "");
+      const [x, y] = px(anchor?.kind === "pt" ? anchor : v);
+      const on = values.get(o.refs?.[1] ?? "");
+      let [ux, uy] = [1, 0];
+      if (on?.kind === "ln") {
+        const [ax, ay] = px(on.a);
+        const [bx, by] = px(on.b);
+        const l = Math.hypot(bx - ax, by - ay) || 1;
+        [ux, uy] = bx >= ax ? [(bx - ax) / l, (by - ay) / l] : [(ax - bx) / l, (ay - by) / l];
+      }
+      const [nx, ny] = [uy, -ux]; // up, off the surface
+      if (o.type === "ball") {
+        const rr = Math.max(6, (o.value ?? 0.35) * scale);
+        const [cx, cy] = on?.kind === "ln" ? [x + nx * rr, y + ny * rr] : [x, y];
+        fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="#e0e7ff" stroke="${INK}" stroke-width="1.6"/>`);
+        placer.block({ x0: cx - rr, y0: cy - rr, x1: cx + rr, y1: cy + rr });
+        if (o.label) later.push(() => placer.place(cx, cy, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: -rr - 4, dy: -rr * 0.5, anchor: "end" }, { dx: rr + 4, dy: -rr * 0.5, anchor: "start" }, { dx: 0, dy: -rr - 6, anchor: "middle" }] }));
+      } else {
+        const s = Math.max(14, (o.value ?? 0.8) * scale);
+        // Bottom centre on the surface; otherwise centred on the point.
+        const [bx, by] = on?.kind === "ln" ? [x, y] : [x - nx * (s * 0.35), y - ny * (s * 0.35)];
+        const w = s / 2;
+        const h = s * 0.7;
+        const corners = [
+          [bx - ux * w, by - uy * w],
+          [bx + ux * w, by + uy * w],
+          [bx + ux * w + nx * h, by + uy * w + ny * h],
+          [bx - ux * w + nx * h, by - uy * w + ny * h],
+        ];
+        fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="#e0e7ff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        const xs = corners.map((c) => c[0]);
+        const ys = corners.map((c) => c[1]);
+        placer.block({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+        // Its name beside the box, clear of the forces drawn from its middle.
+        if (o.label) {
+          const [mx, my] = [bx + nx * h * 0.5, by + ny * h * 0.5];
+          const out = s * 0.55 + 4;
+          later.push(() => placer.place(mx, my, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: -out, dy: -out * 0.4, anchor: "end" }, { dx: out, dy: -out * 0.4, anchor: "start" }, { dx: -out, dy: out * 0.6, anchor: "end" }, { dx: out, dy: out * 0.6, anchor: "start" }, { dx: 0, dy: -out - 4, anchor: "middle" }] }));
+        }
+      }
+    } else if (v.kind === "ln" && o.type !== "segment" && o.type !== "line" && o.type !== "ray" && ["vector", "incline", "ground", "lens", "mirror"].includes(o.type)) {
+      const [ax, ay] = px(v.a);
+      const [bx, by] = px(v.b);
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
+      if (o.type === "vector") {
+        // A force: thick, with its head at the tip and its name beside the tip.
+        strokes.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(bx - ux * 6)} ${r2(by - uy * 6)}" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`, head(bx, by, ux, uy, 11));
+        keepOff(ax, ay, bx, by);
+        if (o.label) later.push(() => placer.place(bx, by, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: ux * 10 + 4, dy: uy * 10 + 5, anchor: ux >= 0 ? "start" : "end" }, { dx: 8, dy: -6, anchor: "start" }, { dx: -8, dy: -6, anchor: "end" }, { dx: 8, dy: 16, anchor: "start" }, { dx: -8, dy: 16, anchor: "end" }] }));
+      } else if (o.type === "incline") {
+        // The wedge: base (refs) to the foot of the slope's top, the slope, the angle at its foot.
+        const base = values.get(o.refs?.[1] ?? "");
+        const [cx, cy] = [bx, by];
+        const [fx, fy] = base?.kind === "pt" ? px(base) : [bx, ay];
+        fills.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(fx)} ${r2(fy)}L${r2(cx)} ${r2(cy)}Z" fill="#f1f5f9" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        strokes.push(hatch(ax, ay, fx, fy));
+        keepOff(ax, ay, cx, cy);
+        keepOff(ax, ay, fx, fy);
+        keepOff(fx, fy, cx, cy);
+        const bl = Math.hypot(fx - ax, fy - ay) || 1;
+        const [wx, wy] = [(fx - ax) / bl, (fy - ay) / bl];
+        const rr = 24;
+        marks.push(`M${r2(ax + wx * rr)} ${r2(ay + wy * rr)}A${rr} ${rr} 0 0 0 ${r2(ax + ux * rr)} ${r2(ay + uy * rr)}`);
+        if (o.label) later.push(() => placer.place(ax + (wx + ux) * 22, ay + (wy + uy) * 22 + 4, prettyLabel(o.label!), { size: 12, spots: [{ dx: 8, dy: 0, anchor: "start" }, { dx: 12, dy: 6, anchor: "start" }] }));
+      } else if (o.type === "ground" || o.type === "mirror") {
+        strokes.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(bx)} ${r2(by)}" stroke="${INK}" stroke-width="${o.type === "mirror" ? 2.6 : 1.8}"/>`, hatch(ax, ay, bx, by));
+        keepOff(ax, ay, bx, by);
+      } else if (o.type === "lens") {
+        // ↕ converging, with heads outward; diverging, with heads turned in.
+        const out = (o.value ?? 2) > 0;
+        strokes.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(bx)} ${r2(by)}" stroke="${INK}" stroke-width="2"/>`);
+        strokes.push(out ? head(ax, ay, -ux, -uy) + head(bx, by, ux, uy) : head(ax + ux * 10, ay + uy * 10, ux, uy) + head(bx - ux * 10, by - uy * 10, -ux, -uy));
+        keepOff(ax, ay, bx, by);
+        if (o.label) later.push(() => placer.place(ax, ay, prettyLabel(o.label!), { spots: [{ dx: 8, dy: 4, anchor: "start" }, { dx: -8, dy: 4, anchor: "end" }] }));
+      }
     } else if (v.kind === "ln") {
       const part = visiblePart(v, px, width, height);
       if (!part) continue;
       strokes.push(stroke(o, `M${r2(part[0])} ${r2(part[1])}L${r2(part[2])} ${r2(part[3])}`));
+      if (o.style?.arrow) {
+        // A ray of light: which way it goes, halfway along what is seen.
+        const l = Math.hypot(part[2] - part[0], part[3] - part[1]) || 1;
+        const [ux, uy] = [(part[2] - part[0]) / l, (part[3] - part[1]) / l];
+        strokes.push(head((part[0] + part[2]) / 2 + ux * 5, (part[1] + part[3]) / 2 + uy * 5, ux, uy, 9));
+      }
       keepOff(...part);
       if (o.label) later.push(() => placer.place((part[0] + part[2]) / 2, (part[1] + part[3]) / 2, prettyLabel(o.label!), { italic: /^[a-z]$/.test(o.label!) }));
     }

@@ -72,6 +72,7 @@ export function landmarks(fn: Fn): number[] {
  */
 export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): GraphView {
   const fns = compiled(spec).map((c) => c.fn);
+  if (!fns.length && spec.segments?.length) return dataView(spec);
   const own = fns.map((fn) => landmarks(fn));
   // Where curves cross each other matters as much as where they cross the
   // axis ("find the intersection points" needs both in the picture), so the
@@ -137,6 +138,27 @@ export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = G
   }
 
   return { xmin, xmax, ymin, ymax };
+}
+
+/**
+ * The window for a graph of data — a v–t or s–t graph, broken lines through
+ * given points: just around the data and the origin, the first quadrant
+ * alone when the data are all positive, each axis on its own scale (seconds
+ * and metres per second share no unit).
+ */
+function dataView(spec: GraphFigure): GraphView {
+  const pts = [...(spec.segments ?? []).flatMap((s) => s.points), ...(spec.points ?? []).map((p): [number, number] => [p.x, p.y])];
+  const xs = [0, ...pts.map((p) => p[0])];
+  const ys = [0, ...pts.map((p) => p[1])];
+  const span = (lo: number, hi: number) => Math.max(hi - lo, 1);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Room past the data for the arrow and the axis name; a little before 0 for the tick numbers.
+  return {
+    xmin: x0 - span(x0, x1) * (x0 < 0 ? 0.12 : 0.08),
+    xmax: x1 + span(x0, x1) * 0.14,
+    ymin: y0 - span(y0, y1) * (y0 < 0 ? 0.15 : 0.1),
+    ymax: y1 + span(y0, y1) * 0.18,
+  };
 }
 
 export function graphLayout(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): GraphLayout {
@@ -208,8 +230,10 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(Math.round(v / step) * step);
     return out;
   };
-  const xticks = ticks(view.xmin, view.xmax, xstep);
-  const yticks = ticks(view.ymin, view.ymax, ystep);
+  // A graph of positive data (time, a distance) has no negative side to number.
+  const data = !spec.functions?.length && spec.segments?.length ? [...spec.segments.flatMap((s) => s.points), ...(spec.points ?? []).map((p) => [p.x, p.y])] : null;
+  const xticks = ticks(data && data.every(([x]) => x >= 0) ? 0 : view.xmin, view.xmax, xstep);
+  const yticks = ticks(data && data.every(([, y]) => y >= 0) ? 0 : view.ymin, view.ymax, ystep);
 
   // Axes sit at zero when zero is in view, else along the edge.
   const [ax0, ay0] = px(0, 0);
@@ -327,6 +351,28 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
           : [{ dx: 8, dy: -10, anchor: "start" }, { dx: -8, dy: 16, anchor: "end" }, { dx: -8, dy: -10, anchor: "end" }, { dx: 8, dy: 18, anchor: "start" }];
         curveLabels.push(placer.place(x, y, prettyLabel(f.label), { spots: open, fill: CURVES[index % CURVES.length], italic: true }));
       }
+    }
+  }
+
+  // Broken lines through given points, after the curves in the same colours and dashes.
+  const offset = spec.functions?.length ?? 0;
+  for (const [si, seg] of (spec.segments ?? []).entries()) {
+    if (seg.points.length < 2) continue;
+    const index = offset + si;
+    const at = seg.points.map(([x, y]) => px(x, y));
+    const dash = seg.dashed ? DASHES[1] : DASHES[index % DASHES.length];
+    parts.push(
+      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="${CURVES[index % CURVES.length]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+    );
+    // Corners are where a motion changes: a small dot each, kept clear of labels.
+    for (const [x, y] of at) placer.block({ x0: x - 3, y0: y - 3, x1: x + 3, y1: y + 3 });
+    if (seg.label) {
+      // Beside the longest piece, on its upper side.
+      let best = 0;
+      for (let i = 1; i < at.length - 1; i++) if (Math.hypot(at[i + 1][0] - at[i][0], at[i + 1][1] - at[i][1]) > Math.hypot(at[best + 1][0] - at[best][0], at[best + 1][1] - at[best][1])) best = i;
+      const mx = (at[best][0] + at[best + 1][0]) / 2;
+      const my = (at[best][1] + at[best + 1][1]) / 2;
+      curveLabels.push(placer.place(mx, my, prettyLabel(seg.label), { italic: true, fill: CURVES[index % CURVES.length], spots: [{ dx: 0, dy: -9, anchor: "middle" }, { dx: 0, dy: 18, anchor: "middle" }, { dx: 8, dy: -8, anchor: "start" }, { dx: -8, dy: -8, anchor: "end" }] }));
     }
   }
 

@@ -49,7 +49,8 @@ export function prettyLabel(text: string): string {
     .replace(/\\([A-Za-z]+)\s?/g, (m, name: string) => TEX[name] ?? m)
     .replace(/\\[{}]|[{}]/g, "")
     .replace(/_\{?([0-9]+)\}?/g, (_m, p: string) => [...p].map((c) => SUB[c] ?? c).join(""))
-    .replace(/_\{?([A-Za-z])\}?(?![A-Za-z])/g, (m, c: string) => SUB_LETTER[c.toLowerCase()] ?? m)
+    // Letter indices too (H_A → Hₐ, F_tr → Fₜᵣ), when Unicode can lower every letter.
+    .replace(/_\{?([A-Za-z]{1,4})\}?(?!\p{L})/gu, (m, w: string) => ([...w].every((c) => SUB_LETTER[c.toLowerCase()]) ? [...w].map((c) => SUB_LETTER[c.toLowerCase()]).join("") : m))
     .replace(/\^\(?([-+]?[0-9nx]+)\)?/g, (_m, p: string) => [...p].map((c) => SUP[c] ?? c).join(""))
     .replace(/\*/g, "·")
     .replace(/(^|[^a-z])-/gi, "$1−");
@@ -59,7 +60,14 @@ export function prettyLabel(text: string): string {
 export function label(x: number, y: number, text: string, opts: { anchor?: "start" | "middle" | "end"; size?: number; fill?: string; italic?: boolean } = {}): string {
   const { anchor = "start", size = 13, fill = INK, italic = false } = opts;
   const attrs = `x="${r2(x)}" y="${r2(y)}" font-family="${FONT}" font-size="${size}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ""}`;
-  const t = esc(text);
+  // An index Unicode cannot lower (F_sürt, v_max) is set smaller and lower, as print does.
+  const shift = r2(size * 0.28);
+  const pieces = esc(text).split(/_\{?([\p{L}\d]+)\}?/u);
+  let t = pieces[0];
+  for (let i = 1; i < pieces.length; i += 2) {
+    t += `<tspan font-size="${r2(size * 0.72)}" dy="${shift}">${pieces[i]}</tspan>`;
+    if (pieces[i + 1]) t += `<tspan dy="-${shift}">${pieces[i + 1]}</tspan>`;
+  }
 
   return `<text ${attrs} fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">${t}</text><text ${attrs} fill="${fill}">${t}</text>`;
 }

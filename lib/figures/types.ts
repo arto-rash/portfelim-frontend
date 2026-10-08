@@ -7,12 +7,15 @@
 export type GraphFunction = { expr: string; label?: string; dashed?: boolean; domain?: [number, number] };
 export type GraphPoint = { x: number; y: number; label?: string };
 export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
+/** A broken line through given points: motion graphs (v–t, s–t) and other data. */
+export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean };
 export type GraphView = { xmin: number; xmax: number; ymin: number; ymax: number };
 
 export type GraphFigure = {
   v: 1;
   kind: "graph";
   functions?: GraphFunction[];
+  segments?: GraphSegment[];
   points?: GraphPoint[];
   lines?: GraphLine[];
   view?: GraphView;
@@ -87,7 +90,9 @@ export type ConstructionType =
   // circles and areas
   | "circle" | "circle_r" | "circumcircle" | "incircle" | "polygon"
   // marks
-  | "ticks" | "angle_mark" | "right_mark";
+  | "ticks" | "angle_mark" | "right_mark"
+  // Physics: forces and bodies, slopes and surfaces, lenses and mirrors.
+  | "vector" | "body" | "ball" | "incline" | "ground" | "lens" | "focus" | "mirror";
 
 /**
  * One object of a construction. `refs` name earlier objects it is built
@@ -102,7 +107,7 @@ export type ConstructionObject = {
   y?: number;
   value?: number;
   label?: string;
-  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean };
+  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean };
 };
 
 /** Olympiad-style geometry: objects built from one another, redrawn when a free point moves. */
@@ -114,7 +119,11 @@ export type ConstructionFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure;
+/** A data table drawn as bars or lines: one value per category in each series. */
+export type ChartSeries = { label?: string; values: (number | null)[] };
+export type ChartFigure = { v: 1; kind: "chart"; chart: "bar" | "line"; categories: string[]; series: ChartSeries[]; xlabel?: string; ylabel?: string; alt?: string };
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

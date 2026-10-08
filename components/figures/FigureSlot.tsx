@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { Figure } from "@/lib/figures/types";
+import { CHART_STARTER, ChartEditor } from "./ChartEditor";
 import { CONSTRUCTION_STARTER, ConstructionEditor } from "./ConstructionEditor";
 import { FigureView } from "./FigureView";
 import { GraphEditor } from "./GraphEditor";
@@ -22,6 +23,7 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["solid", { v: 1, kind: "solid", shape: "cylinder" }],
   ["shape", { v: 1, kind: "shape", shape: "triangle" }],
   ["construction", CONSTRUCTION_STARTER],
+  ["chart", CHART_STARTER],
 ];
 
 export function FigureSlot({
@@ -107,6 +109,8 @@ export function FigureSlot({
         <SolidEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "shape" ? (
         <ShapeEditor figure={figure} onChange={onChange} />
+      ) : editing && figure.kind === "chart" ? (
+        <ChartEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "image" ? (

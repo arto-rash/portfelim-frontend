@@ -19,6 +19,13 @@ import type { GraphFigure, GraphView } from "@/lib/figures/types";
  */
 
 const MAX_FUNCTIONS = 5;
+
+/** "(0; 0) (4; 12,5)" — points as Azerbaijani textbooks write them, decimal commas allowed. */
+export function parsePoints(text: string): [number, number][] {
+  return [...text.matchAll(/\(\s*(-?\d+(?:[.,]\d+)?)\s*;\s*(-?\d+(?:[.,]\d+)?)\s*\)/g)].map((m) => [Number(m[1].replace(",", ".")), Number(m[2].replace(",", "."))]);
+}
+
+const formatPoints = (pts: [number, number][]) => pts.map(([x, y]) => `(${x}; ${y})`).join(" ");
 const MAX_POINTS = 30;
 
 const input =
@@ -112,6 +119,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
   }, []);
 
   const functions = figure.functions ?? [];
+  const segments = figure.segments ?? [];
   const points = figure.points ?? [];
 
   return (
@@ -175,16 +183,63 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
             );
           })}
         </div>
-        {functions.length < MAX_FUNCTIONS && (
-          <button
-            type="button"
-            onClick={() => set({ functions: [...functions, { expr: "" }] })}
-            className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
-          >
-            <Plus size={12} /> {t("fig_add_function")}
-          </button>
-        )}
+        <div className="mt-1.5 flex gap-4">
+          {functions.length < MAX_FUNCTIONS && (
+            <button
+              type="button"
+              onClick={() => set({ functions: [...functions, { expr: "" }] })}
+              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
+            >
+              <Plus size={12} /> {t("fig_add_function")}
+            </button>
+          )}
+          {segments.length < MAX_FUNCTIONS && (
+            <button
+              type="button"
+              onClick={() => set({ segments: [...segments, { points: [[0, 0], [4, 12], [10, 12], [14, 0]] }] })}
+              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
+            >
+              <Plus size={12} /> {t("fig_add_segment")}
+            </button>
+          )}
+        </div>
       </div>
+
+      {segments.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_segments")}</div>
+          <div className="space-y-1.5">
+            {segments.map((sg, si) => (
+              <div key={`${si}-${segments.length}`} className="flex items-center gap-2">
+                {/* Typed freely; the line follows whenever the text reads as two or more points. */}
+                <input
+                  defaultValue={formatPoints(sg.points)}
+                  onChange={(e) => {
+                    const pts = parsePoints(e.target.value);
+                    if (pts.length >= 2) set({ segments: segments.map((g, gi) => (gi === si ? { ...g, points: pts } : g)) });
+                  }}
+                  placeholder={t("fig_segment_ph")}
+                  className={`${input} min-w-0 flex-1 font-mono`}
+                />
+                <input
+                  value={sg.label ?? ""}
+                  onChange={(e) => set({ segments: segments.map((g, gi) => (gi === si ? { ...g, label: e.target.value || undefined } : g)) })}
+                  placeholder="I"
+                  className={`${input} max-w-[4rem]`}
+                />
+                <button
+                  type="button"
+                  onClick={() => set({ segments: segments.filter((_, gi) => gi !== si) })}
+                  aria-label={t("fig_remove")}
+                  className="shrink-0 text-slate-400 hover:text-red-600"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div>
         <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_points")}</div>
@@ -241,10 +296,17 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
         )}
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" checked={figure.grid !== false} onChange={(e) => set({ grid: e.target.checked ? undefined : false })} />
-        {t("fig_grid")}
-      </label>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={figure.grid !== false} onChange={(e) => set({ grid: e.target.checked ? undefined : false })} />
+          {t("fig_grid")}
+        </label>
+        <span className="flex items-center gap-1.5 text-xs text-slate-500">
+          {t("fig_axes")}:
+          <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder="x" className={`${input} w-20`} />
+          <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder="y" className={`${input} w-20`} />
+        </span>
+      </div>
     </div>
   );
 }

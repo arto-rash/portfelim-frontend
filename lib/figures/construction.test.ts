@@ -128,3 +128,27 @@ test("a special position is nudged into a general one", () => {
   }
   assert.equal(generalPosition({ ...fig, objects: [...fig.objects.slice(0, 3), { id: "X", type: "midpoint", refs: ["A", "A"] }, { id: "XA", type: "segment", refs: ["X", "A"] }] }), null);
 });
+
+test("physics: a slope rises at its angle, a lens has its foci, a body sits on its surface", () => {
+  const v = evaluate([
+    { id: "A", type: "point", x: 0, y: 0 },
+    { id: "B", type: "point", x: 4, y: 0 },
+    { id: "s", type: "incline", refs: ["A", "B"], value: 45 },
+    { id: "P", type: "glider", refs: ["s"], value: 0.5 },
+    { id: "m", type: "body", refs: ["P", "s"], value: 1 },
+    { id: "g", type: "vector", refs: ["m"], x: 0, y: -2 },
+    { id: "O", type: "point", x: 10, y: 0 },
+    { id: "L", type: "lens", refs: ["O"], value: 3 },
+    { id: "F", type: "focus", refs: ["L"], value: 0 },
+    { id: "F2", type: "focus", refs: ["L"], value: 1 },
+  ]);
+  const slope = v.get("s") as { b: { x: number; y: number } };
+  assert.deepEqual([Math.round(slope.b.x * 1000) / 1000, Math.round(slope.b.y * 1000) / 1000], [4, 4]);
+  // The body's centre is off the slope, on its upper side, 0.35 of its size away.
+  const [mx, my] = at(v, "m")!;
+  assert.ok(Math.abs(Math.abs(mx - my) / Math.SQRT2 - 0.35) < 1e-3 && my > mx);
+  assert.deepEqual(at(v, "F"), [13, 0]);
+  assert.deepEqual(at(v, "F2"), [7, 0]);
+  const g = v.get("g") as { a: { x: number }; b: { y: number } };
+  assert.ok(Math.abs(g.a.x - mx) < 1e-3, "forces start at the body");
+});

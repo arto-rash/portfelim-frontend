@@ -38,7 +38,7 @@ function invalid(figure: Figure): string | null {
       const r = tryCompile(f.expr);
       if (r.error) return `${f.expr}: ${r.error}`;
     }
-    if (!(figure.functions?.length || figure.points?.length)) return "Nothing to draw";
+    if (!(figure.functions?.length || figure.points?.length || figure.segments?.length)) return "Nothing to draw";
   }
   return null;
 }
