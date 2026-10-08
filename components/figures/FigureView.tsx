@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { figurePictureUrl } from "@/lib/api";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -14,7 +15,37 @@ import type { Figure } from "@/lib/figures/types";
  * safe to inject.
  */
 export function FigureView({ figure, className = "" }: { figure: Figure | null | undefined; className?: string }) {
-  const rendered = useMemo(() => (figure ? renderFigure(figure) : null), [figure]);
+  const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure]);
+
+  // A picture: our copy, at most as wide as a graph, with the credit its license asks for.
+  if (figure?.kind === "image") {
+    const credit = [figure.credit?.author, figure.credit?.license].filter(Boolean).join(" · ");
+    return (
+      <figure data-figure="image" className={`max-w-[480px] ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- our own API serves it; next/image would proxy it again */}
+        <img
+          src={figurePictureUrl(figure.file)}
+          alt={figure.alt ?? ""}
+          width={figure.width}
+          height={figure.height}
+          loading="lazy"
+          className="block h-auto max-h-[360px] w-auto max-w-full rounded-lg border border-line bg-white object-contain"
+        />
+        {credit && (
+          <figcaption className="mt-1 text-[11px] text-ink-muted">
+            {figure.credit?.source_url ? (
+              <a href={figure.credit.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                {credit}
+              </a>
+            ) : (
+              credit
+            )}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
   if (!rendered) return null;
 
   return (

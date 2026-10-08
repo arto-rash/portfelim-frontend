@@ -66,7 +66,19 @@ export type ShapeFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure;
+/** A picture: our stored copy (backend FigurePictures), with the credit its license asks for. */
+export type ImageFigure = {
+  v: 1;
+  kind: "image";
+  file: string;
+  width?: number;
+  height?: number;
+  credit?: { author?: string; license?: string; source_url?: string };
+  query?: string;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure;
 
 /** What a renderer returns: an SVG document and its intrinsic size. */
 export type Rendered = { svg: string; width: number; height: number };

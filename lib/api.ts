@@ -1,4 +1,4 @@
-import type { Figure } from "./figures/types";
+import type { Figure, ImageFigure } from "./figures/types";
 import { readStoredLang } from "@/lib/langStorage";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -1529,6 +1529,14 @@ export const api = {
       cache: opts.fresh ? "no-store" : undefined,
     }),
 
+  /** Pictures for question figures (FigurePictureController). */
+  uploadFigurePicture: (formData: FormData) => request<ImageFigure>("/figures/pictures", { method: "POST", formData }),
+  searchFigurePictures: (q: string) =>
+    request<{ id: string; title: string; preview: string; credit: NonNullable<ImageFigure["credit"]> }[]>(
+      `/figures/pictures/search?q=${encodeURIComponent(q)}`,
+    ),
+  importFigurePicture: (id: string) => request<ImageFigure>("/figures/pictures/import", { method: "POST", body: { id } }),
+
   uploadAvatar: (formData: FormData) =>
     request<TeacherProfile>("/teacher-profile/avatar", { method: "POST", formData }),
 
@@ -1855,6 +1863,11 @@ export function publicOrgLogoUrl(slug: string): string {
 }
 
 /** Absolute URL for a public profile file (avatar images use plain <img src>). */
+/** A question picture's public address (content-hashed, cached for good). */
+export function figurePictureUrl(file: string): string {
+  return `${API_URL}/public/figures/${file}`;
+}
+
 export function publicTeacherFileUrl(slug: string, kind: "avatar" | "cv" | { certificate: number }): string {
   if (typeof kind === "object") return `${API_URL}/public/teachers/${slug}/certificates/${kind.certificate}`;
   return `${API_URL}/public/teachers/${slug}/${kind}`;

@@ -32,6 +32,7 @@ import { FigureView } from "@/components/figures/FigureView";
 import { GraphEditor } from "@/components/figures/GraphEditor";
 import { SolidEditor } from "@/components/figures/SolidEditor";
 import { ShapeEditor } from "@/components/figures/ShapeEditor";
+import { ImagePicker } from "@/components/figures/ImagePicker";
 
 type EditQ = {
   /**
@@ -122,6 +123,8 @@ function Editor() {
   const [editingFigure, setEditingFigure] = useState<number | null>(null);
   /** The question whose "add figure" choice is open. */
   const [figurePicker, setFigurePicker] = useState<number | null>(null);
+  /** The question choosing its first picture (no figure yet). */
+  const [pickingPicture, setPickingPicture] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -646,11 +649,14 @@ function Editor() {
                           ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
                           ["solid", { v: 1, kind: "solid", shape: "cylinder" }],
                           ["shape", { v: 1, kind: "shape", shape: "triangle" }],
+                          ["image", null],
                         ] as const).map(([kind, figure]) => (
                           <button
                             key={kind}
                             onClick={() => {
-                              patchQuestion(i, { figure: structuredClone(figure) as Figure });
+                              // A picture has nothing to show until one is chosen.
+                              if (figure) patchQuestion(i, { figure: structuredClone(figure) as Figure });
+                              else setPickingPicture(i);
                               setEditingFigure(i);
                               setFigurePicker(null);
                             }}
@@ -671,6 +677,21 @@ function Editor() {
                 placeholder="Question text"
               />
 
+              {pickingPicture === i && !q.figure && (
+                <div className="mt-3">
+                  <ImagePicker
+                    figure={null}
+                    onChange={(figure) => {
+                      patchQuestion(i, { figure });
+                      setPickingPicture(null);
+                    }}
+                  />
+                  <button onClick={() => setPickingPicture(null)} className="mt-1.5 text-xs text-slate-400 hover:text-red-600">
+                    {t("cancel")}
+                  </button>
+                </div>
+              )}
+
               {/* The figure under the prompt, where students see it. */}
               {q.figure && (
                 <div className="mt-3">
@@ -680,11 +701,13 @@ function Editor() {
                     <SolidEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
                   ) : editingFigure === i && q.figure.kind === "shape" ? (
                     <ShapeEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+                  ) : editingFigure === i && q.figure.kind === "image" ? (
+                    <ImagePicker figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
                   ) : (
                     <FigureView figure={q.figure} />
                   )}
                   <div className="mt-1.5 flex gap-4 text-xs">
-                    {(q.figure.kind === "graph" || q.figure.kind === "solid" || q.figure.kind === "shape") && (
+                    {q.figure && (
                       <button
                         onClick={() => setEditingFigure(editingFigure === i ? null : i)}
                         className="text-slate-500 hover:text-brand-600"
