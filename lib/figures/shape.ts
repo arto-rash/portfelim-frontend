@@ -1,5 +1,5 @@
 import type { PlaneShape, Rendered, ShapeFigure } from "./types";
-import { FONT, INK, MUTED, label, prettyLabel, r2, svgDocument } from "./svg";
+import { FONT, INK, MUTED, prettyLabel, r2, svgDocument, LabelPlacer, near, type Anchor } from "./svg";
 
 /**
  * Plane figures as geometry textbooks draw them: the shape built from its
@@ -271,6 +271,10 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
   const { pts, r, scale, px } = shapeLayout(fig, width, height);
   const parts: string[] = [];
   const texts: string[] = [];
+  // Every label goes through the placer: none overlaps another or leaves the frame.
+  const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
+  const placeLabel = (x: number, y: number, text: string, o: { anchor?: Anchor; size?: number; fill?: string; italic?: boolean } = {}) =>
+    placer.place(x, y, text, { spots: near(o.anchor ?? "start"), size: o.size, fill: o.fill, italic: o.italic });
   const names = fig.vertices ?? DEFAULT_VERTICES[fig.shape];
   const italic = (t: string) => /^[a-z]$/.test(t);
 
@@ -279,14 +283,14 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     const R = r * scale;
     parts.push(`<circle cx="${r2(O[0])}" cy="${r2(O[1])}" r="${r2(R)}" fill="#eef2ff" stroke="${INK}" stroke-width="1.8"/>`);
     parts.push(`<circle cx="${r2(O[0])}" cy="${r2(O[1])}" r="2.6" fill="${INK}"/>`);
-    texts.push(label(O[0] - 8, O[1] + 16, names[0] ?? "O", { anchor: "end", size: 14 }));
+    texts.push(placeLabel(O[0] - 8, O[1] + 16, names[0] ?? "O", { anchor: "end", size: 14 }));
     const on = (deg: number): P => [O[0] + R * Math.cos((deg * Math.PI) / 180), O[1] - R * Math.sin((deg * Math.PI) / 180)];
     const lines: string[] = [];
     if (fig.show?.radius ?? fig.sides?.[0] !== undefined) {
       const E = on(25);
       lines.push(`M${r2(O[0])} ${r2(O[1])}L${r2(E[0])} ${r2(E[1])}`);
-      if (fig.sides?.[0]) texts.push(label((O[0] + E[0]) / 2 - 2, (O[1] + E[1]) / 2 - 8, prettyLabel(fig.sides[0]), { anchor: "middle", size: 14, italic: italic(fig.sides[0]) }));
-      if (names[1]) texts.push(label(E[0] + 7, E[1] - 4, names[1], { size: 14 }));
+      if (fig.sides?.[0]) texts.push(placeLabel((O[0] + E[0]) / 2 - 2, (O[1] + E[1]) / 2 - 8, prettyLabel(fig.sides[0]), { anchor: "middle", size: 14, italic: italic(fig.sides[0]) }));
+      if (names[1]) texts.push(placeLabel(E[0] + 7, E[1] - 4, names[1], { size: 14 }));
     }
     if (fig.show?.diameter) {
       const L = on(180);
@@ -297,7 +301,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
       const P1 = on(205);
       const P2 = on(320);
       lines.push(`M${r2(P1[0])} ${r2(P1[1])}L${r2(P2[0])} ${r2(P2[1])}`);
-      if (fig.sides?.[1]) texts.push(label((P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2 + 18, prettyLabel(fig.sides[1]), { anchor: "middle", size: 14, italic: italic(fig.sides[1]) }));
+      if (fig.sides?.[1]) texts.push(placeLabel((P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2 + 18, prettyLabel(fig.sides[1]), { anchor: "middle", size: 14, italic: italic(fig.sides[1]) }));
     }
     if (lines.length) parts.push(`<path d="${lines.join("")}" stroke="${INK}" stroke-width="1.5" fill="none"/>`);
 
@@ -343,7 +347,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
       const bx = ux + vx;
       const by = uy + vy;
       const bl = Math.hypot(bx, by) || 1;
-      texts.push(label(at[0] + (bx / bl) * 36, at[1] + (by / bl) * 36 + 4, prettyLabel(text), { anchor: "middle", size: 13, italic: italic(text) }));
+      texts.push(placeLabel(at[0] + (bx / bl) * 36, at[1] + (by / bl) * 36 + 4, prettyLabel(text), { anchor: "middle", size: 13, italic: italic(text) }));
     }
   });
   if (marks.length) parts.push(`<path d="${marks.join("")}" stroke="${INK}" stroke-width="1.3" fill="none"/>`);
@@ -354,7 +358,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
   const dashed: string[] = [];
   if (fig.show?.diagonal && n === 4) {
     lines.push(`M${r2(P[0][0])} ${r2(P[0][1])}L${r2(P[2][0])} ${r2(P[2][1])}`);
-    if (extra) texts.push(label((P[0][0] + P[2][0]) / 2 + 8, (P[0][1] + P[2][1]) / 2 - 6, prettyLabel(extra), { size: 14, italic: italic(extra) }));
+    if (extra) texts.push(placeLabel((P[0][0] + P[2][0]) / 2 + 8, (P[0][1] + P[2][1]) / 2 - 6, prettyLabel(extra), { size: 14, italic: italic(extra) }));
   }
   if (fig.show?.height && (fig.shape === "parallelogram" || fig.shape === "trapezoid" || fig.shape === "triangle")) {
     // From the top-left corner (or C of a triangle) straight down to the base.
@@ -362,7 +366,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     const foot: P = [top[0], P[0][1]];
     dashed.push(`M${r2(top[0])} ${r2(top[1])}L${r2(foot[0])} ${r2(foot[1])}`);
     lines.push(`M${r2(foot[0] + 10)} ${r2(foot[1])}l0 -10l-10 0`);
-    if (extra) texts.push(label(top[0] + 7, (top[1] + foot[1]) / 2 + 4, prettyLabel(extra), { size: 14, italic: italic(extra) }));
+    if (extra) texts.push(placeLabel(top[0] + 7, (top[1] + foot[1]) / 2 + 4, prettyLabel(extra), { size: 14, italic: italic(extra) }));
   }
   if (lines.length) parts.push(`<path d="${lines.join("")}" stroke="${INK}" stroke-width="1.3" fill="none"/>`);
   if (dashed.length) parts.push(`<path d="${dashed.join("")}" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="5 4" fill="none"/>`);
@@ -382,7 +386,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
       nx = -nx;
       ny = -ny;
     }
-    texts.push(label(m[0] + nx * 15, m[1] + ny * 15 + 5, prettyLabel(text), { anchor: Math.abs(nx) < 0.3 ? "middle" : nx > 0 ? "start" : "end", size: 14, italic: italic(text) }));
+    texts.push(placeLabel(m[0] + nx * 15, m[1] + ny * 15 + 5, prettyLabel(text), { anchor: Math.abs(nx) < 0.3 ? "middle" : nx > 0 ? "start" : "end", size: 14, italic: italic(text) }));
   });
 
   // Corner names outside the corners.
@@ -390,7 +394,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     const name = names[i];
     if (!name) return;
     const [x, y] = away(p, 16);
-    texts.push(label(x, y + 5, name, { anchor: "middle", size: 15 }));
+    texts.push(placeLabel(x, y + 5, name, { anchor: "middle", size: 15 }));
   });
 
   return { svg: svgDocument(width, height, `<g font-family="${FONT}">${parts.join("")}${texts.join("")}</g>`, fig.alt), width, height };

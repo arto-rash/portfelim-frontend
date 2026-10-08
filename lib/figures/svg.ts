@@ -73,3 +73,102 @@ export function formatNumber(n: number): string {
 
   return text.replace("-", "−");
 }
+
+/**
+ * Where labels go so that none overlaps another or leaves the figure.
+ *
+ * Each label tries positions around its anchor in order of preference and
+ * takes the first whose box stays inside the frame and clear of everything
+ * placed so far (and of fixed obstacles such as tick numbers). When none is
+ * clear, it takes the one that overlaps least, pulled inside the frame.
+ * Text width is estimated (DejaVu Sans averages about 0.6 em a character),
+ * which is close enough for keeping boxes apart.
+ */
+type Box = { x0: number; y0: number; x1: number; y1: number };
+export type Anchor = "start" | "middle" | "end";
+export type Spot = { dx: number; dy: number; anchor: Anchor };
+
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+export const textWidth = (text: string, size: number) => [...text].length * size * 0.6;
+
+/** Around a point: upper right first, as textbooks do, then the other sides. */
+export const AROUND: Spot[] = [
+  { dx: 7, dy: -8, anchor: "start" },
+  { dx: -7, dy: -8, anchor: "end" },
+  { dx: 7, dy: 16, anchor: "start" },
+  { dx: -7, dy: 16, anchor: "end" },
+  { dx: 0, dy: -12, anchor: "middle" },
+  { dx: 0, dy: 20, anchor: "middle" },
+  { dx: 10, dy: 4, anchor: "start" },
+  { dx: -10, dy: 4, anchor: "end" },
+];
+
+export class LabelPlacer {
+  private placed: Box[] = [];
+
+  constructor(
+    private frame: Box,
+    obstacles: Box[] = [],
+  ) {
+    this.placed.push(...obstacles);
+  }
+
+  /** A box to keep clear of (a tick number, a point's dot). */
+  block(box: Box) {
+    this.placed.push(box);
+  }
+
+  /** A label that must stay where it is (a tick number): drawn, and kept clear of. */
+  fixed(x: number, y: number, text: string, opts: { anchor?: Anchor; size?: number; fill?: string } = {}): string {
+    const size = opts.size ?? 13;
+    const anchor = opts.anchor ?? "start";
+    this.placed.push(this.box(x, y, text, size, anchor));
+    return label(x, y, text, { anchor, size, fill: opts.fill });
+  }
+
+  private box(x: number, y: number, text: string, size: number, anchor: Anchor): Box {
+    const w = textWidth(text, size);
+    const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+    return { x0, y0: y - size * 0.85, x1: x0 + w, y1: y + size * 0.25 };
+  }
+
+  /** The SVG for one label near (x, y), placed by the first spot that fits. */
+  place(x: number, y: number, text: string, opts: { spots?: Spot[]; size?: number; fill?: string; italic?: boolean } = {}): string {
+    if (!text) return "";
+    const size = opts.size ?? 13;
+    const spots = opts.spots ?? AROUND;
+    let best: { x: number; y: number; anchor: Anchor; box: Box; cost: number } | null = null;
+
+    for (const s of spots) {
+      let lx = x + s.dx;
+      const ly = y + s.dy;
+      let b = this.box(lx, ly, text, size, s.anchor);
+      // Pulled inside the frame sideways when it hangs over an edge.
+      if (b.x1 > this.frame.x1) {
+        lx -= b.x1 - this.frame.x1;
+        b = this.box(lx, ly, text, size, s.anchor);
+      }
+      if (b.x0 < this.frame.x0) {
+        lx += this.frame.x0 - b.x0;
+        b = this.box(lx, ly, text, size, s.anchor);
+      }
+      const outside = b.y0 < this.frame.y0 || b.y1 > this.frame.y1 ? 1e6 : 0;
+      const cost = outside + this.placed.reduce((sum, p) => sum + overlap(b, p), 0);
+      if (!best || cost < best.cost) best = { x: lx, y: ly, anchor: s.anchor, box: b, cost };
+      if (cost === 0) break;
+    }
+
+    this.placed.push(best!.box);
+    return label(best!.x, best!.y, text, { anchor: best!.anchor, size, fill: opts.fill, italic: opts.italic });
+  }
+}
+
+/** A label's own spot first, then small nudges away from it. */
+export const near = (anchor: Anchor = "start"): Spot[] => [
+  { dx: 0, dy: 0, anchor },
+  { dx: 0, dy: -12, anchor },
+  { dx: 0, dy: 14, anchor },
+  { dx: anchor === "end" ? -10 : 10, dy: 0, anchor },
+  { dx: anchor === "end" ? 10 : -10, dy: 0, anchor },
+];

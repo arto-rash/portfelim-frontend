@@ -1,6 +1,6 @@
 import { tryCompile, type Fn } from "./expr";
 import type { GraphFigure, GraphView, Rendered } from "./types";
-import { CURVES, DASHES, FONT, GRID, INK, MUTED, formatNumber, label, niceStep, prettyLabel, r2, svgDocument } from "./svg";
+import { CURVES, DASHES, FONT, GRID, INK, LabelPlacer, MUTED, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
 /**
  * Function graphs the way a textbook prints them: axes through the origin
@@ -230,6 +230,16 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     `<path d="M${plot.right} ${r2(axisY)}l-9 -4v8zM${r2(axisX)} ${plot.top}l-4 9h8z" fill="${INK}"/>`,
   );
 
+  // Every label from here on goes through the placer: nothing overlaps,
+  // nothing leaves the frame.
+  const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
+
+  // A guide drawn on an axis is the model naming that axis: it becomes the
+  // axis name, not a dashed line over the axis.
+  const onAxis = (l: { axis: "x" | "y"; at: number }) => Math.abs(l.at) < 1e-9;
+  const xname = spec.xlabel ?? spec.lines?.find((l) => l.axis === "y" && onAxis(l))?.label ?? "x";
+  const yname = spec.ylabel ?? spec.lines?.find((l) => l.axis === "x" && onAxis(l))?.label ?? "y";
+
   // Ticks and their numbers; 0 once, at the origin.
   const tickMarks: string[] = [];
   const tickLabels: string[] = [];
@@ -237,33 +247,50 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     const [x] = px(t, 0);
     if (Math.abs(t) < 1e-9 || x > plot.right - 14) continue;
     tickMarks.push(`M${r2(x)} ${r2(axisY - 3)}v6`);
-    tickLabels.push(label(x, axisY + 15, formatNumber(t), { anchor: "middle", size: 11, fill: MUTED }));
+    tickLabels.push(placer.fixed(x, axisY + 15, formatNumber(t), { anchor: "middle", size: 11, fill: MUTED }));
   }
   for (const t of yticks) {
     const [, y] = px(0, t);
     if (Math.abs(t) < 1e-9 || y < plot.top + 14) continue;
     tickMarks.push(`M${r2(axisX - 3)} ${r2(y)}h6`);
-    tickLabels.push(label(axisX - 6, y + 4, formatNumber(t), { anchor: "end", size: 11, fill: MUTED }));
+    tickLabels.push(placer.fixed(axisX - 6, y + 4, formatNumber(t), { anchor: "end", size: 11, fill: MUTED }));
   }
   parts.push(`<path d="${tickMarks.join("")}" stroke="${INK}" stroke-width="1.2"/>`);
   if (ax0 >= plot.left && ax0 <= plot.right && ay0 >= plot.top && ay0 <= plot.bottom) {
-    tickLabels.push(label(axisX - 6, axisY + 15, "0", { anchor: "end", size: 11, fill: MUTED }));
+    tickLabels.push(placer.fixed(axisX - 6, axisY + 15, "0", { anchor: "end", size: 11, fill: MUTED }));
   }
 
-  // Straight guides: asymptotes, axes of symmetry.
+  // Axis names first: they matter most, beside their arrows.
+  const names = [
+    placer.place(plot.right - 2, axisY, prettyLabel(xname), {
+      italic: xname.length <= 2,
+      spots: [{ dx: 0, dy: -9, anchor: "end" }, { dx: 0, dy: 30, anchor: "end" }, { dx: -40, dy: -9, anchor: "end" }],
+    }),
+    placer.place(axisX, plot.top, prettyLabel(yname), {
+      italic: yname.length <= 2,
+      spots: [{ dx: 9, dy: 10, anchor: "start" }, { dx: -9, dy: 10, anchor: "end" }, { dx: 9, dy: 28, anchor: "start" }],
+    }),
+  ];
+
+  // Straight guides: asymptotes, axes of symmetry (not ones on an axis).
   for (const line of spec.lines ?? []) {
+    if (onAxis(line)) continue;
     if (line.axis === "x") {
       const [x] = px(line.at, 0);
       if (x < plot.left || x > plot.right) continue;
       parts.push(`<path d="M${r2(x)} ${plot.top}V${plot.bottom}" stroke="${MUTED}" stroke-width="1.3" stroke-dasharray="6 4"/>`);
-      if (line.label) tickLabels.push(label(x + 5, plot.top + 14, prettyLabel(line.label), { size: 12, fill: MUTED }));
+      if (line.label) tickLabels.push(placer.place(x, plot.top + 14, prettyLabel(line.label), { size: 12, fill: MUTED, spots: [{ dx: 5, dy: 0, anchor: "start" }, { dx: -5, dy: 0, anchor: "end" }, { dx: 5, dy: 18, anchor: "start" }, { dx: -5, dy: 18, anchor: "end" }] }));
     } else {
       const [, y] = px(0, line.at);
       if (y < plot.top || y > plot.bottom) continue;
       parts.push(`<path d="M${plot.left} ${r2(y)}H${plot.right}" stroke="${MUTED}" stroke-width="1.3" stroke-dasharray="6 4"/>`);
-      if (line.label) tickLabels.push(label(plot.right - 4, y - 6, prettyLabel(line.label), { anchor: "end", size: 12, fill: MUTED }));
+      if (line.label) tickLabels.push(placer.place(plot.right - 4, y, prettyLabel(line.label), { size: 12, fill: MUTED, spots: [{ dx: 0, dy: -6, anchor: "end" }, { dx: 0, dy: 15, anchor: "end" }, { dx: -60, dy: -6, anchor: "end" }] }));
     }
   }
+
+  // Points' dots are kept clear of every label.
+  const shownPoints = (spec.points ?? []).map((p) => ({ p, at: px(p.x, p.y) })).filter(({ at: [x, y] }) => x >= plot.left - 2 && x <= plot.right + 2 && y >= plot.top - 2 && y <= plot.bottom + 2);
+  for (const { at: [x, y] } of shownPoints) placer.block({ x0: x - 5, y0: y - 5, x1: x + 5, y1: y + 5 });
 
   // Curves, clipped to the plot.
   // Deterministic, so the same figure is the same SVG on server and client.
@@ -294,41 +321,23 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
         const [x, y] = pts[i];
         const [, ny] = pts[Math.min(pts.length - 1, i + 3)];
         const rising = ny < y; // screen y grows downward
-        // Above-left of a rising curve and above-right of a falling one is
-        // the open side — unless the text would run off the edge.
-        const text = prettyLabel(f.label);
-        const w = text.length * 7.4;
-        let left = rising;
-        if (left && x - 8 - w < plot.left) left = false;
-        if (!left && x + 8 + w > plot.right) left = true;
-        curveLabels.push(
-          label(left ? x - 8 : x + 8, y - 10, text, {
-            anchor: left ? "end" : "start",
-            fill: CURVES[index % CURVES.length],
-            italic: true,
-          }),
-        );
+        // Above-left of a rising curve and above-right of a falling one is the open side.
+        const open: Spot[] = rising
+          ? [{ dx: -8, dy: -10, anchor: "end" }, { dx: 8, dy: 16, anchor: "start" }, { dx: 8, dy: -10, anchor: "start" }, { dx: -8, dy: 18, anchor: "end" }]
+          : [{ dx: 8, dy: -10, anchor: "start" }, { dx: -8, dy: 16, anchor: "end" }, { dx: -8, dy: -10, anchor: "end" }, { dx: 8, dy: 18, anchor: "start" }];
+        curveLabels.push(placer.place(x, y, prettyLabel(f.label), { spots: open, fill: CURVES[index % CURVES.length], italic: true }));
       }
     }
   }
 
   // Points, over the curves.
   const pointMarks: string[] = [];
-  for (const p of spec.points ?? []) {
-    const [x, y] = px(p.x, p.y);
-    if (x < plot.left - 2 || x > plot.right + 2 || y < plot.top - 2 || y > plot.bottom + 2) continue;
+  for (const { at: [x, y] } of shownPoints) {
     pointMarks.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="3.8" fill="${INK}" stroke="#ffffff" stroke-width="1.2"/>`);
-    if (p.label) {
-      const right = x < plot.right - 70;
-      pointMarks.push(label(right ? x + 7 : x - 7, y - 8, prettyLabel(p.label), { anchor: right ? "start" : "end", size: 12 }));
-    }
   }
-
-  // Axis names at the arrows.
-  const names = [
-    label(plot.right - 2, axisY - 9, spec.xlabel ?? "x", { anchor: "end", italic: true }),
-    label(axisX + 9, plot.top + 10, spec.ylabel ?? "y", { italic: true }),
-  ];
+  for (const { p, at: [x, y] } of shownPoints) {
+    if (p.label) pointMarks.push(placer.place(x, y, prettyLabel(p.label), { size: 12 }));
+  }
 
   const body = parts.join("") + tickLabels.join("") + curveLabels.join("") + pointMarks.join("") + names.join("");
 

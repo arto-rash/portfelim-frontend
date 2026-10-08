@@ -1,5 +1,5 @@
 import type { Rendered, SolidFigure, SolidShape } from "./types";
-import { FONT, INK, MUTED, esc, label, prettyLabel, r2, svgDocument } from "./svg";
+import { FONT, INK, MUTED, esc, prettyLabel, r2, svgDocument, LabelPlacer, near, type Anchor } from "./svg";
 
 /**
  * 3D solids as a textbook draws them: a line drawing seen from above and to
@@ -304,6 +304,10 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
   // Extra lines and the labels that go with them.
   const extras: string[] = [];
   const texts: string[] = [];
+  // Every label goes through the placer: none overlaps another or leaves the frame.
+  const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
+  const placeLabel = (x: number, y: number, text: string, o: { anchor?: Anchor; size?: number; fill?: string; italic?: boolean } = {}) =>
+    placer.place(x, y, text, { spots: near(o.anchor ?? "start"), size: o.size, fill: o.fill, italic: o.italic });
   const place = (at: V3, text: string | undefined, push = 14) => {
     if (!text) return;
     const [x, y] = toPx(at);
@@ -312,13 +316,13 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
     const l = Math.hypot(dx, dy) || 1;
     const lx = x + (dx / l) * push;
     const ly = y + (dy / l) * push + 4;
-    texts.push(label(lx, ly, prettyLabel(text), { anchor: Math.abs(dx) < 6 ? "middle" : dx > 0 ? "start" : "end", size: 14, italic: /^[a-z]$/i.test(text) }));
+    texts.push(placeLabel(lx, ly, prettyLabel(text), { anchor: Math.abs(dx) < 6 ? "middle" : dx > 0 ? "start" : "end", size: 14, italic: /^[a-z]$/i.test(text) }));
   };
   /** Just above a point: where a radius's name goes, over its line. */
   const above = (at: V3, text: string | undefined) => {
     if (!text) return;
     const [x, y] = toPx(at);
-    texts.push(label(x, y - 7, prettyLabel(text), { anchor: "middle", size: 14, italic: /^[a-z]$/i.test(text) }));
+    texts.push(placeLabel(x, y - 7, prettyLabel(text), { anchor: "middle", size: 14, italic: /^[a-z]$/i.test(text) }));
   };
   const line = (p: V3, q: V3, hidden: boolean) => (hidden ? dashed : extras).push(seg(p, q));
   const dotAt = (p: V3) => {
@@ -370,7 +374,7 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
       const bottom: V3 = [0, baseY, 0];
       line(top, bottom, true);
       const [hx, hy] = toPx(mid(top, bottom));
-      if (labels.h) texts.push(label(hx + 8, hy + 4, prettyLabel(labels.h), { size: 14, italic: /^[a-z]$/i.test(labels.h) }));
+      if (labels.h) texts.push(placeLabel(hx + 8, hy + 4, prettyLabel(labels.h), { size: 14, italic: /^[a-z]$/i.test(labels.h) }));
     }
     if (fig.shape === "cone" && labels.l) {
       const apex = mesh.marks.apex!;
@@ -408,7 +412,7 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
         line(top, bottom, true);
         if (fig.shape !== "prism3") dotAt(bottom);
         const [hx, hy] = toPx(mid(top, bottom));
-        if (labels.h) texts.push(label(hx + 8, hy + 4, prettyLabel(labels.h), { size: 14, italic: /^[a-z]$/i.test(labels.h) }));
+        if (labels.h) texts.push(placeLabel(hx + 8, hy + 4, prettyLabel(labels.h), { size: 14, italic: /^[a-z]$/i.test(labels.h) }));
       } else if (fig.shape === "prism3" && upEdge && labels.h) {
         place(mid(front[0], upEdge), labels.h, 14);
       }
