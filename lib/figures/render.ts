@@ -1,4 +1,5 @@
 import { renderGraph } from "./graph";
+import { renderSolid } from "./solid";
 import type { Figure, Rendered } from "./types";
 
 /**
@@ -10,6 +11,8 @@ export function renderFigure(figure: Figure): Rendered | null {
   switch (figure.kind) {
     case "graph":
       return renderGraph(figure);
+    case "solid":
+      return renderSolid(figure);
     default:
       return null;
   }

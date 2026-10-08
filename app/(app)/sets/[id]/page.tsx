@@ -30,6 +30,7 @@ import { FEATURES } from "@/lib/features";
 import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import { GraphEditor } from "@/components/figures/GraphEditor";
+import { SolidEditor } from "@/components/figures/SolidEditor";
 
 type EditQ = {
   /**
@@ -639,6 +640,17 @@ function Editor() {
                       + {t("fig_add_graph")}
                     </button>
                   )}
+                  {FEATURES.figures && !q.figure && (
+                    <button
+                      onClick={() => {
+                        patchQuestion(i, { figure: { v: 1, kind: "solid", shape: "cylinder" } });
+                        setEditingFigure(i);
+                      }}
+                      className="text-xs text-slate-400 hover:text-brand-600"
+                    >
+                      + {t("fig_add_solid")}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -654,11 +666,13 @@ function Editor() {
                 <div className="mt-3">
                   {editingFigure === i && q.figure.kind === "graph" ? (
                     <GraphEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+                  ) : editingFigure === i && q.figure.kind === "solid" ? (
+                    <SolidEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
                   ) : (
                     <FigureView figure={q.figure} />
                   )}
                   <div className="mt-1.5 flex gap-4 text-xs">
-                    {q.figure.kind === "graph" && (
+                    {(q.figure.kind === "graph" || q.figure.kind === "solid") && (
                       <button
                         onClick={() => setEditingFigure(editingFigure === i ? null : i)}
                         className="text-slate-500 hover:text-brand-600"
