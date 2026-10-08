@@ -50,13 +50,83 @@ export function angleValue(text: string | undefined): number | null {
   return v > 0 && v < 180 ? v : null;
 }
 
+/**
+ * Three sides made to close, by the least change: the longest is shortened
+ * just enough to be less than the other two together.
+ */
+function fitSides(a: number, b: number, c: number): [number, number, number] {
+  const sides = [a, b, c];
+  const i = sides.indexOf(Math.max(...sides));
+  const rest = sides.reduce((s, v, j) => (j === i ? s : s + v), 0);
+  if (sides[i] >= rest) sides[i] = rest * 0.97;
+  return sides as [number, number, number];
+}
+
+/**
+ * A plane figure's measurements made consistent after one of them changed,
+ * keeping the change and moving the others by the least that works: sides
+ * that cannot close grow or shrink by half-steps; an angle that leaves no
+ * room for the others takes room from the other written angle.
+ */
+export function repairShape(fig: ShapeFigure, changed: { side: "a" | "b" | "c" } | { angle: number }): ShapeFigure {
+  const step = (v: number) => Math.ceil(v * 2) / 2;
+  if (fig.shape === "triangle" && "side" in changed) {
+    const d = { ...DEFAULT_SHAPE_DIMS.triangle, ...(fig.dims ?? {}) } as Record<"a" | "b" | "c", number>;
+    const keys = (["a", "b", "c"] as const).filter((k) => k !== changed.side);
+    const x = d[changed.side];
+    const [y, z] = [d[keys[0]], d[keys[1]]];
+    if (x >= y + z) {
+      // Too long for the other two: they share the difference.
+      const need = step(x - (y + z) + 0.5);
+      d[keys[0]] = y + step(need / 2);
+      d[keys[1]] = z + (need - step(need / 2));
+    } else if (x <= Math.abs(y - z)) {
+      // Too short: the longer of the other two comes down to meet it.
+      const [longer, shorter] = y >= z ? [keys[0], keys[1]] : [keys[1], keys[0]];
+      d[longer] = Math.max(1, d[shorter] + x - 0.5);
+    }
+    return { ...fig, dims: { ...fig.dims, ...d } };
+  }
+  if ("angle" in changed && (fig.shape === "triangle" || fig.shape === "right_triangle")) {
+    const angles = [...(fig.angles ?? [])];
+    const mine = angleValue(angles[changed.angle]);
+    if (mine === null) return fig;
+    if (fig.shape === "right_triangle") {
+      // An acute angle of a right triangle stays under 90°.
+      if (mine >= 90 && !/90/.test(angles[changed.angle] ?? "")) angles[changed.angle] = "89°";
+      return { ...fig, angles };
+    }
+    const others = angles.map((t, i) => (i === changed.angle || i > 2 ? null : angleValue(t)));
+    const sum = mine + others.reduce<number>((s, v) => s + (v ?? 0), 0);
+    if (sum >= 180) {
+      // Only an impossible pair is touched: the other written angle gives
+      // way, leaving the third a readable 20° rather than a sliver.
+      const j = others.findIndex((v) => v !== null);
+      if (j >= 0) {
+        const left = Math.max(5, 160 - mine - others.reduce<number>((s, v, k) => s + (k === j ? 0 : (v ?? 0)), 0));
+        angles[j] = `${Math.floor(left)}°`;
+      }
+    }
+    return { ...fig, angles };
+  }
+  return fig;
+}
+
 /** The triangle with angles A, B, C at (0,0), (c,0) and above, from any three measures that fix it. */
 function triangleFrom(a: number | undefined, b: number | undefined, c: number | undefined, A: number | null, B: number | null, C: number | null): P[] | null {
   const rad = (deg: number) => (deg * Math.PI) / 180;
   // Two angles: the third follows; the side between the two given ones sets the size.
   const given = [A, B, C].filter((v) => v !== null).length;
   if (given >= 2) {
-    const [a1, b1, c1] = [A ?? 180 - (B ?? 0) - (C ?? 0), B ?? 180 - (A ?? 0) - (C ?? 0), C ?? 180 - (A ?? 0) - (B ?? 0)];
+    // Angles that leave no room for a third are scaled back until they do:
+    // the drawing stays a triangle (the editor fixes the numbers themselves).
+    let [gA, gB, gC] = [A, B, C];
+    const sum = (gA ?? 0) + (gB ?? 0) + (gC ?? 0);
+    if (given === 2 && sum >= 175) {
+      const k = 170 / sum;
+      [gA, gB, gC] = [gA === null ? null : gA * k, gB === null ? null : gB * k, gC === null ? null : gC * k];
+    }
+    const [a1, b1, c1] = [gA ?? 180 - (gB ?? 0) - (gC ?? 0), gB ?? 180 - (gA ?? 0) - (gC ?? 0), gC ?? 180 - (gA ?? 0) - (gB ?? 0)];
     if (a1 <= 0 || b1 <= 0 || c1 <= 0 || Math.abs(a1 + b1 + c1 - 180) > 0.01) return null;
     // Law of sines with the side the teacher sized (c if A and B are given, and so on).
     const k = A !== null && B !== null ? (c ?? 7) / Math.sin(rad(c1)) : B !== null && C !== null ? (a ?? 6) / Math.sin(rad(a1)) : (b ?? 5) / Math.sin(rad(b1));
@@ -75,9 +145,9 @@ function triangleFrom(a: number | undefined, b: number | undefined, c: number | 
     const third = Math.sqrt(x * x + y * y - 2 * x * y * Math.cos(rad(ang)));
     return B !== null ? triangleFrom(x, third, y, null, null, null) : triangleFrom(x, y, third, null, null, null);
   }
-  // Three sides: BC = a, CA = b, AB = c, as textbooks name them.
-  const [sa, sb, sc] = [a ?? 6, b ?? 5, c ?? 7];
-  if (!(sa + sb > sc && sa + sc > sb && sb + sc > sa)) return null;
+  // Three sides: BC = a, CA = b, AB = c, as textbooks name them. Sides that
+  // cannot close are brought to the nearest ones that can.
+  const [sa, sb, sc] = fitSides(a ?? 6, b ?? 5, c ?? 7);
   const cosA = (sb * sb + sc * sc - sa * sa) / (2 * sb * sc);
   const angA = Math.acos(Math.max(-1, Math.min(1, cosA)));
   return [[0, 0], [sc, 0], [sb * Math.cos(angA), sb * Math.sin(angA)]];

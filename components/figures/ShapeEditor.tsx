@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, SHAPE_SIZE, renderShape, shapeLayout, shapePoints } from "@/lib/figures/shape";
+import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, SHAPE_SIZE, renderShape, repairShape, shapeLayout, shapePoints } from "@/lib/figures/shape";
 import type { PlaneShape, ShapeFigure } from "@/lib/figures/types";
 
 /**
@@ -120,7 +120,6 @@ export function ShapeEditor({ figure, onChange }: { figure: ShapeFigure; onChang
         )}
       </div>
       {n > 0 && <p className="text-xs text-slate-400">{t("fig_shape_hint")}</p>}
-      {!rendered && <p className="text-xs text-red-600">{t("fig_shape_impossible")}</p>}
 
       <div className="flex flex-wrap gap-1.5">
         {SHAPES.map((shape) => (
@@ -151,7 +150,11 @@ export function ShapeEditor({ figure, onChange }: { figure: ShapeFigure; onChang
                   max={max}
                   step={step}
                   value={dims[key] ?? min}
-                  onChange={(e) => set({ dims: { ...dims, [key]: Number(e.target.value) } })}
+                  onChange={(e) => {
+                    const next: ShapeFigure = { ...figure, dims: { ...dims, [key]: Number(e.target.value) } };
+                    // Sides that cannot close are fixed at once, keeping the one just moved.
+                    onChange(key === "a" || key === "b" || key === "c" ? repairShape(next, { side: key }) : next);
+                  }}
                   className="mt-1 w-full accent-brand-600"
                 />
               </label>
@@ -185,7 +188,18 @@ export function ShapeEditor({ figure, onChange }: { figure: ShapeFigure; onChang
                     />
                   </td>
                   <td className="pb-1">
-                    <input value={figure.angles?.[i] ?? ""} onChange={(e) => list("angles", i, e.target.value)} placeholder="α, 60°" className={`${input} w-24`} />
+                    <input
+                      value={figure.angles?.[i] ?? ""}
+                      onChange={(e) => {
+                        const angles = [...(figure.angles ?? [])];
+                        while (angles.length <= i) angles.push("");
+                        angles[i] = e.target.value;
+                        // An angle that leaves no room for the others takes it from the other written one.
+                        onChange(repairShape({ ...figure, angles }, { angle: i }));
+                      }}
+                      placeholder="α, 60°"
+                      className={`${input} w-24`}
+                    />
                   </td>
                 </tr>
               ))}
