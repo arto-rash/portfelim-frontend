@@ -5,7 +5,7 @@ import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ExpressionInput } from "./ExpressionInput";
 import { paramsIn, tryCompile } from "@/lib/figures/expr";
-import { GRAPH_SIZE, autoView, graphLayout, paramValues, renderGraph } from "@/lib/figures/graph";
+import { GRAPH_SIZE, autoView, graphLayout, paramStep, paramValues, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
 
 /**
@@ -232,9 +232,9 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                     type="range"
                     min={prm.min}
                     max={prm.max}
-                    step={(prm.max - prm.min) / 100}
+                    step={paramStep(prm)}
                     value={prm.value}
-                    onChange={(e) => patch({ value: Math.round(Number(e.target.value) * 100) / 100 })}
+                    onChange={(e) => patch({ value: Number(Number(e.target.value).toFixed(4)) })}
                     className="w-40 accent-brand-600"
                   />
                   <span className="flex items-center gap-1 text-xs text-slate-400">

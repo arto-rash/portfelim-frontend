@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { autoView, paramValues } from "@/lib/figures/graph";
+import { autoView, paramStep, paramValues } from "@/lib/figures/graph";
 import { renderFigure } from "@/lib/figures/render";
 import { DEFAULT_VIEW } from "@/lib/figures/solid";
 import type { GraphFigure, SolidFigure } from "@/lib/figures/types";
@@ -42,9 +42,9 @@ function ExploreGraph({ figure, className }: { figure: GraphFigure; className: s
               type="range"
               min={p.min}
               max={p.max}
-              step={(p.max - p.min) / 100}
+              step={paramStep(p)}
               value={values[p.name] ?? p.value}
-              onChange={(e) => setValues({ ...values, [p.name]: Math.round(Number(e.target.value) * 100) / 100 })}
+              onChange={(e) => setValues({ ...values, [p.name]: Number(Number(e.target.value).toFixed(4)) })}
               className="w-full accent-brand-600"
             />
           </label>

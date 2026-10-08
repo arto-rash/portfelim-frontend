@@ -20,6 +20,9 @@ export type GraphLayout = {
   unpx: (px: number, py: number) => [number, number];
 };
 
+/** A slider's step for a parameter: a round 0.01, 0.1, 1… giving about 50 stops, so values read cleanly (1.5, not 1.02). */
+export const paramStep = (p: { min: number; max: number }) => 10 ** Math.floor(Math.log10(Math.max(1e-6, (p.max - p.min) / 50)));
+
 /** The parameters' values by name: a = 2, b = −1… */
 export const paramValues = (spec: GraphFigure): Record<string, number> => Object.fromEntries((spec.params ?? []).map((p) => [p.name, p.value]));
 
@@ -36,12 +39,26 @@ export function compiled(spec: GraphFigure): { fn: Fn; index: number }[] {
  * values blow up instead — and a turn only where the curve is continuous.
  */
 export function landmarks(fn: Fn): number[] {
+  // School graphs live near the origin; a science one (a temperature, a time) may sit far out.
+  // A wider look counts when it finds a few landmarks — a parabola's vertex at 35 — and not when
+  // it finds dozens, as a sine does, which would shrink every wave to nothing.
+  const near = scan(fn, 20, 0.05);
+  for (const [reach, step] of [[200, 0.5], [2000, 5]]) {
+    const wide = scan(fn, reach, step);
+    if (wide.length && wide.length <= 4 && wide.some((x) => Math.abs(x) > 20)) {
+      return [...near, ...wide.filter((x) => Math.abs(x) > 20)];
+    }
+    if (near.length) break;
+  }
+  return near;
+}
+
+function scan(fn: Fn, reach: number, step: number): number[] {
   const xs: number[] = [];
-  const step = 0.05;
   const smooth = (a: number, b: number) => Math.abs(b - a) < 0.5 * (Math.abs(a) + Math.abs(b)) + 1;
-  let prev = fn(-20);
+  let prev = fn(-reach);
   let prevSlope = NaN;
-  for (let x = -20 + step; x <= 20 + 1e-9; x += step) {
+  for (let x = -reach + step; x <= reach + 1e-9; x += step) {
     const y = fn(x);
     if (Number.isFinite(prev) && Number.isFinite(y)) {
       if (prev === 0) xs.push(x - step);
