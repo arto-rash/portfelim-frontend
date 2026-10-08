@@ -38,33 +38,84 @@ export const DEFAULT_VERTICES: Record<PlaneShape, string[]> = {
   polygon: ["A", "B", "C", "D", "E", "F", "G", "H", "K", "L", "M", "N"],
 };
 
+/**
+ * An angle the figure is built to, not just labelled with: "60°", "60",
+ * "α = 60°". A name alone ("α", "?") is only a label.
+ */
+export function angleValue(text: string | undefined): number | null {
+  if (!text) return null;
+  const m = /^\s*(?:[^\d=]*=\s*)?(\d+(?:[.,]\d+)?)\s*°?\s*$/.exec(text);
+  if (!m) return null;
+  const v = Number(m[1].replace(",", "."));
+  return v > 0 && v < 180 ? v : null;
+}
+
+/** The triangle with angles A, B, C at (0,0), (c,0) and above, from any three measures that fix it. */
+function triangleFrom(a: number | undefined, b: number | undefined, c: number | undefined, A: number | null, B: number | null, C: number | null): P[] | null {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  // Two angles: the third follows; the side between the two given ones sets the size.
+  const given = [A, B, C].filter((v) => v !== null).length;
+  if (given >= 2) {
+    const [a1, b1, c1] = [A ?? 180 - (B ?? 0) - (C ?? 0), B ?? 180 - (A ?? 0) - (C ?? 0), C ?? 180 - (A ?? 0) - (B ?? 0)];
+    if (a1 <= 0 || b1 <= 0 || c1 <= 0 || Math.abs(a1 + b1 + c1 - 180) > 0.01) return null;
+    // Law of sines with the side the teacher sized (c if A and B are given, and so on).
+    const k = A !== null && B !== null ? (c ?? 7) / Math.sin(rad(c1)) : B !== null && C !== null ? (a ?? 6) / Math.sin(rad(a1)) : (b ?? 5) / Math.sin(rad(b1));
+    const sc = k * Math.sin(rad(c1));
+    const sb = k * Math.sin(rad(b1));
+    return [[0, 0], [sc, 0], [sb * Math.cos(rad(a1)), sb * Math.sin(rad(a1))]];
+  }
+  // One angle and the two sides beside it.
+  if (A !== null) {
+    const [sb, sc] = [b ?? 5, c ?? 7];
+    return [[0, 0], [sc, 0], [sb * Math.cos(rad(A)), sb * Math.sin(rad(A))]];
+  }
+  if (B !== null || C !== null) {
+    // Build at A from the side opposite reasoning: compute the third side, then all three.
+    const [x, y, ang] = B !== null ? [a ?? 6, c ?? 7, B] : [a ?? 6, b ?? 5, C!];
+    const third = Math.sqrt(x * x + y * y - 2 * x * y * Math.cos(rad(ang)));
+    return B !== null ? triangleFrom(x, third, y, null, null, null) : triangleFrom(x, y, third, null, null, null);
+  }
+  // Three sides: BC = a, CA = b, AB = c, as textbooks name them.
+  const [sa, sb, sc] = [a ?? 6, b ?? 5, c ?? 7];
+  if (!(sa + sb > sc && sa + sc > sb && sb + sc > sa)) return null;
+  const cosA = (sb * sb + sc * sc - sa * sa) / (2 * sb * sc);
+  const angA = Math.acos(Math.max(-1, Math.min(1, cosA)));
+  return [[0, 0], [sc, 0], [sb * Math.cos(angA), sb * Math.sin(angA)]];
+}
+
 /** The corners, in the figure's own units with y up. Null when the measurements cannot make the shape. */
 export function shapePoints(fig: ShapeFigure): P[] | null {
   if (fig.points && fig.points.length >= 3 && fig.shape !== "circle") return fig.points;
   const d = { ...DEFAULT_SHAPE_DIMS[fig.shape], ...(fig.dims ?? {}) };
   const rad = (deg: number) => (deg * Math.PI) / 180;
+  const angles = (fig.angles ?? []).map(angleValue);
 
   switch (fig.shape) {
     case "triangle": {
-      // BC = a, CA = b, AB = c, as textbooks name them; or b, c and the angle at A.
+      // Written angles shape the triangle; otherwise its three sides (or b, c and the angle at A).
+      const [A, B, C] = [angles[0] ?? null, angles[1] ?? null, angles[2] ?? null];
+      if (A !== null || B !== null || C !== null) {
+        return triangleFrom(fig.dims?.a, fig.dims?.b ?? d.b, fig.dims?.c ?? d.c, A, B, C);
+      }
       const c = d.c ?? 7;
       const b = d.b ?? 5;
       if (fig.dims?.angle && !fig.dims?.a) {
-        const A = rad(fig.dims.angle);
-        return [[0, 0], [c, 0], [b * Math.cos(A), b * Math.sin(A)]];
+        const A0 = rad(fig.dims.angle);
+        return [[0, 0], [c, 0], [b * Math.cos(A0), b * Math.sin(A0)]];
       }
-      const a = d.a ?? 6;
-      if (!(a + b > c && a + c > b && b + c > a)) return null;
-      const cosA = (b * b + c * c - a * a) / (2 * b * c);
-      const A = Math.acos(Math.max(-1, Math.min(1, cosA)));
-      return [[0, 0], [c, 0], [b * Math.cos(A), b * Math.sin(A)]];
+      return triangleFrom(d.a, b, c, null, null, null);
     }
     case "right_triangle": {
       // The right angle at the corner labelled 90° (C unless said), drawn
       // bottom left; a is the leg ending there, b the leg leaving it.
       const a = d.a ?? 3;
-      const b = d.b ?? 4;
+      let b = d.b ?? 4;
       const k = rightCorner(fig);
+      // An acute angle written at either other corner sets the legs' ratio (a stays).
+      const atNext = angles[(k + 1) % 3];
+      const atPrev = angles[(k + 2) % 3];
+      if (atNext !== null && atNext !== undefined && atNext < 90) b = a / Math.tan(rad(atNext));
+      else if (atPrev !== null && atPrev !== undefined && atPrev < 90) b = a * Math.tan(rad(atPrev));
       const pts: P[] = [[0, 0], [0, 0], [0, 0]];
       pts[k] = [0, 0];
       pts[(k + 2) % 3] = [0, a];
@@ -82,7 +133,9 @@ export function shapePoints(fig: ShapeFigure): P[] | null {
     }
     case "parallelogram": {
       const a = d.a ?? 6;
-      const t = rad(d.angle ?? 60);
+      // A written angle at A (or its equal at C, or the supplement at B, D) is the slant.
+      const written = angles[0] ?? angles[2] ?? (angles[1] != null ? 180 - angles[1] : angles[3] != null ? 180 - angles[3] : null);
+      const t = rad(written ?? d.angle ?? 60);
       // Given by its height instead of its side, the side follows.
       const b = fig.dims?.b ?? (fig.dims?.h ? fig.dims.h / Math.sin(t) : (d.b ?? 4));
       const dx = b * Math.cos(t);
@@ -92,7 +145,9 @@ export function shapePoints(fig: ShapeFigure): P[] | null {
     case "trapezoid": {
       const a = d.a ?? 7;
       const b = Math.min(d.b ?? 4, a * 1.5);
-      const h = d.h ?? 3.5;
+      // A written base angle (at A or B) sets the height of the isosceles trapezoid.
+      const base = angles[0] ?? angles[1] ?? null;
+      const h = base !== null && base < 90 && a > b ? Math.tan(rad(base)) * ((a - b) / 2) : (d.h ?? 3.5);
       return [[0, 0], [a, 0], [(a + b) / 2, h], [(a - b) / 2, h]];
     }
     case "polygon": {

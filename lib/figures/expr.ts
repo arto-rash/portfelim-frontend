@@ -45,7 +45,7 @@ type Token = { kind: "num" | "id" | "op"; text: string; value?: number; at: numb
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
-  const s = source.toLowerCase().replace(/[−–]/g, "-").replace(/[·×]/g, "*").replace(/π/g, "pi");
+  const s = source.toLowerCase().replace(/[−–]/g, "-").replace(/[·×⋅]/g, "*").replace(/π/g, "pi");
   let i = 0;
 
   while (i < s.length) {

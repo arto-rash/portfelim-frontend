@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { ExpressionInput } from "./ExpressionInput";
 import { tryCompile } from "@/lib/figures/expr";
 import { GRAPH_SIZE, autoView, graphLayout, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
@@ -146,26 +147,25 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
             const error = f.expr.trim() ? tryCompile(f.expr).error : null;
             return (
               <div key={fi}>
-                <div className="flex items-center gap-2">
-                  <span className="shrink-0 font-mono text-sm text-slate-400">y =</span>
-                  <input
+                <div className="flex items-start gap-2">
+                  <span className="mt-2 shrink-0 text-sm italic text-slate-400">y =</span>
+                  <ExpressionInput
                     value={f.expr}
-                    onChange={(e) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, expr: e.target.value } : g)) })}
+                    onChange={(expr) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, expr } : g)) })}
+                    invalid={!!error}
                     placeholder={t("fig_expr_ph")}
-                    spellCheck={false}
-                    className={`${input} font-mono ${error ? "border-red-300" : ""}`}
                   />
                   <input
                     value={f.label ?? ""}
                     onChange={(e) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, label: e.target.value || undefined } : g)) })}
                     placeholder={t("fig_label_ph")}
-                    className={`${input} max-w-[10rem]`}
+                    className={`${input} mt-0.5 max-w-[10rem]`}
                   />
                   <button
                     type="button"
                     onClick={() => set({ functions: functions.filter((_, gi) => gi !== fi) })}
                     aria-label={t("fig_remove")}
-                    className="shrink-0 text-slate-400 hover:text-red-600"
+                    className="mt-2 shrink-0 text-slate-400 hover:text-red-600"
                   >
                     <X size={15} />
                   </button>

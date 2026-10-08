@@ -191,6 +191,7 @@ export function ShapeEditor({ figure, onChange }: { figure: ShapeFigure; onChang
               ))}
             </tbody>
           </table>
+          <p className="mt-1 text-xs text-slate-400">{t("fig_angle_hint")}</p>
         </div>
       )}
 
