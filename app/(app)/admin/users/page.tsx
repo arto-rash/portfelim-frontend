@@ -178,7 +178,11 @@ function AdminUsers() {
                   {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
                   <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
                 </div>
-                {u.deactivated_at ? (
+                {u.deletion_at ? (
+                  <Badge tone="danger" size="sm">
+                    {t("admin_deleting").replace("{date}", new Date(u.deletion_at).toLocaleDateString(lang))}
+                  </Badge>
+                ) : u.deactivated_at ? (
                   <Badge tone="danger" size="sm">
                     {t("admin_deactivated")}
                   </Badge>

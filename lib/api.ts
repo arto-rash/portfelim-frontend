@@ -110,6 +110,8 @@ export type User = {
   founding_member_no?: number | null;
   /** Set when an admin is viewing the app as this user ("log in as"). */
   impersonated_by?: { id: number; name: string } | null;
+  /** False for a Google-only account: deleting it confirms with Google. */
+  has_password?: boolean;
 };
 
 /** The Teachers' Day founding-teacher spots. */
@@ -664,6 +666,8 @@ export type AdminUser = {
   is_admin: boolean;
   /** ISO timestamp when the account was suspended; null while active. */
   deactivated_at: string | null;
+  /** Set while the user's own deletion request waits out its grace period. */
+  deletion_at?: string | null;
   credits: number;
   /** Exams (variant groups), and the variant rows they're made of. */
   exams_count: number;
@@ -787,6 +791,7 @@ export type AdminUserDetail = {
     role: Role;
     is_admin: boolean;
     deactivated_at: string | null;
+    deletion_at?: string | null;
     credits: number;
     founding_member_no: number | null;
     founding_member_at: string | null;
@@ -1169,17 +1174,21 @@ export const api = {
   }) => request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
 
   login: (data: { email: string; password: string }) =>
-    request<{ user: User; token: string }>("/login", { method: "POST", body: data, auth: false }),
+    request<{ user: User; token: string; deletion_cancelled?: boolean }>("/login", { method: "POST", body: data, auth: false }),
 
   /** Exchanges a Google ID token for a session. Signs up on first use. */
   googleSignIn: (data: { credential: string; ref?: string }) =>
-    request<{ user: User; token: string; created: boolean }>("/auth/google", {
+    request<{ user: User; token: string; created: boolean; deletion_cancelled?: boolean }>("/auth/google", {
       method: "POST",
       body: data,
       auth: false,
     }),
 
   me: () => request<User>("/me"),
+
+  /** Schedules this account for deletion (see /delete-account). */
+  deleteAccount: (proof: { password: string } | { credential: string }) =>
+    request<{ purge_at: string | null }>("/account", { method: "DELETE", body: proof }),
 
   updateProfile: (data: {
     name: string;

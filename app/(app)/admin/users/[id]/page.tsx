@@ -591,6 +591,11 @@ function AdminUserDetailPage() {
                 {t("nav_admin")}
               </Badge>
             )}
+            {user.deletion_at && (
+              <Badge tone="danger" size="sm">
+                {t("admin_deleting").replace("{date}", new Date(user.deletion_at).toLocaleDateString(lang))}
+              </Badge>
+            )}
             {suspended && (
               <Badge tone="danger" size="sm">
                 {t("admin_deactivated")}

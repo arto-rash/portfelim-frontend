@@ -39,6 +39,28 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+/** Read once by AccountRestoredBanner: this sign-in cancelled a pending deletion. */
+const RESTORED_KEY = "jb_account_restored";
+
+function markAccountRestored() {
+  try {
+    sessionStorage.setItem(RESTORED_KEY, "1");
+  } catch {
+    // Storage blocked: the account is restored either way, only the notice is lost.
+  }
+}
+
+export function takeAccountRestored(): boolean {
+  try {
+    const set = sessionStorage.getItem(RESTORED_KEY) === "1";
+    sessionStorage.removeItem(RESTORED_KEY);
+
+    return set;
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,14 +103,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const { user, token } = await api.login({ email, password });
+    const { user, token, deletion_cancelled } = await api.login({ email, password });
+    if (deletion_cancelled) markAccountRestored();
     setToken(token);
     setUser(user);
     return user;
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string, ref?: string) => {
-    const { user, token, created } = await api.googleSignIn({ credential, ref });
+    const { user, token, created, deletion_cancelled } = await api.googleSignIn({ credential, ref });
+    if (deletion_cancelled) markAccountRestored();
     setToken(token);
     setUser(user);
 

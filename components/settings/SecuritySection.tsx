@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MonitorSmartphone } from "lucide-react";
+import Link from "next/link";
+import { MonitorSmartphone, Trash2 } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -115,6 +116,21 @@ export function SecuritySection() {
           </Button>
         </div>
       </Card>
+
+      {/* The danger zone: red, last, and only a way in — the deleting itself
+          happens on /delete-account, which asks again. */}
+      <div className="rounded-[var(--radius-card)] border-2 border-red-200 bg-danger-bg p-5">
+        <h2 className="text-sm font-semibold text-danger">{t("danger_zone")}</h2>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-md text-sm text-ink-secondary">{t("danger_zone_hint")}</p>
+          <Link
+            href="/delete-account"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-red-300 bg-surface px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-red-50"
+          >
+            <Trash2 size={15} /> {t("delete_account_title")}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

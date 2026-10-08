@@ -24,6 +24,13 @@ export default function LoginPage() {
     () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verify") === "invalid",
   );
   const [submitting, setSubmitting] = useState(false);
+  // Where to go after signing in (RequireAuth sends ?next=), and the date an
+  // account just scheduled for deletion goes (/delete-account sends ?deleted=).
+  const [params] = useState(() =>
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams(),
+  );
+  const next = safeNext(params.get("next"));
+  const deletedOn = params.get("deleted");
 
   /** Shared tail of every way in, so the role gate cannot be bypassed by one. */
   async function completeSignIn(signIn: () => Promise<{ user: User; created?: boolean }>) {
@@ -39,7 +46,7 @@ export default function LoginPage() {
       }
       // A brand new account has nothing in it yet, so it starts in setup
       // rather than on an empty dashboard. Returning users go straight home.
-      router.push(created ? "/onboarding" : roleHome(user));
+      router.push(created ? "/onboarding" : (next ?? roleHome(user)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
@@ -60,6 +67,12 @@ export default function LoginPage() {
       {staleVerifyLink && (
         <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           {t("verify_link_invalid")}
+        </div>
+      )}
+
+      {deletedOn !== null && (
+        <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {t("account_deletion_scheduled").replace("{date}", formatDay(deletedOn))}
         </div>
       )}
 
@@ -114,4 +127,17 @@ export default function LoginPage() {
       </p>
     </div>
   );
+}
+
+/** Only a path on this site: never "//evil.com" or "https://…", which would make ?next= an open redirect. */
+function safeNext(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
+
+  return value;
+}
+
+function formatDay(iso: string): string {
+  const date = new Date(iso);
+
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("az-AZ", { timeZone: "Asia/Baku", day: "2-digit", month: "2-digit", year: "numeric" });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountRestoredBanner } from "@/components/AccountRestoredBanner";
 import { useEffect, useState } from "react";
 import type { User } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
@@ -42,6 +43,7 @@ export function ShellChrome({ user, children }: { user: User; children: React.Re
             the platform on every page a teacher opens — not as one page's
             content that happens to mention pricing. */}
         {/* Asks for an action, so it outranks the announcement below. */}
+        <AccountRestoredBanner />
         <VerifyEmailBanner />
         {!FEATURES.credits && user.role === "teacher" && <FreeAiBanner />}
         <main className="flex-1 pb-20 lg:pb-0">{children}</main>
