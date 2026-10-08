@@ -283,10 +283,17 @@ export function MultiSelect({
   );
 }
 
-/** Lowercase and strip diacritics, so search ignores both case and accents. */
+/**
+ * Lowercase and strip diacritics, so search ignores both case and accents.
+ * "ə" and "ı" are letters of their own, not accented ones — Unicode has
+ * nothing to strip from them — so they are mapped by hand: "semkir" finds
+ * "Şəmkir", "sumqayit" finds "Sumqayıt".
+ */
 function fold(value: string): string {
   return value
     .toLocaleLowerCase("az")
     .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/ə/g, "e")
+    .replace(/ı/g, "i");
 }
