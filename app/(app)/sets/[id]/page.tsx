@@ -31,6 +31,7 @@ import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import { GraphEditor } from "@/components/figures/GraphEditor";
 import { SolidEditor } from "@/components/figures/SolidEditor";
+import { ShapeEditor } from "@/components/figures/ShapeEditor";
 
 type EditQ = {
   /**
@@ -119,6 +120,8 @@ function Editor() {
   const [questions, setQuestions] = useState<EditQ[]>([]);
   /** The question whose figure is open for editing; one at a time keeps the page calm. */
   const [editingFigure, setEditingFigure] = useState<number | null>(null);
+  /** The question whose "add figure" choice is open. */
+  const [figurePicker, setFigurePicker] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -629,27 +632,34 @@ function Editor() {
                   >
                     + {t("add_passage")}
                   </button>
+                  {/* One quiet link; the kinds appear only when asked for. */}
                   {FEATURES.figures && !q.figure && (
-                    <button
-                      onClick={() => {
-                        patchQuestion(i, { figure: { v: 1, kind: "graph", functions: [{ expr: "x^2" }] } });
-                        setEditingFigure(i);
-                      }}
-                      className="text-xs text-slate-400 hover:text-brand-600"
-                    >
-                      + {t("fig_add_graph")}
-                    </button>
-                  )}
-                  {FEATURES.figures && !q.figure && (
-                    <button
-                      onClick={() => {
-                        patchQuestion(i, { figure: { v: 1, kind: "solid", shape: "cylinder" } });
-                        setEditingFigure(i);
-                      }}
-                      className="text-xs text-slate-400 hover:text-brand-600"
-                    >
-                      + {t("fig_add_solid")}
-                    </button>
+                    <span className="inline-flex flex-wrap items-center gap-x-3">
+                      <button
+                        onClick={() => setFigurePicker(figurePicker === i ? null : i)}
+                        className="text-xs text-slate-400 hover:text-brand-600"
+                      >
+                        + {t("fig_add")}
+                      </button>
+                      {figurePicker === i &&
+                        ([
+                          ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
+                          ["solid", { v: 1, kind: "solid", shape: "cylinder" }],
+                          ["shape", { v: 1, kind: "shape", shape: "triangle" }],
+                        ] as const).map(([kind, figure]) => (
+                          <button
+                            key={kind}
+                            onClick={() => {
+                              patchQuestion(i, { figure: structuredClone(figure) as Figure });
+                              setEditingFigure(i);
+                              setFigurePicker(null);
+                            }}
+                            className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+                          >
+                            {t(`fig_kind_${kind}`)}
+                          </button>
+                        ))}
+                    </span>
                   )}
                 </div>
               )}
@@ -668,11 +678,13 @@ function Editor() {
                     <GraphEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
                   ) : editingFigure === i && q.figure.kind === "solid" ? (
                     <SolidEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+                  ) : editingFigure === i && q.figure.kind === "shape" ? (
+                    <ShapeEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
                   ) : (
                     <FigureView figure={q.figure} />
                   )}
                   <div className="mt-1.5 flex gap-4 text-xs">
-                    {(q.figure.kind === "graph" || q.figure.kind === "solid") && (
+                    {(q.figure.kind === "graph" || q.figure.kind === "solid" || q.figure.kind === "shape") && (
                       <button
                         onClick={() => setEditingFigure(editingFigure === i ? null : i)}
                         className="text-slate-500 hover:text-brand-600"

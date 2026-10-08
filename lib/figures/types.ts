@@ -45,7 +45,28 @@ export type SolidFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure;
+export type PlaneShape = "triangle" | "right_triangle" | "circle" | "rectangle" | "square" | "parallelogram" | "trapezoid" | "polygon";
+
+/**
+ * A flat figure. Sized by `dims` (a, b, c: sides; r: radius; h: height;
+ * n: sides of a regular polygon; angle: in degrees), or — once a teacher has
+ * dragged its corners — by `points`, which then win. Labels go by index:
+ * vertex i, the side from vertex i to i+1, the angle at vertex i.
+ */
+export type ShapeFigure = {
+  v: 1;
+  kind: "shape";
+  shape: PlaneShape;
+  dims?: Partial<Record<"a" | "b" | "c" | "r" | "h" | "n" | "angle", number>>;
+  points?: [number, number][];
+  vertices?: string[];
+  sides?: string[];
+  angles?: string[];
+  show?: Partial<Record<"diagonal" | "radius" | "diameter" | "height" | "chord", boolean>>;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure;
 
 /** What a renderer returns: an SVG document and its intrinsic size. */
 export type Rendered = { svg: string; width: number; height: number };
