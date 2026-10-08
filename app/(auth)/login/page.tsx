@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { ApiError, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -11,6 +11,15 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 
 export default function LoginPage() {
+  // useSearchParams needs a boundary; the page has nothing to show without it.
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
+  );
+}
+
+function Login() {
   const { login, loginWithGoogle, logout } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
@@ -24,11 +33,11 @@ export default function LoginPage() {
     () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verify") === "invalid",
   );
   const [submitting, setSubmitting] = useState(false);
-  // Where to go after signing in (RequireAuth sends ?next=), and the date an
-  // account just scheduled for deletion goes (/delete-account sends ?deleted=).
-  const [params] = useState(() =>
-    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams(),
-  );
+  // Where to go after signing in (the auth guards send ?next=), and the date
+  // an account just scheduled for deletion goes (/delete-account sends
+  // ?deleted=). From the router, not window.location: after a client-side
+  // redirect the address bar has not caught up when this first renders.
+  const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const deletedOn = params.get("deleted");
 
