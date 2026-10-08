@@ -200,6 +200,31 @@ function TeacherHome() {
         </p>
       )}
 
+      {/* Unfinished setup, first thing under the greeting. Shown until the
+          profile is actually published, which is also what holds a founding
+          spot — so while spots remain it says exactly that. Disappears on its
+          own once published, in the wizard or in the profile editor. */}
+      {overview && !overview.profile.is_public && (
+        <Link
+          href="/profile/public"
+          className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 transition-shadow hover:shadow-card"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700">
+            <UserRound size={18} />
+          </span>
+          <span className="text-sm text-ink">
+            <span className="font-semibold">{t("profile_public_off")}</span>{" "}
+            {spots && spots.left > 0 && !foundingNo
+              ? t("founding_hold_spot").replace("{left}", String(spots.left))
+              : t("ob_nudge")}
+          </span>
+          <span className="ml-auto hidden shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white sm:inline">
+            {t("publish")}
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-amber-700 sm:hidden" />
+        </Link>
+      )}
+
       {/* The three AI creators */}
       <h2 className="mt-8 text-xs font-semibold uppercase tracking-widest text-ink-muted">
         {t("dash_create_title")}
@@ -209,27 +234,6 @@ function TeacherHome() {
           <CreateCard key={c.href} {...c} />
         ))}
       </div>
-
-      {/* Unfinished setup. Shown until the profile is actually published, which
-          is what completing the onboarding does — so this disappears on its own
-          whether they finish in the wizard or in the profile editor. Skipping
-          the wizard is allowed; this is what makes skipping recoverable. */}
-      {overview && !overview.profile.is_public && (
-        <Link
-          href="/onboarding"
-          className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 px-4 py-3 transition-shadow hover:shadow-card"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600/10 text-brand-600">
-            <UserRound size={18} />
-          </span>
-          <span className="text-sm text-ink">
-            {spots && spots.left > 0 && !foundingNo
-              ? t("founding_nudge").replace("{left}", String(spots.left))
-              : t("ob_nudge")}
-          </span>
-          <ChevronRight size={16} className="ml-auto shrink-0 text-brand-600" />
-        </Link>
-      )}
 
       {/* Needs attention — only when there's something to grade */}
       {toGrade > 0 && (

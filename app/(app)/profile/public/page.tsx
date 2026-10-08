@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Award, Briefcase, ExternalLink, Pencil, Plus, Trash2, UserRound } from "lucide-react";
+import { Award, Briefcase, Check, Circle, ExternalLink, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import {
   api,
   ApiError,
   publicTeacherFileUrl,
   type Certificate,
+  type FoundingSpots,
   type Taxonomy,
   type TeacherProfile,
   type WorkExperience,
@@ -93,6 +94,7 @@ function PublicProfileEditor() {
   // Marketplace fields. Subjects and grades are taxonomy slugs now, not free
   // text, so the directory can filter on them exactly.
   const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
+  const [spots, setSpots] = useState<FoundingSpots | null>(null);
   const [subjects, setSubjects] = useState<string[]>([]);
   /**
    * Subjects typed by the teacher that do not exist yet. They have no slug
@@ -144,6 +146,7 @@ function PublicProfileEditor() {
   useEffect(() => {
     api.teacherProfile().then(applyProfile).catch((err) => setError(errText(err)));
     api.taxonomy().then(setTaxonomy).catch(() => setTaxonomy(null));
+    api.foundingSpots().then(setSpots).catch(() => {});
   }, [applyProfile]);
 
   function flashSaved() {
@@ -276,6 +279,24 @@ function PublicProfileEditor() {
     return <SkeletonRows />;
   }
 
+  // What publishing needs, read live from the form — the server's publish
+  // guard (TeacherProfile::publishErrors), so nobody presses "Profili aç" to
+  // find out. The city only counts once an in-person way of teaching is on.
+  const offered = Object.entries(rates)
+    .map(([mode, draft]) => draftToPayload(mode, draft))
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+  const inPerson = offered.some((r) => (taxonomy?.in_person_modes ?? []).includes(r.mode));
+  const checklist: { key: MessageKey; done: boolean }[] = [
+    { key: "publish_need_about", done: !!(headline.trim() || bio.trim()) },
+    { key: "publish_need_subject", done: subjects.length + newSubjects.length > 0 },
+    { key: "publish_need_grade", done: grades.length > 0 },
+    { key: "publish_need_rate", done: offered.length > 0 },
+    ...(inPerson ? [{ key: "publish_need_city" as MessageKey, done: !!city }] : []),
+    { key: "publish_need_phone", done: !!(contacts.phone ?? "").trim() && !isPartial(contacts.phone ?? "") },
+  ];
+  // The founding spot is only held by a published profile; said until 25/25.
+  const spotOpen = !profile.is_public && !profile.founding_member_no && !!spots && spots.left > 0;
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -311,6 +332,21 @@ function PublicProfileEditor() {
           <div className={profile.is_public ? "text-emerald-700" : "text-amber-700"}>
             {profile.is_public ? t("profile_public_on_hint") : t("profile_public_off_hint")}
           </div>
+          {spotOpen && (
+            <p className="mt-2 font-medium text-amber-900">
+              🎖 {t("founding_hold_spot").replace("{left}", String(spots?.left ?? 0))}
+            </p>
+          )}
+          {!profile.is_public && (
+            <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+              {checklist.map((item) => (
+                <li key={item.key} className={`flex items-center gap-1.5 ${item.done ? "text-emerald-700" : "text-amber-800"}`}>
+                  {item.done ? <Check size={14} aria-hidden /> : <Circle size={12} aria-hidden />}
+                  <span className={item.done ? "line-through decoration-emerald-400/60" : ""}>{t(item.key)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <button
           onClick={togglePublish}

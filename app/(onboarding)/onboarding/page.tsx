@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import {
   api,
   ApiError,
+  type FoundingSpots,
   type Taxonomy,
   type TeacherProfile,
 } from "@/lib/api";
@@ -80,6 +81,7 @@ function Wizard() {
 
   const [taxonomy, setTaxonomy] = useState<Taxonomy | null>(null);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
+  const [spots, setSpots] = useState<FoundingSpots | null>(null);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,11 +115,14 @@ function Wizard() {
     let alive = true;
 
     queueMicrotask(async () => {
-      const [tax, prof] = await Promise.all([
+      const [tax, prof, left] = await Promise.all([
         api.taxonomy().catch(() => null),
         api.teacherProfile().catch(() => null),
+        api.foundingSpots().catch(() => null),
       ]);
       if (!alive) return;
+
+      setSpots(left);
 
       setTaxonomy(tax);
       if (prof) {
@@ -261,6 +266,11 @@ function Wizard() {
 
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t("ob_title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">{t("ob_sub")}</p>
+      {spots && spots.left > 0 && !profile?.founding_member_no && !done && (
+        <p className="mt-3 rounded-[var(--radius-control)] border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+          🎖 {t("founding_hold_spot").replace("{left}", String(spots.left))}
+        </p>
+      )}
 
       {/* The bar is deliberately outside the done/not-done branch: it is the
           same element throughout, so finishing animates it to full instead of
