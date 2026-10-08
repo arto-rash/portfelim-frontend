@@ -303,6 +303,8 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
 
   // Extra lines and the labels that go with them.
   const extras: string[] = [];
+  /** Centres and the apex: small filled dots, as textbooks mark them. */
+  const dots: string[] = [];
   const texts: string[] = [];
   // Every label goes through the placer: none overlaps another or leaves the frame.
   const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
@@ -327,7 +329,7 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
   const line = (p: V3, q: V3, hidden: boolean) => (hidden ? dashed : extras).push(seg(p, q));
   const dotAt = (p: V3) => {
     const [x, y] = toPx(p);
-    extras.push(`M${r2(x - 0.01)} ${r2(y)}a2.4 2.4 0 1 0 0.02 0`);
+    dots.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="2.6" fill="${INK}"/>`);
   };
 
   const round = ["cylinder", "cone", "frustum", "sphere", "hemisphere"].includes(fig.shape);
@@ -424,6 +426,7 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
     (dashed.length ? `<path d="${dashed.join("")}" fill="none" stroke="${MUTED}" stroke-width="1.3" stroke-dasharray="5 4" stroke-linecap="round"/>` : "") +
     `<path d="${solid.join("")}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>` +
     (extras.length ? `<path d="${extras.join("")}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>` : "") +
+    dots.join("") +
     texts.join("");
 
   return { svg: svgDocument(width, height, `<g font-family="${FONT}">${body}</g>`, fig.alt ? esc(fig.alt) && fig.alt : undefined), width, height };
