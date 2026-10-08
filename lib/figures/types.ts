@@ -11,9 +11,15 @@ export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
 export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean };
 export type GraphView = { xmin: number; xmax: number; ymin: number; ymax: number };
 
+/** A letter in the expressions with its value; in explore mode students slide it between min and max. */
+export type GraphParam = { name: string; value: number; min: number; max: number };
+
 export type GraphFigure = {
   v: 1;
   kind: "graph";
+  params?: GraphParam[];
+  /** Students may slide the parameters (graph) or turn the solid in the quiz; paper shows the teacher's figure. */
+  explore?: boolean;
   functions?: GraphFunction[];
   segments?: GraphSegment[];
   points?: GraphPoint[];
@@ -45,6 +51,7 @@ export type SolidFigure = {
   labels?: Partial<Record<"a" | "b" | "c" | "r" | "h" | "r2" | "d" | "l", string>>;
   show?: Partial<Record<"hidden" | "radius" | "height" | "diagonal", boolean>>;
   view?: { azimuth: number; elevation: number };
+  explore?: boolean;
   alt?: string;
 };
 
@@ -123,7 +130,13 @@ export type ConstructionFigure = {
 export type ChartSeries = { label?: string; values: (number | null)[] };
 export type ChartFigure = { v: 1; kind: "chart"; chart: "bar" | "line"; categories: string[]; series: ChartSeries[]; xlabel?: string; ylabel?: string; alt?: string };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure;
+/** A part of a circuit; a switch may be open. */
+export type CircuitPartType = "battery" | "resistor" | "rheostat" | "lamp" | "switch" | "ammeter" | "voltmeter" | "capacitor";
+export type CircuitPart = { type: CircuitPartType; label?: string; open?: boolean };
+/** Parts in series with the source, a group of parallel branches, voltmeters across named parts ("" = the source). */
+export type CircuitFigure = { v: 1; kind: "circuit"; main: CircuitPart[]; branches?: CircuitPart[][]; meters?: { across: string; label?: string }[]; alt?: string };
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

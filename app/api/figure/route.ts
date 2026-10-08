@@ -2,6 +2,7 @@ import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { generalPosition } from "@/lib/figures/construction";
 import { tryCompile } from "@/lib/figures/expr";
+import { paramValues } from "@/lib/figures/graph";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -35,7 +36,7 @@ function problem(status: number, message: string) {
 function invalid(figure: Figure): string | null {
   if (figure.kind === "graph") {
     for (const f of figure.functions ?? []) {
-      const r = tryCompile(f.expr);
+      const r = tryCompile(f.expr, paramValues(figure));
       if (r.error) return `${f.expr}: ${r.error}`;
     }
     if (!(figure.functions?.length || figure.points?.length || figure.segments?.length)) return "Nothing to draw";

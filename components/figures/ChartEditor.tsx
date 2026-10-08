@@ -14,7 +14,7 @@ import type { ChartFigure } from "@/lib/figures/types";
 const MAX_CATEGORIES = 12;
 const MAX_SERIES = 4;
 
-const input = "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
 
 /** "4,8" or "4.8"; blank is a gap. */
 const parse = (text: string): number | null => {

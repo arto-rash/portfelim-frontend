@@ -1,4 +1,5 @@
 import { renderChart } from "./chart";
+import { renderCircuit } from "./circuit";
 import { renderConstruction } from "./construction";
 import { renderGraph } from "./graph";
 import { renderShape } from "./shape";
@@ -22,6 +23,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderConstruction(figure);
     case "chart":
       return renderChart(figure);
+    case "circuit":
+      return renderCircuit(figure);
     default:
       return null;
   }

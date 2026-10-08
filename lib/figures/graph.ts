@@ -20,9 +20,13 @@ export type GraphLayout = {
   unpx: (px: number, py: number) => [number, number];
 };
 
+/** The parameters' values by name: a = 2, b = −1… */
+export const paramValues = (spec: GraphFigure): Record<string, number> => Object.fromEntries((spec.params ?? []).map((p) => [p.name, p.value]));
+
 export function compiled(spec: GraphFigure): { fn: Fn; index: number }[] {
+  const params = paramValues(spec);
   return (spec.functions ?? [])
-    .map((f, index) => ({ fn: tryCompile(f.expr).fn, index }))
+    .map((f, index) => ({ fn: tryCompile(f.expr, params).fn, index }))
     .filter((c): c is { fn: Fn; index: number } => c.fn !== null);
 }
 

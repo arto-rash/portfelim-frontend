@@ -171,6 +171,9 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
           <Toggle on={figure.show?.diagonal ?? labels.d !== undefined} onChange={(v) => set({ show: { ...figure.show, diagonal: v } })} label={t("fig_show_diagonal")} />
         )}
       </div>
+      <div className="text-sm text-slate-600">
+        <Toggle on={!!figure.explore} onChange={(v) => set({ explore: v || undefined })} label={t("fig_explore_solid")} />
+      </div>
     </div>
   );
 }

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ExpressionInput } from "./ExpressionInput";
-import { tryCompile } from "@/lib/figures/expr";
-import { GRAPH_SIZE, autoView, graphLayout, renderGraph } from "@/lib/figures/graph";
+import { paramsIn, tryCompile } from "@/lib/figures/expr";
+import { GRAPH_SIZE, autoView, graphLayout, paramValues, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
 
 /**
@@ -23,6 +23,18 @@ const MAX_FUNCTIONS = 5;
 /** "(0; 0) (4; 12,5)" — points as Azerbaijani textbooks write them, decimal commas allowed. */
 export function parsePoints(text: string): [number, number][] {
   return [...text.matchAll(/\(\s*(-?\d+(?:[.,]\d+)?)\s*;\s*(-?\d+(?:[.,]\d+)?)\s*\)/g)].map((m) => [Number(m[1].replace(",", ".")), Number(m[2].replace(",", "."))]);
+}
+
+/**
+ * The parameters follow the expressions: a letter like a, b, k used in them
+ * gets a value (1 to start) and a range; one no longer used goes. Without
+ * any, nothing can be explored.
+ */
+function withParams(fig: GraphFigure): GraphFigure {
+  const names = [...new Set((fig.functions ?? []).flatMap((f) => paramsIn(f.expr)))];
+  if (!names.length) return { ...fig, params: undefined, explore: undefined };
+  const old = new Map((fig.params ?? []).map((p) => [p.name, p]));
+  return { ...fig, params: names.map((name) => old.get(name) ?? { name, value: 1, min: -5, max: 5 }) };
 }
 
 const formatPoints = (pts: [number, number][]) => pts.map(([x, y]) => `(${x}; ${y})`).join(" ");
@@ -44,7 +56,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
   const rendered = useMemo(() => renderGraph({ ...figure, view }), [figure, view]);
   const layout = useMemo(() => graphLayout({ ...figure, view }), [figure, view]);
 
-  const set = (patch: Partial<GraphFigure>) => onChange({ ...figure, ...patch });
+  const set = (patch: Partial<GraphFigure>) => onChange(withParams({ ...figure, ...patch }));
 
   /** Client coordinates to the figure's own pixel space (it is scaled to fit). */
   function toPx(clientX: number, clientY: number): [number, number] {
@@ -152,7 +164,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
         <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_functions")}</div>
         <div className="space-y-2">
           {functions.map((f, fi) => {
-            const error = f.expr.trim() ? tryCompile(f.expr).error : null;
+            const error = f.expr.trim() ? tryCompile(f.expr, paramValues(figure)).error : null;
             return (
               <div key={fi}>
                 <div className="flex items-start gap-2">
@@ -204,6 +216,42 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
           )}
         </div>
       </div>
+
+      {(figure.params?.length ?? 0) > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_params")}</div>
+          <div className="space-y-1.5">
+            {figure.params!.map((prm, pi) => {
+              const patch = (q: Partial<typeof prm>) => set({ params: figure.params!.map((x, k) => (k === pi ? { ...x, ...q } : x)) });
+              return (
+                <div key={prm.name} className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <span className="w-16 italic">
+                    {prm.name} = {prm.value}
+                  </span>
+                  <input
+                    type="range"
+                    min={prm.min}
+                    max={prm.max}
+                    step={(prm.max - prm.min) / 100}
+                    value={prm.value}
+                    onChange={(e) => patch({ value: Math.round(Number(e.target.value) * 100) / 100 })}
+                    className="w-40 accent-brand-600"
+                  />
+                  <span className="flex items-center gap-1 text-xs text-slate-400">
+                    <input type="number" value={prm.min} onChange={(e) => Number(e.target.value) < prm.max && patch({ min: Number(e.target.value), value: Math.max(Number(e.target.value), prm.value) })} className={`${input} w-16`} />
+                    …
+                    <input type="number" value={prm.max} onChange={(e) => Number(e.target.value) > prm.min && patch({ max: Number(e.target.value), value: Math.min(Number(e.target.value), prm.value) })} className={`${input} w-16`} />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" checked={!!figure.explore} onChange={(e) => set({ explore: e.target.checked || undefined })} />
+            {t("fig_explore_graph")}
+          </label>
+        </div>
+      )}
 
       {segments.length > 0 && (
         <div>

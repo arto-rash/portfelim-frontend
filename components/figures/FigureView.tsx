@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { figurePictureUrl } from "@/lib/api";
+import { ExploreFigure } from "./ExploreFigure";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -14,7 +15,7 @@ import type { Figure } from "@/lib/figures/types";
  * The SVG is our renderer's output, with every text escaped there, so it is
  * safe to inject.
  */
-export function FigureView({ figure, className = "" }: { figure: Figure | null | undefined; className?: string }) {
+export function FigureView({ figure, className = "", interactive = false }: { figure: Figure | null | undefined; className?: string; interactive?: boolean }) {
   const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure]);
   // A caller's own width wins over the default (two max-widths would race in the CSS).
   const width = className.includes("max-w-") ? "" : "max-w-[480px]";
@@ -49,6 +50,11 @@ export function FigureView({ figure, className = "" }: { figure: Figure | null |
   }
 
   if (!rendered) return null;
+
+  // In the quiz, a figure the teacher left open to exploring: sliders, or a solid to turn.
+  if (interactive && figure && ((figure.kind === "graph" && figure.explore && figure.params?.length) || (figure.kind === "solid" && figure.explore))) {
+    return <ExploreFigure figure={figure} className={className} />;
+  }
 
   return (
     <div

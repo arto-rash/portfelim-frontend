@@ -41,9 +41,12 @@ const FUNCTIONS: Record<string, Fn> = {
 
 const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
+/** Letters a teacher may use as parameters ("a(x-b)^2+c"), which students can then slide in the quiz. */
+export const PARAM_NAMES = ["a", "b", "c", "d", "k", "m", "n", "p", "q"];
+
 type Token = { kind: "num" | "id" | "op"; text: string; value?: number; at: number };
 
-function tokenize(source: string): Token[] {
+function tokenize(source: string, params: string[] = []): Token[] {
   const tokens: Token[] = [];
   const s = source.toLowerCase().replace(/[−–]/g, "-").replace(/[·×⋅]/g, "*").replace(/π/g, "pi");
   let i = 0;
@@ -60,7 +63,7 @@ function tokenize(source: string): Token[] {
     } else if (/[a-z]/.test(ch)) {
       // Longest known name first, so "sinx" reads as sin x and "xx" as x·x.
       const rest = s.slice(i);
-      const name = [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS), "x"]
+      const name = [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS), "x", ...params]
         .sort((a, b) => b.length - a.length)
         .find((n) => rest.startsWith(n));
       if (!name) throw new ExprError(`Unknown name at "${rest.slice(0, 6)}"`, i);
@@ -77,9 +80,9 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
-export function compile(source: string): Fn {
+export function compile(source: string, params: Record<string, number> = {}): Fn {
   if (source.length > 120) throw new ExprError("Expression too long", 120);
-  const tokens = tokenize(source);
+  const tokens = tokenize(source, Object.keys(params));
   if (tokens.length === 0) throw new ExprError("Empty expression", 0);
   let pos = 0;
   /** Inside |…|, a "|" closes rather than opens. */
@@ -157,6 +160,10 @@ export function compile(source: string): Fn {
     if (t.kind === "id") {
       pos++;
       if (t.text === "x") return (x) => x;
+      if (t.text in params) {
+        const v = params[t.text];
+        return () => v;
+      }
       if (t.text in CONSTANTS) {
         const v = CONSTANTS[t.text];
         return () => v;
@@ -191,10 +198,19 @@ export function compile(source: string): Fn {
   return fn;
 }
 
-/** The compiled function, or the reason it cannot be. */
-export function tryCompile(source: string): { fn: Fn; error: null } | { fn: null; error: string } {
+/** The parameter letters an expression uses, in order of appearance: "a(x-b)^2+c" → a, b, c. */
+export function paramsIn(source: string): string[] {
   try {
-    return { fn: compile(source), error: null };
+    return [...new Set(tokenize(source, PARAM_NAMES).filter((t) => t.kind === "id" && PARAM_NAMES.includes(t.text)).map((t) => t.text))];
+  } catch {
+    return [];
+  }
+}
+
+/** The compiled function, or the reason it cannot be. */
+export function tryCompile(source: string, params: Record<string, number> = {}): { fn: Fn; error: null } | { fn: null; error: string } {
+  try {
+    return { fn: compile(source, params), error: null };
   } catch (e) {
     return { fn: null, error: e instanceof Error ? e.message : "Invalid expression" };
   }

@@ -267,7 +267,7 @@ export default function StudentQuizPage() {
                     </span>
                     <Content source={q.prompt} />
                   </div>
-                  {q.figure && <FigureView figure={q.figure} className="mt-3" />}
+                  {q.figure && <FigureView figure={q.figure} className="mt-3" interactive />}
 
                   {(q.type === "mcq" || q.type === "true_false") && (
                     // Choices that are figures sit in a grid, each picture inside its choice.

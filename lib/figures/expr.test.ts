@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compile, tryCompile } from "./expr";
+import { compile, tryCompile, paramsIn } from "./expr";
 
 const at = (src: string, x: number) => compile(src)(x);
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -49,4 +49,13 @@ test("errors name the problem", () => {
     assert.equal(r.fn, null, bad);
     assert.ok(r.error, bad);
   }
+});
+
+test("parameters are letters the teacher can slide", () => {
+  assert.deepEqual(paramsIn("a(x-b)^2+c"), ["a", "b", "c"]);
+  assert.deepEqual(paramsIn("kx+sin(x)"), ["k"]);
+  assert.deepEqual(paramsIn("cos(x)+abs(x)+pi"), []);
+  assert.equal(compile("a(x-b)^2+c", { a: 2, b: 1, c: -3 })(3), 5);
+  assert.equal(compile("kx", { k: 4 })(2), 8);
+  assert.throws(() => compile("kx"));
 });
