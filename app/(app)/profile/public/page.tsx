@@ -1,5 +1,6 @@
 "use client";
 
+import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Award, Briefcase, Check, Circle, ExternalLink, Pencil, Plus, Trash2, UserRound } from "lucide-react";
@@ -573,22 +574,20 @@ function PublicProfileEditor() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={label}>{t("city_label")}</label>
-              <select
+              {/* Typed into, not scrolled: 74 cities and district centres. */}
+              <OptionSelect
+                options={taxonomy?.cities ?? []}
                 value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
+                onChange={(slug) => {
+                  setCity(slug);
                   // Districts belong to one city, so a change invalidates it.
                   setDistrict("");
                 }}
-                className={field}
-              >
-                <option value="">–</option>
-                {(taxonomy?.cities ?? []).map((o) => (
-                  <option key={o.slug} value={o.slug}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                anyLabel="–"
+                label={t("city_label")}
+                searchPlaceholder={t("t_opt_search_ph")}
+                emptyText={t("t_opt_no_match")}
+              />
             </div>
 
             {/* Only Baku has districts, so this appears only when relevant. */}

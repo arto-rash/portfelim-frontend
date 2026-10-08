@@ -1,5 +1,6 @@
 "use client";
 
+import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -439,22 +440,18 @@ function Wizard() {
           {step === 3 && (
             <>
               <Field label={t("city_label")} htmlFor="ob-city">
-                <select
-                  id="ob-city"
+                <OptionSelect
+                  options={taxonomy?.cities ?? []}
                   value={city}
-                  onChange={(e) => {
-                    setCity(e.target.value);
+                  onChange={(slug) => {
+                    setCity(slug);
                     setDistrict("");
                   }}
-                  className={INPUT}
-                >
-                  <option value="">–</option>
-                  {(taxonomy?.cities ?? []).map((o) => (
-                    <option key={o.slug} value={o.slug}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                  anyLabel="–"
+                  label={t("city_label")}
+                  searchPlaceholder={t("t_opt_search_ph")}
+                  emptyText={t("t_opt_no_match")}
+                />
               </Field>
 
               {districts.length > 0 && (

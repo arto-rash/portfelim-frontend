@@ -1,5 +1,6 @@
 "use client";
 
+import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -393,14 +394,15 @@ function ProfileEditor({
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("city_label")} htmlFor="pf-city" error={fieldError("city")}>
-          <Select id="pf-city" value={draft.city} onChange={(e) => set("city", e.target.value)}>
-            <option value="">—</option>
-            {cities.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.label}
-              </option>
-            ))}
-          </Select>
+          <OptionSelect
+            options={cities}
+            value={draft.city}
+            onChange={(slug) => set("city", slug)}
+            anyLabel="—"
+            label={t("city_label")}
+            searchPlaceholder={t("t_opt_search_ph")}
+            emptyText={t("t_opt_no_match")}
+          />
         </Field>
         <Field label={t("district_label")} htmlFor="pf-district" error={fieldError("district")}>
           <Input id="pf-district" value={draft.district} onChange={(e) => set("district", e.target.value)} />
