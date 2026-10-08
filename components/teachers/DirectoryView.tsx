@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback } from "react";
 import { useI18n } from "@/lib/i18n";
 import { CebisFace } from "@/components/brand/CebisFace";
-import type { Paginated, Taxonomy, TeacherCard as Card } from "@/lib/api";
+import { api, type Paginated, type Taxonomy, type TeacherCard as Card } from "@/lib/api";
 import { canonicalHref, type Filters } from "@/lib/teacherFilters";
 import { FilterBar, SortSelect } from "@/components/teachers/FilterBar";
-import { Pagination } from "@/components/teachers/Pagination";
+import { MoreTeachers, useMoreTeachers } from "@/components/teachers/MoreTeachers";
 import { TeacherCard } from "@/components/teachers/TeacherCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 
@@ -35,7 +36,9 @@ export function DirectoryView({
   loading?: boolean;
 }) {
   const { t } = useI18n();
-  const teachers = page?.data ?? [];
+  const fetchPage = useCallback((p: number) => api.publicTeachers({ ...filters, page: p }), [filters]);
+  const more = useMoreTeachers(page, fetchPage);
+  const teachers = more.teachers;
   const districts = filters.city ? (taxonomy.districts[filters.city] ?? []) : [];
   const grid = "mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
@@ -78,10 +81,12 @@ export function DirectoryView({
             ))}
           </div>
 
-          <Pagination
-            page={page?.current_page ?? 1}
-            lastPage={page?.last_page ?? 1}
-            hrefFor={(p) => canonicalHref({ ...filters, page: p > 1 ? String(p) : undefined })}
+          <MoreTeachers
+            {...more}
+            label={t("t_dir_more")}
+            renderLink={({ page: p, ...props }) => (
+              <Link href={canonicalHref({ ...filters, page: String(p) })} rel="next" {...props} />
+            )}
           />
         </>
       ) : (
