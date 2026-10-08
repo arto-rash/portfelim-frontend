@@ -58,4 +58,12 @@ export const FEATURES = {
    * Teachers who already activated keep their badge until it expires.
    */
   premium: false,
+  /**
+   * Figures in questions: graphs and 3D solids (lib/figures).
+   *
+   * Off until it ships, and only switched on by an env var, so a local build
+   * can try it without the live app changing. Mirrors config('features.figures')
+   * on the API, which decides whether the AI is asked for figures.
+   */
+  figures: process.env.NEXT_PUBLIC_FEATURE_FIGURES === "1",
 } as const;

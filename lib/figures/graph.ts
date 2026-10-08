@@ -1,0 +1,347 @@
+import { tryCompile, type Fn } from "./expr";
+import type { GraphFigure, GraphView, Rendered } from "./types";
+import { CURVES, DASHES, FONT, GRID, INK, MUTED, formatNumber, label, niceStep, prettyLabel, r2, svgDocument } from "./svg";
+
+/**
+ * Function graphs the way a textbook prints them: axes through the origin
+ * with arrows, a light grid, numbered ticks, curves broken at asymptotes,
+ * labelled points. Without a stored view, one is chosen that shows what
+ * matters — roots, turning points, the points the question names.
+ */
+
+export const GRAPH_SIZE = { width: 480, height: 360 };
+
+const PAD = 14;
+
+export type GraphLayout = {
+  view: GraphView;
+  plot: { left: number; top: number; right: number; bottom: number };
+  px: (x: number, y: number) => [number, number];
+  unpx: (px: number, py: number) => [number, number];
+};
+
+export function compiled(spec: GraphFigure): { fn: Fn; index: number }[] {
+  return (spec.functions ?? [])
+    .map((f, index) => ({ fn: tryCompile(f.expr).fn, index }))
+    .filter((c): c is { fn: Fn; index: number } => c.fn !== null);
+}
+
+/**
+ * A function's roots and turning points in [-20, 20]. A sign change is a
+ * root only if bisection closes in on a zero — across a pole (1/x) the
+ * values blow up instead — and a turn only where the curve is continuous.
+ */
+export function landmarks(fn: Fn): number[] {
+  const xs: number[] = [];
+  const step = 0.05;
+  const smooth = (a: number, b: number) => Math.abs(b - a) < 0.5 * (Math.abs(a) + Math.abs(b)) + 1;
+  let prev = fn(-20);
+  let prevSlope = NaN;
+  for (let x = -20 + step; x <= 20 + 1e-9; x += step) {
+    const y = fn(x);
+    if (Number.isFinite(prev) && Number.isFinite(y)) {
+      if (prev === 0) xs.push(x - step);
+      else if (Math.sign(prev) !== Math.sign(y) && y !== 0) {
+        let lo = x - step;
+        let hi = x;
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2;
+          if (Math.sign(fn(mid)) === Math.sign(prev)) lo = mid;
+          else hi = mid;
+        }
+        const root = (lo + hi) / 2;
+        if (Math.abs(fn(root)) < 1e-6) xs.push(root);
+      }
+      const slope = y - prev;
+      if (Number.isFinite(prevSlope) && slope !== 0 && Math.sign(slope) !== Math.sign(prevSlope) && smooth(prev, y)) xs.push(x - step);
+      prevSlope = smooth(prev, y) ? slope : NaN;
+    } else {
+      prevSlope = NaN;
+    }
+    prev = y;
+  }
+
+  return xs;
+}
+
+function percentile(sorted: number[], p: number): number {
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * p)))];
+}
+
+/**
+ * The window to draw when the figure doesn't say — what a textbook shows:
+ * the roots, turning points and named points with room around them, the
+ * axes in view, and the branches leaving the frame rather than squashing
+ * the interesting part flat.
+ */
+export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): GraphView {
+  const fns = compiled(spec).map((c) => c.fn);
+  const own = fns.map((fn) => landmarks(fn));
+  // Where curves cross each other matters as much as where they cross the
+  // axis ("find the intersection points" needs both in the picture), so the
+  // roots of every difference count, at both curves' heights.
+  for (let i = 0; i < fns.length; i++) {
+    for (let j = i + 1; j < fns.length; j++) {
+      const diff: Fn = (x) => fns[i](x) - fns[j](x);
+      const cross = landmarks(diff).filter((x) => Math.abs(diff(x)) < 1e-6);
+      own[i].push(...cross);
+      own[j].push(...cross);
+    }
+  }
+  const marks = own.flat();
+  const xs = [
+    ...marks,
+    ...(spec.points ?? []).map((p) => p.x),
+    ...(spec.lines ?? []).filter((l) => l.axis === "x").map((l) => l.at),
+    0,
+  ];
+
+  let xmin = Math.min(...xs);
+  let xmax = Math.max(...xs);
+  const xpad = Math.max(2, (xmax - xmin) * 0.3);
+  xmin -= xpad;
+  xmax += xpad;
+
+  // Heights that matter: the curves at their landmarks and at x = 0, the
+  // named points, horizontal guides, and the x-axis itself.
+  const finite = (v: number) => Number.isFinite(v) && Math.abs(v) < 1e4;
+  const ys = [
+    0,
+    // Each curve at its own landmarks: one parabola's roots say nothing
+    // about how tall the other one should be drawn.
+    ...fns.flatMap((fn, i) => [...own[i], 0].map(fn)).filter(finite),
+    ...(spec.points ?? []).map((p) => p.y),
+    ...(spec.lines ?? []).filter((l) => l.axis === "y").map((l) => l.at),
+  ];
+  // A curve with no landmarks in range (a line, an exponential) still needs
+  // its values across the window.
+  if (marks.length === 0) {
+    for (const fn of fns) for (const x of [xmin, (xmin + xmax) / 2, xmax]) if (finite(fn(x))) ys.push(fn(x));
+  }
+  let ymin = Math.min(...ys);
+  let ymax = Math.max(...ys);
+  const ypad = Math.max(1.5, (ymax - ymin) * 0.25);
+  ymin -= ypad;
+  ymax += ypad;
+
+  // Square grid cells when that costs little room, as on squared paper;
+  // a steep curve keeps its own scales rather than shrink to a sliver.
+  const sx = width / (xmax - xmin);
+  const sy = height / (ymax - ymin);
+  if (sx / sy < 1.8 && sy / sx < 1.8) {
+    if (sx < sy) {
+      const grow = height / sx - (ymax - ymin);
+      ymin -= grow / 2;
+      ymax += grow / 2;
+    } else {
+      const grow = width / sy - (xmax - xmin);
+      xmin -= grow / 2;
+      xmax += grow / 2;
+    }
+  }
+
+  return { xmin, xmax, ymin, ymax };
+}
+
+export function graphLayout(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): GraphLayout {
+  const view = spec.view ?? autoView(spec, width, height);
+  const plot = { left: PAD, top: PAD, right: width - PAD, bottom: height - PAD };
+  const sx = (plot.right - plot.left) / (view.xmax - view.xmin);
+  const sy = (plot.bottom - plot.top) / (view.ymax - view.ymin);
+
+  return {
+    view,
+    plot,
+    px: (x, y) => [plot.left + (x - view.xmin) * sx, plot.bottom - (y - view.ymin) * sy],
+    unpx: (px, py) => [view.xmin + (px - plot.left) / sx, view.ymin + (plot.bottom - py) / sy],
+  };
+}
+
+/** Polyline segments of a function across the view, broken at gaps and asymptotes. */
+export function sampleCurve(fn: Fn, layout: GraphLayout, domain?: [number, number]): [number, number][][] {
+  const { view, plot } = layout;
+  const from = Math.max(view.xmin, domain?.[0] ?? -Infinity);
+  const to = Math.min(view.xmax, domain?.[1] ?? Infinity);
+  if (!(to > from)) return [];
+
+  const height = plot.bottom - plot.top;
+  const steps = 900;
+  const segments: [number, number][][] = [];
+  let current: [number, number][] = [];
+  let prevPy: number | null = null;
+
+  for (let i = 0; i <= steps; i++) {
+    const x = from + ((to - from) * i) / steps;
+    const y = fn(x);
+    if (!Number.isFinite(y)) {
+      if (current.length > 1) segments.push(current);
+      current = [];
+      prevPy = null;
+      continue;
+    }
+    // Far outside the window is clamped (the clip path hides it); a jump of
+    // more than a window's height between neighbours is an asymptote, not a line.
+    const [px, rawPy] = layout.px(x, y);
+    const py = Math.max(plot.top - height * 2, Math.min(plot.bottom + height * 2, rawPy));
+    if (prevPy !== null && Math.abs(py - prevPy) > height * 1.2) {
+      if (current.length > 1) segments.push(current);
+      current = [];
+    }
+    current.push([px, py]);
+    prevPy = py;
+  }
+  if (current.length > 1) segments.push(current);
+
+  return segments;
+}
+
+export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): Rendered {
+  const layout = graphLayout(spec, width, height);
+  const { view, plot, px } = layout;
+  const parts: string[] = [];
+
+  // Whole units whenever the window is wide enough: school graphs count 1, 2, 3.
+  const step = (span: number, target: number) => {
+    const s = niceStep(span, target);
+    return span >= 4 && s < 1 ? 1 : s;
+  };
+  const xstep = step(view.xmax - view.xmin, 12);
+  const ystep = step(view.ymax - view.ymin, 10);
+  const ticks = (min: number, max: number, step: number) => {
+    const out: number[] = [];
+    for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(Math.round(v / step) * step);
+    return out;
+  };
+  const xticks = ticks(view.xmin, view.xmax, xstep);
+  const yticks = ticks(view.ymin, view.ymax, ystep);
+
+  // Axes sit at zero when zero is in view, else along the edge.
+  const [ax0, ay0] = px(0, 0);
+  const axisY = Math.min(plot.bottom, Math.max(plot.top, ay0));
+  const axisX = Math.min(plot.right, Math.max(plot.left, ax0));
+
+  if (spec.grid !== false) {
+    const g = [
+      ...xticks.map((t) => { const [x] = px(t, 0); return `M${r2(x)} ${plot.top}V${plot.bottom}`; }),
+      ...yticks.map((t) => { const [, y] = px(0, t); return `M${plot.left} ${r2(y)}H${plot.right}`; }),
+    ].join("");
+    parts.push(`<path d="${g}" stroke="${GRID}" stroke-width="1" fill="none"/>`);
+  }
+
+  // Axes with arrowheads.
+  parts.push(
+    `<path d="M${plot.left} ${r2(axisY)}H${plot.right}M${r2(axisX)} ${plot.bottom}V${plot.top}" stroke="${INK}" stroke-width="1.4" fill="none"/>`,
+    `<path d="M${plot.right} ${r2(axisY)}l-9 -4v8zM${r2(axisX)} ${plot.top}l-4 9h8z" fill="${INK}"/>`,
+  );
+
+  // Ticks and their numbers; 0 once, at the origin.
+  const tickMarks: string[] = [];
+  const tickLabels: string[] = [];
+  for (const t of xticks) {
+    const [x] = px(t, 0);
+    if (Math.abs(t) < 1e-9 || x > plot.right - 14) continue;
+    tickMarks.push(`M${r2(x)} ${r2(axisY - 3)}v6`);
+    tickLabels.push(label(x, axisY + 15, formatNumber(t), { anchor: "middle", size: 11, fill: MUTED }));
+  }
+  for (const t of yticks) {
+    const [, y] = px(0, t);
+    if (Math.abs(t) < 1e-9 || y < plot.top + 14) continue;
+    tickMarks.push(`M${r2(axisX - 3)} ${r2(y)}h6`);
+    tickLabels.push(label(axisX - 6, y + 4, formatNumber(t), { anchor: "end", size: 11, fill: MUTED }));
+  }
+  parts.push(`<path d="${tickMarks.join("")}" stroke="${INK}" stroke-width="1.2"/>`);
+  if (ax0 >= plot.left && ax0 <= plot.right && ay0 >= plot.top && ay0 <= plot.bottom) {
+    tickLabels.push(label(axisX - 6, axisY + 15, "0", { anchor: "end", size: 11, fill: MUTED }));
+  }
+
+  // Straight guides: asymptotes, axes of symmetry.
+  for (const line of spec.lines ?? []) {
+    if (line.axis === "x") {
+      const [x] = px(line.at, 0);
+      if (x < plot.left || x > plot.right) continue;
+      parts.push(`<path d="M${r2(x)} ${plot.top}V${plot.bottom}" stroke="${MUTED}" stroke-width="1.3" stroke-dasharray="6 4"/>`);
+      if (line.label) tickLabels.push(label(x + 5, plot.top + 14, prettyLabel(line.label), { size: 12, fill: MUTED }));
+    } else {
+      const [, y] = px(0, line.at);
+      if (y < plot.top || y > plot.bottom) continue;
+      parts.push(`<path d="M${plot.left} ${r2(y)}H${plot.right}" stroke="${MUTED}" stroke-width="1.3" stroke-dasharray="6 4"/>`);
+      if (line.label) tickLabels.push(label(plot.right - 4, y - 6, prettyLabel(line.label), { anchor: "end", size: 12, fill: MUTED }));
+    }
+  }
+
+  // Curves, clipped to the plot.
+  // Deterministic, so the same figure is the same SVG on server and client.
+  const clipId = `c${hash(JSON.stringify(spec))}`;
+  parts.push(`<clipPath id="${clipId}"><rect x="${plot.left}" y="${plot.top}" width="${plot.right - plot.left}" height="${plot.bottom - plot.top}"/></clipPath>`);
+  const curveLabels: string[] = [];
+  for (const { fn, index } of compiled(spec)) {
+    const f = spec.functions![index];
+    const segments = sampleCurve(fn, layout, f.domain);
+    const d = segments.map((seg) => "M" + seg.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")).join("");
+    if (!d) continue;
+    const dash = f.dashed ? DASHES[1] : DASHES[index % DASHES.length];
+    parts.push(
+      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="${CURVES[index % CURVES.length]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+    );
+
+    // The label goes where the curve is comfortably inside the window and
+    // clear of the axes, near the right, on the outer side of the bend.
+    if (f.label) {
+      const pts = segments.flat();
+      const ok = (i: number) => {
+        const [x, y] = pts[i];
+        return x > plot.left + 30 && x < plot.right - 30 && y > plot.top + 22 && y < plot.bottom - 22 && Math.abs(y - axisY) > 22 && Math.abs(x - axisX) > 30;
+      };
+      const candidates = pts.map((_, i) => i).filter(ok);
+      const i = candidates[Math.floor(candidates.length * (0.8 - index * 0.17))] ?? candidates[candidates.length - 1];
+      if (i !== undefined) {
+        const [x, y] = pts[i];
+        const [nx, ny] = pts[Math.min(pts.length - 1, i + 3)];
+        const rising = ny < y; // screen y grows downward
+        // Above-left of a rising curve and above-right of a falling one is
+        // the open side — unless the text would run off the edge.
+        const text = prettyLabel(f.label);
+        const w = text.length * 7.4;
+        let left = rising;
+        if (left && x - 8 - w < plot.left) left = false;
+        if (!left && x + 8 + w > plot.right) left = true;
+        curveLabels.push(
+          label(left ? x - 8 : x + 8, y - 10, text, {
+            anchor: left ? "end" : "start",
+            fill: CURVES[index % CURVES.length],
+            italic: true,
+          }),
+        );
+      }
+    }
+  }
+
+  // Points, over the curves.
+  const pointMarks: string[] = [];
+  for (const p of spec.points ?? []) {
+    const [x, y] = px(p.x, p.y);
+    if (x < plot.left - 2 || x > plot.right + 2 || y < plot.top - 2 || y > plot.bottom + 2) continue;
+    pointMarks.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="3.8" fill="${INK}" stroke="#ffffff" stroke-width="1.2"/>`);
+    if (p.label) {
+      const right = x < plot.right - 70;
+      pointMarks.push(label(right ? x + 7 : x - 7, y - 8, prettyLabel(p.label), { anchor: right ? "start" : "end", size: 12 }));
+    }
+  }
+
+  // Axis names at the arrows.
+  const names = [
+    label(plot.right - 2, axisY - 9, spec.xlabel ?? "x", { anchor: "end", italic: true }),
+    label(axisX + 9, plot.top + 10, spec.ylabel ?? "y", { italic: true }),
+  ];
+
+  const body = parts.join("") + tickLabels.join("") + curveLabels.join("") + pointMarks.join("") + names.join("");
+
+  return { svg: svgDocument(width, height, `<g font-family="${FONT}">${body}</g>`, spec.alt), width, height };
+}
+
+function hash(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+
+  return (h >>> 0).toString(36);
+}

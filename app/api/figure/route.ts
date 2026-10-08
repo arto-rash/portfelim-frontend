@@ -1,0 +1,84 @@
+import path from "node:path";
+import { Resvg } from "@resvg/resvg-js";
+import { tryCompile } from "@/lib/figures/expr";
+import { renderFigure } from "@/lib/figures/render";
+import type { Figure } from "@/lib/figures/types";
+
+/**
+ * A figure as a PNG, for the PDF and Word exports (backend App\Support\FigureImages).
+ *
+ * The web draws figures inline with the same renderer; paper needs pixels,
+ * and PhpWord cannot read SVG. One renderer means the printed figure is the
+ * one the teacher saw. Only the API calls this: it carries a shared secret,
+ * and without one configured the route is closed rather than open.
+ *
+ * 422 means "this figure cannot be drawn" — the backend drops such a figure
+ * instead of saving it.
+ */
+
+export const runtime = "nodejs";
+
+const MAX_BODY = 16_384;
+
+/** Twice the figure's own size: sharp on paper, small enough to embed. */
+const SCALE = 2;
+
+/** Bundled fonts (see outputFileTracingIncludes), never the system's: the same glyphs everywhere. */
+const FONT_FILES = ["DejaVuSans.ttf", "DejaVuSans-Oblique.ttf"].map((f) => path.join(process.cwd(), "lib/figures/fonts", f));
+
+function problem(status: number, message: string) {
+  return Response.json({ message }, { status });
+}
+
+/** Why a figure can't be drawn, or null. */
+function invalid(figure: Figure): string | null {
+  if (figure.kind === "graph") {
+    for (const f of figure.functions ?? []) {
+      const r = tryCompile(f.expr);
+      if (r.error) return `${f.expr}: ${r.error}`;
+    }
+    if (!(figure.functions?.length || figure.points?.length)) return "Nothing to draw";
+  }
+
+  return null;
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.FIGURE_RENDER_SECRET;
+  if (!secret) return problem(503, "Figure rendering is not configured");
+  if (request.headers.get("x-figure-secret") !== secret) return problem(403, "Forbidden");
+
+  const text = await request.text();
+  if (text.length === 0 || text.length > MAX_BODY) return problem(413, "Body too large");
+
+  let figure: Figure;
+  try {
+    figure = (JSON.parse(text) as { figure: Figure }).figure;
+  } catch {
+    return problem(400, "Invalid JSON");
+  }
+  if (!figure || typeof figure !== "object") return problem(422, "No figure");
+
+  const reason = invalid(figure);
+  if (reason) return problem(422, reason);
+
+  const rendered = renderFigure(figure);
+  if (!rendered) return problem(422, `Unknown figure kind: ${String((figure as { kind?: unknown }).kind)}`);
+
+  const png = new Resvg(rendered.svg, {
+    fitTo: { mode: "width", value: rendered.width * SCALE },
+    font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: "DejaVu Sans" },
+  })
+    .render()
+    .asPng();
+
+  return new Response(new Uint8Array(png), {
+    headers: {
+      "Content-Type": "image/png",
+      // The figure's own size in CSS pixels; the PNG is SCALE times that.
+      "X-Figure-Width": String(rendered.width),
+      "X-Figure-Height": String(rendered.height),
+      "Cache-Control": "no-store",
+    },
+  });
+}
