@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { FillPicker } from "./FillPicker";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, SHAPE_SIZE, renderShape, repairShape, shapeLayout, shapePoints } from "@/lib/figures/shape";
 import type { PlaneShape, ShapeFigure } from "@/lib/figures/types";
@@ -225,6 +226,10 @@ export function ShapeEditor({ figure, onChange }: { figure: ShapeFigure; onChang
           </label>
         </div>
       )}
+
+      <div className="flex items-center gap-2 text-sm text-slate-600">
+        {t("fig_fill")}: <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />
+      </div>
 
       {SHOW[figure.shape].length > 0 && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600">

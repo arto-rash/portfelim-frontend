@@ -1,6 +1,6 @@
 import { tryCompile, type Fn } from "./expr";
 import type { GraphFigure, GraphView, Rendered } from "./types";
-import { CURVES, DASHES, FONT, GRID, INK, LabelPlacer, MUTED, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
+import { CURVES, DASHES, FILLS, FONT, GRID, INK, LabelPlacer, MUTED, fillOf, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
 /**
  * Function graphs the way a textbook prints them: axes through the origin
@@ -107,8 +107,11 @@ export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = G
     }
   }
   const marks = own.flat();
+  // A shaded region is seen whole: its bounds, and the curves' heights at them.
+  const areaXs = (spec.areas ?? []).flatMap((a) => [a.from, a.to]);
   const xs = [
     ...marks,
+    ...areaXs,
     ...(spec.points ?? []).map((p) => p.x),
     ...(spec.lines ?? []).filter((l) => l.axis === "x").map((l) => l.at),
     0,
@@ -130,6 +133,7 @@ export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = G
     ...fns.flatMap((fn, i) => [...own[i], 0].map(fn)).filter(finite),
     ...(spec.points ?? []).map((p) => p.y),
     ...(spec.lines ?? []).filter((l) => l.axis === "y").map((l) => l.at),
+    ...(spec.areas ?? []).flatMap((a) => [a.fn, a.other].flatMap((i) => (i !== undefined && fns[i] ? [a.from, a.to, (a.from + a.to) / 2].map((x) => fns[i](x)) : []))).filter(finite),
   ];
   // A curve with no landmarks in range (a line, an exponential) still needs
   // its values across the window.
@@ -269,6 +273,9 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     parts.push(`<path d="${g}" stroke="${GRID}" stroke-width="1" fill="none"/>`);
   }
 
+  // Shaded regions go here, over the grid and under the axes and curves.
+  const areaAt = parts.length;
+
   // Axes with arrowheads.
   parts.push(
     `<path d="M${plot.left} ${r2(axisY)}H${plot.right}M${r2(axisX)} ${plot.bottom}V${plot.top}" stroke="${INK}" stroke-width="1.4" fill="none"/>`,
@@ -341,6 +348,32 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
   // Deterministic, so the same figure is the same SVG on server and client.
   const clipId = `c${hash(JSON.stringify(spec))}`;
   parts.push(`<clipPath id="${clipId}"><rect x="${plot.left}" y="${plot.top}" width="${plot.right - plot.left}" height="${plot.bottom - plot.top}"/></clipPath>`);
+  // Areas: under a curve down to the x-axis, or between two curves, from x = a to x = b —
+  // what an integral or "the area between" asks about. Sampled finely, clipped to the plot.
+  const fns = new Map(compiled(spec).map(({ fn, index }) => [index, fn]));
+  const areas: string[] = [];
+  for (const area of spec.areas ?? []) {
+    const top = fns.get(area.fn);
+    const bottom = area.other !== undefined ? fns.get(area.other) : () => 0;
+    const [from, to] = [Math.max(Math.min(area.from, area.to), view.xmin), Math.min(Math.max(area.from, area.to), view.xmax)];
+    if (!top || !bottom || !(to > from)) continue;
+    const n = 240;
+    const xs = Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+    const upper = xs.map((x) => [x, top(x)]).filter(([, y]) => Number.isFinite(y));
+    const lower = xs.map((x) => [x, bottom(x)]).filter(([, y]) => Number.isFinite(y)).reverse();
+    if (upper.length < 2 || lower.length < 2) continue;
+    const d = "M" + [...upper, ...lower].map(([x, y]) => px(x, y).map(r2).join(" ")).join("L") + "Z";
+    areas.push(`<path d="${d}" clip-path="url(#${clipId})" fill="${fillOf(area.fill, FILLS.blue)}" fill-opacity="0.85" stroke="none"/>`);
+    // The bounds, thin and dashed, from the lower edge to the upper one.
+    const edges = [from, to].map((x) => {
+      const [, y1] = px(x, bottom(x));
+      const [ex, y2] = px(x, top(x));
+      return Number.isFinite(y1) && Number.isFinite(y2) ? `M${r2(ex)} ${r2(y1)}V${r2(y2)}` : "";
+    });
+    areas.push(`<path d="${edges.join("")}" clip-path="url(#${clipId})" stroke="${MUTED}" stroke-width="1" stroke-dasharray="4 3"/>`);
+  }
+  parts.splice(areaAt, 0, ...areas);
+
   const curveLabels: string[] = [];
   for (const { fn, index } of compiled(spec)) {
     const f = spec.functions![index];

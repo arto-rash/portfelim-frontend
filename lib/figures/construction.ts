@@ -1,5 +1,5 @@
 import type { ConstructionFigure, ConstructionObject, GraphView, Rendered } from "./types";
-import { FONT, INK, LabelPlacer, MUTED, prettyLabel, r2, svgDocument, type Spot } from "./svg";
+import { FONT, INK, LabelPlacer, MUTED, fillOf, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
 /**
  * Olympiad-style constructions: free points, and everything built from them
@@ -491,7 +491,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
     if (!v) continue;
     if (v.kind === "poly") {
       const d = "M" + v.pts.map((p) => px(p).map(r2).join(" ")).join("L") + "Z";
-      fills.push(`<path d="${d}" fill="#eef2ff" stroke="none"/>`);
+      fills.push(`<path d="${d}" fill="${fillOf(o.style?.fill, "#eef2ff")}" stroke="none"/>`);
       v.pts.forEach((p, i) => {
         const [a, b] = [px(p), px(v.pts[(i + 1) % v.pts.length])];
         keepOff(a[0], a[1], b[0], b[1]);
@@ -507,6 +507,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         const b = (2 * Math.PI * (k + 1)) / steps;
         keepOff(cx + rr * Math.cos(a), cy + rr * Math.sin(a), cx + rr * Math.cos(b), cy + rr * Math.sin(b));
       }
+      if (o.style?.fill && o.style.fill !== "none") fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style.fill, "none")}"/>`);
       strokes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.abs(ex - cx))}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
       // A circle's name (ω) sits just outside it, upper right.
       if (o.label) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(o.label!), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
@@ -526,7 +527,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       if (o.type === "ball") {
         const rr = Math.max(6, (o.value ?? 0.35) * scale);
         const [cx, cy] = on?.kind === "ln" ? [x + nx * rr, y + ny * rr] : [x, y];
-        fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="#e0e7ff" stroke="${INK}" stroke-width="1.6"/>`);
+        fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6"/>`);
         placer.block({ x0: cx - rr, y0: cy - rr, x1: cx + rr, y1: cy + rr });
         if (o.label) later.push(() => placer.place(cx, cy, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: -rr - 4, dy: -rr * 0.5, anchor: "end" }, { dx: rr + 4, dy: -rr * 0.5, anchor: "start" }, { dx: 0, dy: -rr - 6, anchor: "middle" }] }));
       } else {
@@ -541,7 +542,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
           [bx + ux * w + nx * h, by + uy * w + ny * h],
           [bx - ux * w + nx * h, by - uy * w + ny * h],
         ];
-        fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="#e0e7ff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
         const xs = corners.map((c) => c[0]);
         const ys = corners.map((c) => c[1]);
         placer.block({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
@@ -567,7 +568,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         const base = values.get(o.refs?.[1] ?? "");
         const [cx, cy] = [bx, by];
         const [fx, fy] = base?.kind === "pt" ? px(base) : [bx, ay];
-        fills.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(fx)} ${r2(fy)}L${r2(cx)} ${r2(cy)}Z" fill="#f1f5f9" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        fills.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(fx)} ${r2(fy)}L${r2(cx)} ${r2(cy)}Z" fill="${fillOf(o.style?.fill, "#f1f5f9")}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
         strokes.push(hatch(ax, ay, fx, fy));
         keepOff(ax, ay, cx, cy);
         keepOff(ax, ay, fx, fy);

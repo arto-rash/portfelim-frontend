@@ -16,6 +16,7 @@ import {
   type Pt,
   type Value,
 } from "@/lib/figures/construction";
+import { FILLS, FILL_NAMES, type FillName } from "@/lib/figures/svg";
 import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView } from "@/lib/figures/types";
 
 /**
@@ -86,6 +87,9 @@ const VALUED: Partial<Record<ConstructionType, { step: number; unit: string }>> 
 };
 
 const COUNTED = new Set(["ticks", "angle_mark"]);
+
+/** Objects with an inside a teacher may colour, or leave see-through. */
+const FILLABLE = new Set(["polygon", "circle", "circle_r", "circumcircle", "incircle", "body", "ball", "incline"]);
 
 export const CONSTRUCTION_STARTER: ConstructionFigure = {
   v: 1,
@@ -504,6 +508,22 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
                     />
                     {VALUED[o.type]!.unit === "°" ? "°" : ""}
                   </label>
+                )}
+                {FILLABLE.has(o.type) && (
+                  <button
+                    type="button"
+                    title={t("fig_fill")}
+                    onClick={() => {
+                      // Through the tints and "none", back to the usual colour.
+                      const order: (FillName | undefined)[] = [undefined, ...FILL_NAMES];
+                      const next = order[(order.indexOf(o.style?.fill) + 1) % order.length];
+                      const st = { ...o.style, fill: next };
+                      if (!next) delete st.fill;
+                      edit(o.id, { style: Object.keys(st).length ? st : undefined });
+                    }}
+                    className="h-4 w-4 shrink-0 rounded-full border border-slate-300 hover:border-slate-500"
+                    style={o.style?.fill === "none" ? { background: "linear-gradient(135deg, #fff 45%, #ef4444 45%, #ef4444 55%, #fff 55%)" } : { background: o.style?.fill ? FILLS[o.style.fill] : o.type.includes("circle") ? "#fff" : "#eef2ff" }}
+                  />
                 )}
                 {["segment", "ray", "line"].includes(o.type) && (
                   <button type="button" title={t("fig_c_arrow")} onClick={() => style(o, "arrow")} className={`rounded px-1 ${o.style?.arrow ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>

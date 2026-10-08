@@ -1,5 +1,5 @@
 import type { Rendered, SolidFigure, SolidShape } from "./types";
-import { FONT, INK, MUTED, esc, prettyLabel, r2, svgDocument, LabelPlacer, near, type Anchor } from "./svg";
+import { FONT, INK, MUTED, esc, fillOf, prettyLabel, r2, svgDocument, LabelPlacer, near, type Anchor } from "./svg";
 
 /**
  * 3D solids as a textbook draws them: a line drawing seen from above and to
@@ -299,7 +299,7 @@ export function renderSolid(fig: SolidFigure, width = SOLID_SIZE.width, height =
 
   // Light fill behind the lines: the solid reads as a solid, and prints.
   const outline = hull(mesh.vertices.map(toPx));
-  const fill = `<path d="M${outline.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}Z" fill="#eef2ff" stroke="none"/>`;
+  const fill = `<path d="M${outline.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}Z" fill="${fillOf(fig.fill, "#eef2ff")}" stroke="none"/>`;
 
   // Extra lines and the labels that go with them.
   const extras: string[] = [];

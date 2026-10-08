@@ -9,6 +9,17 @@ export const FONT = "'DejaVu Sans', 'Inter', Arial, sans-serif";
 export const INK = "#1f2937";
 export const MUTED = "#6b7280";
 export const GRID = "#e5e7eb";
+
+/**
+ * Fill colours a teacher can give a figure: light tints that print as soft
+ * greys, so lines and labels stay readable in black and white; "none" for a
+ * see-through figure.
+ */
+export const FILLS = { blue: "#dbe4ff", green: "#d3f9d8", yellow: "#fff3bf", red: "#ffe3e3", purple: "#e5dbff", gray: "#e9ecef" } as const;
+export type FillName = keyof typeof FILLS | "none";
+export const FILL_NAMES: FillName[] = ["none", "blue", "green", "yellow", "red", "purple", "gray"];
+/** A figure's fill, or its default tint when it has none set. */
+export const fillOf = (name: FillName | undefined, fallback: string) => (name === "none" ? "none" : name ? FILLS[name] : fallback);
 /** Curve colours: distinct on screen, and each also gets its own dash for black-and-white print. */
 export const CURVES = ["#2563eb", "#dc2626", "#059669", "#7c3aed", "#d97706"];
 export const DASHES = ["", "7 5", "2 4", "10 4 2 4", "4 3"];

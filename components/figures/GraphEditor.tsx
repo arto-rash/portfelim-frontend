@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ExpressionInput } from "./ExpressionInput";
+import { FillPicker } from "./FillPicker";
 import { paramsIn, tryCompile } from "@/lib/figures/expr";
 import { GRAPH_SIZE, autoView, graphLayout, paramStep, paramValues, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
@@ -216,6 +217,57 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
           )}
         </div>
       </div>
+
+      {functions.length > 0 && (
+        <div>
+          {(figure.areas?.length ?? 0) > 0 && <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_areas")}</div>}
+          <div className="space-y-1.5">
+            {(figure.areas ?? []).map((area, ai) => {
+              const patch = (q: Partial<typeof area>) => set({ areas: figure.areas!.map((x, k) => (k === ai ? { ...x, ...q } : x)) });
+              const curve = (i: number) => functions[i]?.label || `y${i + 1} = ${functions[i]?.expr ?? ""}`;
+              return (
+                <div key={ai} className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <select value={area.fn} onChange={(e) => patch({ fn: Number(e.target.value) })} className={`${input} max-w-[11rem]`}>
+                    {functions.map((_, i) => (
+                      <option key={i} value={i}>
+                        {curve(i)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-xs text-slate-400">{t("fig_area_and")}</span>
+                  <select value={area.other ?? ""} onChange={(e) => patch({ other: e.target.value === "" ? undefined : Number(e.target.value) })} className={`${input} max-w-[11rem]`}>
+                    <option value="">{t("fig_area_axis")}</option>
+                    {functions.map((_, i) =>
+                      i === area.fn ? null : (
+                        <option key={i} value={i}>
+                          {curve(i)}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <span className="text-xs text-slate-400">x:</span>
+                  <input type="number" step="0.5" value={area.from} onChange={(e) => patch({ from: Number(e.target.value) })} className={`${input} w-16`} />
+                  <span className="text-xs text-slate-400">…</span>
+                  <input type="number" step="0.5" value={area.to} onChange={(e) => patch({ to: Number(e.target.value) })} className={`${input} w-16`} />
+                  <FillPicker compact value={area.fill} onChange={(fill) => patch({ fill })} />
+                  <button type="button" aria-label={t("fig_remove")} onClick={() => set({ areas: figure.areas!.filter((_, k) => k !== ai) })} className="text-slate-400 hover:text-red-600">
+                    <X size={15} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {(figure.areas?.length ?? 0) < 3 && (
+            <button
+              type="button"
+              onClick={() => set({ areas: [...(figure.areas ?? []), { fn: 0, from: snap(view.xmin + (view.xmax - view.xmin) * 0.4), to: snap(view.xmin + (view.xmax - view.xmin) * 0.6) }] })}
+              className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
+            >
+              <Plus size={12} /> {t("fig_add_area")}
+            </button>
+          )}
+        </div>
+      )}
 
       {(figure.params?.length ?? 0) > 0 && (
         <div>

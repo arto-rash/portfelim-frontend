@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { FillPicker } from "./FillPicker";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_DIMS, DEFAULT_VIEW, SOLID_SIZE, renderSolid } from "@/lib/figures/solid";
 import type { SolidFigure, SolidShape } from "@/lib/figures/types";
@@ -171,7 +172,10 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
           <Toggle on={figure.show?.diagonal ?? labels.d !== undefined} onChange={(v) => set({ show: { ...figure.show, diagonal: v } })} label={t("fig_show_diagonal")} />
         )}
       </div>
-      <div className="text-sm text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+        <span className="flex items-center gap-2">
+          {t("fig_fill")}: <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />
+        </span>
         <Toggle on={!!figure.explore} onChange={(v) => set({ explore: v || undefined })} label={t("fig_explore_solid")} />
       </div>
     </div>

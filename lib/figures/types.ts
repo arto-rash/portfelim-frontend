@@ -9,14 +9,20 @@ export type GraphPoint = { x: number; y: number; label?: string };
 export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
 /** A broken line through given points: motion graphs (v–t, s–t) and other data. */
 export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean };
+import type { FillName } from "./svg";
+
 export type GraphView = { xmin: number; xmax: number; ymin: number; ymax: number };
 
 /** A letter in the expressions with its value; in explore mode students slide it between min and max. */
 export type GraphParam = { name: string; value: number; min: number; max: number };
 
+/** A shaded region: under curve `fn` (index in functions) down to the x-axis, or between it and curve `other`, from x = from to x = to. */
+export type GraphArea = { fn: number; other?: number; from: number; to: number; fill?: FillName };
+
 export type GraphFigure = {
   v: 1;
   kind: "graph";
+  areas?: GraphArea[];
   params?: GraphParam[];
   /** Students may slide the parameters (graph) or turn the solid in the quiz; paper shows the teacher's figure. */
   explore?: boolean;
@@ -52,6 +58,7 @@ export type SolidFigure = {
   show?: Partial<Record<"hidden" | "radius" | "height" | "diagonal", boolean>>;
   view?: { azimuth: number; elevation: number };
   explore?: boolean;
+  fill?: FillName;
   alt?: string;
 };
 
@@ -73,6 +80,7 @@ export type ShapeFigure = {
   sides?: string[];
   angles?: string[];
   show?: Partial<Record<"diagonal" | "radius" | "diameter" | "height" | "chord", boolean>>;
+  fill?: FillName;
   alt?: string;
 };
 
@@ -114,7 +122,7 @@ export type ConstructionObject = {
   y?: number;
   value?: number;
   label?: string;
-  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean };
+  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean; fill?: FillName };
 };
 
 /** Olympiad-style geometry: objects built from one another, redrawn when a free point moves. */

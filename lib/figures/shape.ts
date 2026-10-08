@@ -1,5 +1,5 @@
 import type { PlaneShape, Rendered, ShapeFigure } from "./types";
-import { FONT, INK, MUTED, prettyLabel, r2, svgDocument, LabelPlacer, near, type Anchor } from "./svg";
+import { type Anchor, fillOf, FONT, INK, LabelPlacer, MUTED, near, prettyLabel, r2, svgDocument } from "./svg";
 
 /**
  * Plane figures as geometry textbooks draw them: the shape built from its
@@ -281,7 +281,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
   if (fig.shape === "circle") {
     const O = px([0, 0]);
     const R = r * scale;
-    parts.push(`<circle cx="${r2(O[0])}" cy="${r2(O[1])}" r="${r2(R)}" fill="#eef2ff" stroke="${INK}" stroke-width="1.8"/>`);
+    parts.push(`<circle cx="${r2(O[0])}" cy="${r2(O[1])}" r="${r2(R)}" fill="${fillOf(fig.fill, "#eef2ff")}" stroke="${INK}" stroke-width="1.8"/>`);
     parts.push(`<circle cx="${r2(O[0])}" cy="${r2(O[1])}" r="2.6" fill="${INK}"/>`);
     texts.push(placeLabel(O[0] - 8, O[1] + 16, names[0] ?? "O", { anchor: "end", size: 14 }));
     const on = (deg: number): P => [O[0] + R * Math.cos((deg * Math.PI) / 180), O[1] - R * Math.sin((deg * Math.PI) / 180)];
@@ -319,7 +319,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     return [p[0] + (dx / l) * dist, p[1] + (dy / l) * dist];
   };
 
-  parts.push(`<path d="M${P.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z" fill="#eef2ff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  parts.push(`<path d="M${P.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z" fill="${fillOf(fig.fill, "#eef2ff")}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
 
   // Angles: the small square of a right angle, an arc for a named one.
   const marks: string[] = [];
