@@ -213,7 +213,7 @@ function TeacherHome() {
             <UserRound size={18} />
           </span>
           <span className="text-sm text-ink">
-            <span className="font-semibold">{t("profile_public_off")}</span>{" "}
+            <span className="font-semibold">{t("profile_public_off")}.</span>{" "}
             {spots && spots.left > 0 && !foundingNo
               ? t("founding_hold_spot").replace("{left}", String(spots.left))
               : t("ob_nudge")}
