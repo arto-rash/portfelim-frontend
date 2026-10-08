@@ -1,5 +1,6 @@
 "use client";
 
+import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -265,6 +266,7 @@ export default function StudentQuizPage() {
                     </span>
                     <Content source={q.prompt} />
                   </div>
+                  {q.figure && <FigureView figure={q.figure} className="mt-3" />}
 
                   {(q.type === "mcq" || q.type === "true_false") && (
                     <div className="mt-3 space-y-2">

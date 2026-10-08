@@ -64,10 +64,6 @@ export function landmarks(fn: Fn): number[] {
   return xs;
 }
 
-function percentile(sorted: number[], p: number): number {
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * p)))];
-}
-
 /**
  * The window to draw when the figure doesn't say — what a textbook shows:
  * the roots, turning points and named points with room around them, the
@@ -296,7 +292,7 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
       const i = candidates[Math.floor(candidates.length * (0.8 - index * 0.17))] ?? candidates[candidates.length - 1];
       if (i !== undefined) {
         const [x, y] = pts[i];
-        const [nx, ny] = pts[Math.min(pts.length - 1, i + 3)];
+        const [, ny] = pts[Math.min(pts.length - 1, i + 3)];
         const rising = ny < y; // screen y grows downward
         // Above-left of a rising curve and above-right of a falling one is
         // the open side — unless the text would run off the edge.

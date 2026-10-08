@@ -1,3 +1,4 @@
+import type { Figure } from "./figures/types";
 import { readStoredLang } from "@/lib/langStorage";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -207,6 +208,8 @@ export type Question = {
   position?: number;
   prompt: string;
   passage?: string | null;
+  /** A graph or solid drawn under the prompt (lib/figures). */
+  figure?: Figure | null;
   /** string[] for mcq/true_false/ordering; MatchPair[] for matching; [] otherwise */
   options: string[] | MatchPair[];
   answer: string;
@@ -392,6 +395,7 @@ export type StudentSubmissionDetail = {
     type: QuestionType;
     prompt: string;
     passage?: string | null;
+    figure?: Figure | null;
     options: string[] | MatchPair[];
     points: number;
     correct_index: number | null;
@@ -414,6 +418,7 @@ export type SubmissionQuestion = {
   type: QuestionType;
   prompt: string;
   passage?: string | null;
+  figure?: Figure | null;
   meta?: QuestionMeta | null;
   options: string[] | MatchPair[];
   points: number;
@@ -468,6 +473,7 @@ export type PublicQuestion = {
   type: QuestionType;
   prompt: string;
   passage?: string | null;
+  figure?: Figure | null;
   /** mcq/tf: choices · matching: shuffled right column · ordering: shuffled items */
   options: string[];
   /** matching only: the left column, in fixed order */

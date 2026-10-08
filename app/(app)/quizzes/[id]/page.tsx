@@ -1,5 +1,6 @@
 "use client";
 
+import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -209,6 +210,7 @@ function Results() {
                               <span className="mr-2 text-slate-400">{i + 1}.</span>
                               <Content source={q.prompt} />
                             </div>
+                            {q.figure && <FigureView figure={q.figure} className="mt-2" />}
 
                             {q.type !== "open" ? (
                               <AnswerReview q={q} />

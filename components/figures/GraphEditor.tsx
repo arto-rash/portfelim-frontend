@@ -1,0 +1,250 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Maximize2, Plus, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { tryCompile } from "@/lib/figures/expr";
+import { GRAPH_SIZE, autoView, graphLayout, renderGraph } from "@/lib/figures/graph";
+import type { GraphFigure, GraphView } from "@/lib/figures/types";
+
+/**
+ * Editing a function graph, directly on the picture: drag the paper to move
+ * it, scroll (or pinch) to zoom, drag a point to put it somewhere else; and
+ * beside it, the functions and points as text, checked as they are typed.
+ *
+ * Every change is a new spec handed up at once — the parent owns the figure,
+ * this only shapes it. The preview is the same renderer the quiz and the PDF
+ * use, so what the teacher arranges here is what students and paper get.
+ */
+
+const MAX_FUNCTIONS = 5;
+const MAX_POINTS = 30;
+
+const input =
+  "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+
+/** Coordinates as a teacher would type them: one decimal at most. */
+const snap = (v: number) => Math.round(v * 10) / 10;
+
+export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChange: (next: GraphFigure) => void }) {
+  const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ mode: "pan" | "point"; index: number; startX: number; startY: number; view: GraphView } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const view = figure.view ?? autoView(figure);
+  const rendered = useMemo(() => renderGraph({ ...figure, view }), [figure, view]);
+  const layout = useMemo(() => graphLayout({ ...figure, view }), [figure, view]);
+
+  const set = (patch: Partial<GraphFigure>) => onChange({ ...figure, ...patch });
+
+  /** Client coordinates to the figure's own pixel space (it is scaled to fit). */
+  function toPx(clientX: number, clientY: number): [number, number] {
+    const rect = box.current!.getBoundingClientRect();
+    return [((clientX - rect.left) * GRAPH_SIZE.width) / rect.width, ((clientY - rect.top) * GRAPH_SIZE.height) / rect.height];
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    const [px, py] = toPx(e.clientX, e.clientY);
+    // A point under the pointer (within 12 px) is grabbed; otherwise the paper is.
+    const hit = (figure.points ?? []).findIndex((p) => {
+      const [x, y] = layout.px(p.x, p.y);
+      return Math.hypot(x - px, y - py) < 12;
+    });
+    drag.current = { mode: hit >= 0 ? "point" : "pan", index: hit, startX: px, startY: py, view };
+    setDragging(true);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const [px, py] = toPx(e.clientX, e.clientY);
+    if (d.mode === "point") {
+      const [x, y] = layout.unpx(px, py);
+      const points = [...(figure.points ?? [])];
+      points[d.index] = { ...points[d.index], x: snap(x), y: snap(y) };
+      set({ points });
+    } else {
+      const start = graphLayout({ ...figure, view: d.view });
+      const [x0, y0] = start.unpx(d.startX, d.startY);
+      const [x1, y1] = start.unpx(px, py);
+      const dx = x0 - x1;
+      const dy = y0 - y1;
+      set({ view: { xmin: d.view.xmin + dx, xmax: d.view.xmax + dx, ymin: d.view.ymin + dy, ymax: d.view.ymax + dy } });
+    }
+  }
+
+  function onPointerUp() {
+    drag.current = null;
+    setDragging(false);
+  }
+
+  /** Zoom about the pointer, so what is under it stays under it. */
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    const [px, py] = toPx(e.clientX, e.clientY);
+    const [cx, cy] = layout.unpx(px, py);
+    const k = Math.exp(Math.max(-0.5, Math.min(0.5, e.deltaY * 0.002)));
+    const next = {
+      xmin: cx - (cx - view.xmin) * k,
+      xmax: cx + (view.xmax - cx) * k,
+      ymin: cy - (cy - view.ymin) * k,
+      ymax: cy + (view.ymax - cy) * k,
+    };
+    if (next.xmax - next.xmin < 0.5 || next.xmax - next.xmin > 400) return;
+    set({ view: next });
+  }
+
+  // React's wheel listeners are passive and cannot stop the page scrolling,
+  // so zoom listens natively; the ref keeps it on the latest closure.
+  const wheel = useRef(onWheel);
+  useEffect(() => {
+    wheel.current = onWheel;
+  });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const listener = (e: WheelEvent) => wheel.current(e);
+    el.addEventListener("wheel", listener, { passive: false });
+    return () => el.removeEventListener("wheel", listener);
+  }, []);
+
+  const functions = figure.functions ?? [];
+  const points = figure.points ?? [];
+
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="relative">
+        <div
+          ref={box}
+          data-figure-editor="graph"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          className={`max-w-[480px] touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+          dangerouslySetInnerHTML={{ __html: rendered.svg }}
+        />
+        {figure.view && (
+          <button
+            type="button"
+            onClick={() => set({ view: undefined })}
+            title={t("fig_autofit")}
+            className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-white/90 px-2 py-1 text-xs text-slate-600 shadow-sm hover:text-brand-600"
+          >
+            <Maximize2 size={12} /> {t("fig_autofit")}
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-slate-400">{t("fig_graph_hint")}</p>
+
+      <div>
+        <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_functions")}</div>
+        <div className="space-y-2">
+          {functions.map((f, fi) => {
+            const error = f.expr.trim() ? tryCompile(f.expr).error : null;
+            return (
+              <div key={fi}>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 font-mono text-sm text-slate-400">y =</span>
+                  <input
+                    value={f.expr}
+                    onChange={(e) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, expr: e.target.value } : g)) })}
+                    placeholder={t("fig_expr_ph")}
+                    spellCheck={false}
+                    className={`${input} font-mono ${error ? "border-red-300" : ""}`}
+                  />
+                  <input
+                    value={f.label ?? ""}
+                    onChange={(e) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, label: e.target.value || undefined } : g)) })}
+                    placeholder={t("fig_label_ph")}
+                    className={`${input} max-w-[10rem]`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => set({ functions: functions.filter((_, gi) => gi !== fi) })}
+                    aria-label={t("fig_remove")}
+                    className="shrink-0 text-slate-400 hover:text-red-600"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                {error && <div className="mt-0.5 pl-9 text-xs text-red-600">{error}</div>}
+              </div>
+            );
+          })}
+        </div>
+        {functions.length < MAX_FUNCTIONS && (
+          <button
+            type="button"
+            onClick={() => set({ functions: [...functions, { expr: "" }] })}
+            className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
+          >
+            <Plus size={12} /> {t("fig_add_function")}
+          </button>
+        )}
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_points")}</div>
+        <div className="space-y-1.5">
+          {points.map((p, pi) => (
+            <div key={pi} className="flex items-center gap-2">
+              <input
+                value={p.label ?? ""}
+                onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, label: e.target.value || undefined } : q)) })}
+                placeholder="A"
+                className={`${input} max-w-[6rem]`}
+              />
+              <span className="text-sm text-slate-400">(</span>
+              <input
+                type="number"
+                step="0.1"
+                value={p.x}
+                onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, x: Number(e.target.value) || 0 } : q)) })}
+                className={`${input} max-w-[5rem]`}
+              />
+              <span className="text-sm text-slate-400">;</span>
+              <input
+                type="number"
+                step="0.1"
+                value={p.y}
+                onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, y: Number(e.target.value) || 0 } : q)) })}
+                className={`${input} max-w-[5rem]`}
+              />
+              <span className="text-sm text-slate-400">)</span>
+              <button
+                type="button"
+                onClick={() => set({ points: points.filter((_, qi) => qi !== pi) })}
+                aria-label={t("fig_remove")}
+                className="text-slate-400 hover:text-red-600"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+        {points.length < MAX_POINTS && (
+          <button
+            type="button"
+            onClick={() => {
+              // A new point starts in the middle of what is on screen.
+              const x = snap((view.xmin + view.xmax) / 2);
+              const y = snap((view.ymin + view.ymax) / 2);
+              set({ points: [...points, { x, y }] });
+            }}
+            className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
+          >
+            <Plus size={12} /> {t("fig_add_point")}
+          </button>
+        )}
+      </div>
+
+      <label className="flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" checked={figure.grid !== false} onChange={(e) => set({ grid: e.target.checked ? undefined : false })} />
+        {t("fig_grid")}
+      </label>
+    </div>
+  );
+}

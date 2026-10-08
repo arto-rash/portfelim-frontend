@@ -26,6 +26,10 @@ import { DownloadMenu } from "@/components/DownloadMenu";
 import { OrderingItemsEditor } from "@/components/OrderingItemsEditor";
 import { RetryButton } from "@/components/RetryButton";
 import { hasMarkup } from "@/lib/examMarkup";
+import { FEATURES } from "@/lib/features";
+import type { Figure } from "@/lib/figures/types";
+import { FigureView } from "@/components/figures/FigureView";
+import { GraphEditor } from "@/components/figures/GraphEditor";
 
 type EditQ = {
   /**
@@ -37,6 +41,7 @@ type EditQ = {
   type: QuestionType;
   prompt: string;
   passage: string;
+  figure: Figure | null;
   options: string[]; // mcq/true_false choices; ordering items (correct order)
   pairs: MatchPair[]; // matching only
   correctIndex: number; // for mcq/true_false
@@ -62,6 +67,7 @@ function toEdit(q: Question): EditQ {
     type: q.type,
     prompt: q.prompt,
     passage: q.passage ?? "",
+    figure: q.figure ?? null,
     options,
     pairs,
     correctIndex: Math.max(0, (options as string[]).indexOf(q.answer)),
@@ -88,6 +94,7 @@ function toApi(q: EditQ): Question {
     type: q.type,
     prompt: q.prompt,
     passage: q.passage.trim() || null,
+    figure: q.figure,
     options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options : [],
     answer: isChoice ? q.options[q.correctIndex] ?? "" : q.answer,
     explanation: q.explanation,
@@ -109,6 +116,8 @@ function Editor() {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("");
   const [questions, setQuestions] = useState<EditQ[]>([]);
+  /** The question whose figure is open for editing; one at a time keeps the page calm. */
+  const [editingFigure, setEditingFigure] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -211,6 +220,7 @@ function Editor() {
       type,
       prompt: "",
       passage: "",
+      figure: null,
       options: [],
       pairs: [],
       correctIndex: 0,
@@ -611,12 +621,25 @@ function Editor() {
                   />
                 </div>
               ) : (
-                <button
-                  onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage || t("passage_ph") })}
-                  className="mb-2 text-xs text-slate-400 hover:text-brand-600"
-                >
-                  + {t("add_passage")}
-                </button>
+                <div className="mb-2 flex flex-wrap gap-x-4">
+                  <button
+                    onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage || t("passage_ph") })}
+                    className="text-xs text-slate-400 hover:text-brand-600"
+                  >
+                    + {t("add_passage")}
+                  </button>
+                  {FEATURES.figures && !q.figure && (
+                    <button
+                      onClick={() => {
+                        patchQuestion(i, { figure: { v: 1, kind: "graph", functions: [{ expr: "x^2" }] } });
+                        setEditingFigure(i);
+                      }}
+                      className="text-xs text-slate-400 hover:text-brand-600"
+                    >
+                      + {t("fig_add_graph")}
+                    </button>
+                  )}
+                </div>
               )}
 
               <RichField
@@ -625,6 +648,36 @@ function Editor() {
                 rows={2}
                 placeholder="Question text"
               />
+
+              {/* The figure under the prompt, where students see it. */}
+              {q.figure && (
+                <div className="mt-3">
+                  {editingFigure === i && q.figure.kind === "graph" ? (
+                    <GraphEditor figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+                  ) : (
+                    <FigureView figure={q.figure} />
+                  )}
+                  <div className="mt-1.5 flex gap-4 text-xs">
+                    {q.figure.kind === "graph" && (
+                      <button
+                        onClick={() => setEditingFigure(editingFigure === i ? null : i)}
+                        className="text-slate-500 hover:text-brand-600"
+                      >
+                        {editingFigure === i ? t("fig_done") : t("fig_edit")}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        patchQuestion(i, { figure: null });
+                        if (editingFigure === i) setEditingFigure(null);
+                      }}
+                      className="text-slate-400 hover:text-red-600"
+                    >
+                      {t("fig_remove")}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {(q.type === "mcq" || q.type === "true_false") && (
                 <div className="mt-3 space-y-2">
