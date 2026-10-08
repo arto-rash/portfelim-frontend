@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { loginHref } from "@/lib/loginHref";
 import { useAuth } from "@/lib/auth";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { ShellChrome } from "./ShellChrome";
@@ -13,10 +14,11 @@ import { ShellChrome } from "./ShellChrome";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !user) router.replace("/login");
-  }, [loading, user, router]);
+    if (!loading && !user) router.replace(loginHref(pathname));
+  }, [loading, user, router, pathname]);
 
   if (loading || !user) {
     return <SkeletonPage />;

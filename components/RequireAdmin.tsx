@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { loginHref } from "@/lib/loginHref";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { roleHome } from "@/lib/roleHome";
@@ -10,12 +11,13 @@ import { SkeletonPage } from "@/components/ui/Skeleton";
 export function RequireAdmin({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (loading) return;
-    if (!user) router.replace("/login");
+    if (!user) router.replace(loginHref(pathname));
     else if (!user.is_admin) router.replace(roleHome(user));
-  }, [loading, user, router]);
+  }, [loading, user, router, pathname]);
 
   if (loading || !user || !user.is_admin) {
     return <SkeletonPage />;
