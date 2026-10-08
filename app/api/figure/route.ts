@@ -1,5 +1,6 @@
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
+import { generalPosition } from "@/lib/figures/construction";
 import { tryCompile } from "@/lib/figures/expr";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
@@ -39,7 +40,6 @@ function invalid(figure: Figure): string | null {
     }
     if (!(figure.functions?.length || figure.points?.length)) return "Nothing to draw";
   }
-
   return null;
 }
 
@@ -52,12 +52,22 @@ export async function POST(request: Request) {
   if (text.length === 0 || text.length > MAX_BODY) return problem(413, "Body too large");
 
   let figure: Figure;
+  let strict = false;
   try {
-    figure = (JSON.parse(text) as { figure: Figure }).figure;
+    ({ figure, strict = false } = JSON.parse(text) as { figure: Figure; strict?: boolean });
   } catch {
     return problem(400, "Invalid JSON");
   }
   if (!figure || typeof figure !== "object") return problem(422, "No figure");
+
+  // A check (strict): everything meant to be seen must be buildable. A
+  // construction that fails only through a special position comes back
+  // nudged into a general one, for the caller to keep instead.
+  if (strict && figure.kind === "construction") {
+    const general = generalPosition(figure);
+    if (!general) return problem(422, "Part of the construction cannot be built");
+    if (general !== figure) return Response.json({ figure: general }, { status: 200, headers: { "X-Figure-Repaired": "1" } });
+  }
 
   const reason = invalid(figure);
   if (reason) return problem(422, reason);

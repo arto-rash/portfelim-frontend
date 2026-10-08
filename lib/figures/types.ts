@@ -78,7 +78,43 @@ export type ImageFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure;
+/** What a construction object is: a free or built point, a line of some kind, a circle, a mark. */
+export type ConstructionType =
+  // points
+  | "point" | "glider" | "midpoint" | "intersection" | "foot" | "centroid" | "circumcenter" | "incenter" | "orthocenter" | "reflection" | "tangent_point"
+  // lines
+  | "segment" | "line" | "ray" | "perpendicular" | "parallel" | "bisector" | "perp_bisector" | "tangent"
+  // circles and areas
+  | "circle" | "circle_r" | "circumcircle" | "incircle" | "polygon"
+  // marks
+  | "ticks" | "angle_mark" | "right_mark";
+
+/**
+ * One object of a construction. `refs` name earlier objects it is built
+ * from; `x`, `y` place a free point; `value` is a glider's position, a
+ * radius, which of two intersections, or how many ticks/arcs.
+ */
+export type ConstructionObject = {
+  id: string;
+  type: ConstructionType;
+  refs?: string[];
+  x?: number;
+  y?: number;
+  value?: number;
+  label?: string;
+  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean };
+};
+
+/** Olympiad-style geometry: objects built from one another, redrawn when a free point moves. */
+export type ConstructionFigure = {
+  v: 1;
+  kind: "construction";
+  objects: ConstructionObject[];
+  view?: GraphView;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

@@ -1,3 +1,4 @@
+import { renderConstruction } from "./construction";
 import { renderGraph } from "./graph";
 import { renderShape } from "./shape";
 import { renderSolid } from "./solid";
@@ -16,6 +17,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderSolid(figure);
     case "shape":
       return renderShape(figure);
+    case "construction":
+      return renderConstruction(figure);
     default:
       return null;
   }

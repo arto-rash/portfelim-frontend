@@ -1,0 +1,498 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { EyeOff, Maximize2, Trash2, Undo2 } from "lucide-react";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import {
+  CONSTRUCTION_SIZE,
+  constructionLayout,
+  defaultLabel,
+  evaluate,
+  isPointType,
+  renderConstruction,
+  visiblePart,
+  type Ci,
+  type Ln,
+  type Pt,
+  type Value,
+} from "@/lib/figures/construction";
+import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView } from "@/lib/figures/types";
+
+/**
+ * Building an olympiad figure the way it is described: "take the midpoint
+ * of BC, drop the perpendicular from A, draw the circumcircle…". A tool asks
+ * for its picks one by one; a click on empty paper makes a new point, a click
+ * on a line or circle a point that slides along it. Dragging a free point
+ * moves everything built from it.
+ *
+ * The view stays put while the teacher works (a new point lands under the
+ * cursor); students and paper get the figure fitted to what is drawn.
+ */
+
+type Pick = "pt" | "ln" | "ci" | "path" | "seg";
+type Tool = { type: ConstructionType | "move" | "point"; picks: Pick[] };
+
+const TOOLS: Record<string, Tool> = {
+  move: { type: "move", picks: [] },
+  point: { type: "point", picks: [] },
+  midpoint: { type: "midpoint", picks: ["pt", "pt"] },
+  intersection: { type: "intersection", picks: ["path", "path"] },
+  foot: { type: "foot", picks: ["pt", "ln"] },
+  reflection: { type: "reflection", picks: ["pt", "ln"] },
+  segment: { type: "segment", picks: ["pt", "pt"] },
+  line: { type: "line", picks: ["pt", "pt"] },
+  ray: { type: "ray", picks: ["pt", "pt"] },
+  perpendicular: { type: "perpendicular", picks: ["pt", "ln"] },
+  parallel: { type: "parallel", picks: ["pt", "ln"] },
+  bisector: { type: "bisector", picks: ["pt", "pt", "pt"] },
+  perp_bisector: { type: "perp_bisector", picks: ["pt", "pt"] },
+  tangent: { type: "tangent", picks: ["pt", "ci"] },
+  circle: { type: "circle", picks: ["pt", "pt"] },
+  circumcircle: { type: "circumcircle", picks: ["pt", "pt", "pt"] },
+  incircle: { type: "incircle", picks: ["pt", "pt", "pt"] },
+  polygon: { type: "polygon", picks: [] },
+  centroid: { type: "centroid", picks: ["pt", "pt", "pt"] },
+  orthocenter: { type: "orthocenter", picks: ["pt", "pt", "pt"] },
+  incenter: { type: "incenter", picks: ["pt", "pt", "pt"] },
+  circumcenter: { type: "circumcenter", picks: ["pt", "pt", "pt"] },
+  ticks: { type: "ticks", picks: ["seg"] },
+  angle_mark: { type: "angle_mark", picks: ["pt", "pt", "pt"] },
+  right_mark: { type: "right_mark", picks: ["pt", "pt", "pt"] },
+};
+
+const GROUPS: [string, string[]][] = [
+  ["point", ["point", "midpoint", "intersection", "foot", "reflection"]],
+  ["line", ["segment", "line", "ray", "perpendicular", "parallel", "bisector", "perp_bisector", "tangent", "polygon"]],
+  ["circle", ["circle", "circumcircle", "incircle"]],
+  ["centre", ["centroid", "orthocenter", "incenter", "circumcenter"]],
+  ["mark", ["ticks", "angle_mark", "right_mark"]],
+];
+
+const COUNTED = new Set(["ticks", "angle_mark"]);
+
+export const CONSTRUCTION_STARTER: ConstructionFigure = {
+  v: 1,
+  kind: "construction",
+  objects: [
+    { id: "A", type: "point", x: 1, y: 4 },
+    { id: "B", type: "point", x: -1, y: 0 },
+    { id: "C", type: "point", x: 5, y: 0 },
+    { id: "AB", type: "segment", refs: ["A", "B"] },
+    { id: "BC", type: "segment", refs: ["B", "C"] },
+    { id: "CA", type: "segment", refs: ["C", "A"] },
+  ],
+};
+
+const ID = /^[A-Za-z][A-Za-z0-9_']{0,11}$/;
+
+/** The next free capital: A…Z, then A1, B1… */
+function nextPointId(objects: ConstructionObject[]): string {
+  const used = new Set(objects.map((o) => o.id));
+  for (let n = 0; ; n++) {
+    for (let c = 65; c <= 90; c++) {
+      const id = String.fromCharCode(c) + (n ? String(n) : "");
+      if (!used.has(id)) return id;
+    }
+  }
+}
+
+function nextId(objects: ConstructionObject[], prefix: string, wish?: string): string {
+  const used = new Set(objects.map((o) => o.id));
+  if (wish && ID.test(wish) && !used.has(wish)) return wish;
+  for (let n = 1; ; n++) if (!used.has(`${prefix}${n}`)) return `${prefix}${n}`;
+}
+
+/** An object and everything built on it, in turn. */
+function withDependents(objects: ConstructionObject[], id: string): Set<string> {
+  const gone = new Set([id]);
+  for (const o of objects) if (o.refs?.some((r) => gone.has(r))) gone.add(o.id);
+  return gone;
+}
+
+const r1 = (n: number) => Math.round(n * 100) / 100;
+
+export function ConstructionEditor({ figure, onChange }: { figure: ConstructionFigure; onChange: (next: ConstructionFigure) => void }) {
+  const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+  const [history, setHistory] = useState<ConstructionObject[][]>([]);
+  const [group, setGroup] = useState<string | null>(null);
+  const [tool, setTool] = useState("move");
+  const [picks, setPicks] = useState<{ id: string; at: [number, number] }[]>([]);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const { width, height } = CONSTRUCTION_SIZE;
+
+  // The paper stays where it is while editing; "fit" re-centres it.
+  const [view, setView] = useState<GraphView>(() => constructionLayout(figure).view);
+  const shown: ConstructionFigure = useMemo(() => ({ ...figure, view }), [figure, view]);
+  const layout = useMemo(() => constructionLayout(shown), [shown]);
+  const rendered = useMemo(() => renderConstruction(shown), [shown]);
+  const objects = figure.objects;
+  const byId = useMemo(() => new Map(objects.map((o) => [o.id, o])), [objects]);
+
+  function commit(next: ConstructionObject[], remember = true) {
+    if (remember) {
+      setHistory((h) => [...h.slice(-49), objects]);
+      // Something new that reaches past the paper (a big circle) widens the view; nothing else moves it.
+      const fit = constructionLayout({ ...figure, objects: next, view: undefined }).view;
+      if (fit.xmin < view.xmin || fit.xmax > view.xmax || fit.ymin < view.ymin || fit.ymax > view.ymax) {
+        setView({ xmin: Math.min(fit.xmin, view.xmin), xmax: Math.max(fit.xmax, view.xmax), ymin: Math.min(fit.ymin, view.ymin), ymax: Math.max(fit.ymax, view.ymax) });
+      }
+    }
+    onChange({ ...figure, objects: next });
+  }
+
+  function undo() {
+    const prev = history[history.length - 1];
+    if (prev) onChange({ ...figure, objects: prev });
+    setHistory(history.slice(0, -1));
+    setPicks([]);
+  }
+
+  function choose(name: string) {
+    setTool(name);
+    setPicks([]);
+  }
+
+  function toPx(e: React.PointerEvent): [number, number] {
+    const rect = box.current!.getBoundingClientRect();
+    return [((e.clientX - rect.left) * width) / rect.width, ((e.clientY - rect.top) * height) / rect.height];
+  }
+
+  /** What is under the cursor, nearest first; points win over lines, lines over circles. */
+  function hit(x: number, y: number, want: Pick): string | null {
+    let best: { id: string; d: number } | null = null;
+    const consider = (id: string, d: number, limit: number) => {
+      if (d < limit && (!best || d < best.d)) best = { id, d };
+    };
+    for (const o of objects) {
+      const v = layout.values.get(o.id);
+      if (!v) continue;
+      if (v.kind === "pt" && want === "pt") {
+        const [px, py] = layout.px(v);
+        consider(o.id, Math.hypot(px - x, py - y), 14);
+      } else if (v.kind === "ln" && (want === "ln" || want === "path" || (want === "seg" && v.extent === "segment"))) {
+        const part = visiblePart(v, layout.px, width, height);
+        if (part) consider(o.id, segDist(x, y, part), 9);
+      } else if (v.kind === "ci" && (want === "ci" || want === "path")) {
+        const [cx, cy] = layout.px(v.c);
+        consider(o.id, Math.abs(Math.hypot(x - cx, y - cy) - v.r * layout.scale), 9);
+      }
+    }
+    return (best as { id: string } | null)?.id ?? null;
+  }
+
+  /** A point made by clicking: on a line or circle it slides along it, elsewhere it is free. */
+  function newPoint(x: number, y: number, list: ConstructionObject[]): ConstructionObject {
+    const id = nextPointId(list);
+    const on = hit(x, y, "path");
+    const v = on ? layout.values.get(on) : null;
+    if (on && v) return { id, type: "glider", refs: [on], value: r1(paramOn(v, layout.unpx(x, y))) };
+    const p = layout.unpx(x, y);
+    return { id, type: "point", x: r1(p.x), y: r1(p.y) };
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    const [x, y] = toPx(e);
+    const spec = TOOLS[tool];
+
+    if (spec.type === "move") {
+      const id = hit(x, y, "pt");
+      const o = id ? byId.get(id) : null;
+      if (o && (o.type === "point" || o.type === "glider")) {
+        setHistory((h) => [...h.slice(-49), objects]);
+        setDrag(id);
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
+    if (spec.type === "point") {
+      commit([...objects, newPoint(x, y, objects)]);
+      return;
+    }
+
+    let list = objects;
+    const want: Pick = spec.type === "polygon" ? "pt" : spec.picks[picks.length];
+    let id = hit(x, y, want);
+
+    if (spec.type === "polygon" && id && picks.length >= 3 && id === picks[0].id) {
+      commit([...objects, { id: nextId(objects, "poly"), type: "polygon", refs: picks.map((p) => p.id) }]);
+      setPicks([]);
+      return;
+    }
+    if (!id && want === "pt") {
+      const p = newPoint(x, y, list);
+      list = [...list, p];
+      id = p.id;
+    }
+    if (!id || picks.some((p) => p.id === id)) return;
+
+    const chosen = [...picks, { id, at: [x, y] as [number, number] }];
+    if (spec.type === "polygon" || chosen.length < spec.picks.length) {
+      if (list !== objects) commit(list);
+      setPicks(chosen);
+      return;
+    }
+
+    commit([...list, ...build(spec.type as ConstructionType, chosen, list)]);
+    setPicks([]);
+  }
+
+  /** The new object(s) from the picks; of two possible points, the one nearer the click. */
+  function build(type: ConstructionType, chosen: { id: string; at: [number, number] }[], list: ConstructionObject[]): ConstructionObject[] {
+    const refs = chosen.map((c) => c.id);
+    const nearer = (make: (value: number) => ConstructionObject[], probe: string) => {
+      const [x, y] = chosen[chosen.length - 1].at;
+      const options = [0, 1].map((value) => {
+        const objs = make(value);
+        const v = evaluate([...list, ...objs]).get(objs.find((o) => o.id === probe)!.id);
+        const d = v?.kind === "pt" ? Math.hypot(layout.px(v)[0] - x, layout.px(v)[1] - y) : v ? 0 : Infinity;
+        return { objs, d };
+      });
+      return options[0].d <= options[1].d ? options[0].objs : options[1].objs;
+    };
+
+    switch (type) {
+      case "intersection": {
+        const id = nextPointId(list);
+        return nearer((value) => [{ id, type, refs, value }], id);
+      }
+      case "tangent": {
+        // The touch point too: olympiad problems name it.
+        const tp = nextPointId(list);
+        const line = nextId([...list, { id: tp, type: "point" }], "t");
+        return nearer((value) => [{ id: tp, type: "tangent_point", refs, value }, { id: line, type: "tangent", refs, value }], tp);
+      }
+      case "segment":
+      case "line":
+      case "ray": {
+        const wish = refs.join("");
+        return [{ id: nextId(list, type === "segment" ? "s" : type === "ray" ? "r" : "l", wish), type, refs }];
+      }
+      case "midpoint":
+      case "foot":
+      case "reflection":
+      case "centroid":
+      case "orthocenter":
+      case "incenter":
+      case "circumcenter":
+        return [{ id: nextPointId(list), type, refs }];
+      case "ticks":
+      case "angle_mark":
+      case "right_mark":
+        return [{ id: nextId(list, "m"), type, refs, ...(COUNTED.has(type) ? { value: 1 } : {}) }];
+      default:
+        return [{ id: nextId(list, type === "circle" || type === "circumcircle" || type === "incircle" ? "c" : "l"), type, refs }];
+    }
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    if (!drag) return;
+    const o = byId.get(drag);
+    if (!o) return;
+    const p = layout.unpx(...toPx(e));
+    let next: ConstructionObject;
+    if (o.type === "glider") {
+      const on = layout.values.get(o.refs?.[0] ?? "");
+      if (!on) return;
+      next = { ...o, value: r1(paramOn(on, p)) };
+    } else {
+      next = { ...o, x: r1(p.x), y: r1(p.y) };
+    }
+    commit(
+      objects.map((x) => (x.id === drag ? next : x)),
+      false,
+    );
+  }
+
+  const edit = (id: string, patch: Partial<ConstructionObject>) => commit(objects.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  const style = (o: ConstructionObject, key: "dashed" | "hidden") => {
+    const s = { ...o.style, [key]: !o.style?.[key] };
+    if (!s[key]) delete s[key];
+    edit(o.id, { style: Object.keys(s).length ? s : undefined });
+  };
+  const remove = (id: string) => {
+    const gone = withDependents(objects, id);
+    commit(objects.filter((o) => !gone.has(o.id)));
+  };
+
+  const spec = TOOLS[tool];
+  const want: Pick | null = spec.type === "polygon" ? "pt" : (spec.picks[picks.length] ?? null);
+  const hint =
+    spec.type === "move"
+      ? t("fig_c_hint_move")
+      : spec.type === "point"
+        ? t("fig_c_hint_point")
+        : spec.type === "polygon"
+          ? t("fig_c_hint_polygon")
+          : spec.type === "bisector" || spec.type === "angle_mark" || spec.type === "right_mark"
+            ? t(picks.length === 1 ? "fig_c_pick_vertex" : "fig_c_pick_pt")
+            : t(`fig_c_pick_${want}` as MessageKey);
+
+  // Picked objects, highlighted; hidden helpers, shown faintly so they can be picked.
+  const overlay = useMemo(() => {
+    const parts: string[] = [];
+    const draw = (v: Value | undefined, color: string, w: number, dash = "") => {
+      if (!v) return;
+      if (v.kind === "pt") {
+        const [x, y] = layout.px(v);
+        parts.push(`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${color}" stroke-width="2.5"/>`);
+      } else if (v.kind === "ln") {
+        const part = visiblePart(v, layout.px, width, height);
+        if (part) parts.push(`<line x1="${part[0]}" y1="${part[1]}" x2="${part[2]}" y2="${part[3]}" stroke="${color}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/>`);
+      } else if (v.kind === "ci") {
+        const [cx, cy] = layout.px(v.c);
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="${v.r * layout.scale}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="${dash}"/>`);
+      }
+    };
+    for (const o of objects) if (o.style?.hidden) draw(layout.values.get(o.id), "#cbd5e1", 1.2, "3 4");
+    for (const p of picks) draw(layout.values.get(p.id), "rgba(37,99,235,0.45)", 5);
+    return parts.join("");
+  }, [objects, picks, layout, width, height]);
+
+  const label = (o: ConstructionObject) => t(`fig_c_${o.type}` as MessageKey);
+  const refsOf = (o: ConstructionObject) => (o.refs ?? []).map((r) => defaultLabel(byId.get(r) ?? { id: r, type: "point" }) || r).join(", ");
+
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ToolButton active={tool === "move"} onClick={() => (choose("move"), setGroup(null))}>
+          {t("fig_c_move")}
+        </ToolButton>
+        <span className="mx-0.5 h-4 w-px bg-slate-200" />
+        {GROUPS.map(([g, tools]) => (
+          <ToolButton key={g} active={group === g || tools.includes(tool)} onClick={() => (setGroup(group === g ? null : g), choose(tools[0]))}>
+            {t(`fig_cg_${g}` as MessageKey)}
+          </ToolButton>
+        ))}
+        <span className="ml-auto flex gap-1">
+          <IconButton title={t("fig_c_undo")} disabled={!history.length} onClick={undo}>
+            <Undo2 size={14} />
+          </IconButton>
+          <IconButton title={t("fig_c_fit")} onClick={() => setView(constructionLayout({ ...figure, view: undefined }).view)}>
+            <Maximize2 size={14} />
+          </IconButton>
+        </span>
+      </div>
+      {/* Always there, so choosing a group never moves the drawing under the cursor. */}
+      <div className="flex min-h-[1.375rem] flex-wrap gap-1">
+        {group &&
+          GROUPS.find(([g]) => g === group)![1].map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => choose(name)}
+              className={`rounded border px-2 py-0.5 text-xs ${tool === name ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+            >
+              {t(`fig_c_${name}` as MessageKey)}
+            </button>
+          ))}
+      </div>
+
+      <div className="relative max-w-[480px]">
+        <div
+          ref={box}
+          data-figure-editor="construction"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={() => setDrag(null)}
+          onPointerCancel={() => setDrag(null)}
+          className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${drag ? "cursor-grabbing" : tool === "move" ? "cursor-default" : "cursor-crosshair"}`}
+          dangerouslySetInnerHTML={{ __html: rendered.svg }}
+        />
+        <svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: overlay }} />
+      </div>
+      <p className="text-xs text-slate-400">{hint}</p>
+
+      <div>
+        <button type="button" onClick={() => setListOpen(!listOpen)} className="text-xs text-slate-500 hover:text-brand-600">
+          {listOpen ? "▾" : "▸"} {t("fig_c_objects")} ({objects.length})
+        </button>
+        {listOpen && (
+          <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto pr-1">
+            {objects.map((o) => (
+              <li key={o.id} className="flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  value={o.label ?? (isPointType(o.type) ? defaultLabel(o) : "")}
+                  onChange={(e) => edit(o.id, { label: e.target.value === (isPointType(o.type) ? o.id : "") ? undefined : e.target.value })}
+                  placeholder={isPointType(o.type) ? "" : o.type.includes("circle") ? "ω" : ""}
+                  className="w-14 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-sm outline-none focus:border-brand-500"
+                />
+                <span className="min-w-0 flex-1 truncate" title={refsOf(o)}>
+                  {label(o)}
+                  {o.refs?.length ? <span className="text-slate-400"> · {refsOf(o)}</span> : null}
+                  {!layout.values.has(o.id) && !["ticks", "angle_mark", "right_mark"].includes(o.type) && <span className="text-amber-600"> · {t("fig_c_undefined")}</span>}
+                </span>
+                {COUNTED.has(o.type) && (
+                  <select value={o.value ?? 1} onChange={(e) => edit(o.id, { value: Number(e.target.value) })} className="rounded border border-slate-200 bg-white px-1 py-0.5">
+                    {[1, 2, 3].map((n) => (
+                      <option key={n} value={n}>
+                        {o.type === "ticks" ? "|".repeat(n) : "◠".repeat(n)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {!isPointType(o.type) && !["ticks", "angle_mark", "right_mark", "polygon"].includes(o.type) && (
+                  <button type="button" title={t("fig_c_dashed")} onClick={() => style(o, "dashed")} className={`rounded px-1 font-mono ${o.style?.dashed ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
+                    ┄
+                  </button>
+                )}
+                <button type="button" title={t("fig_c_hidden")} onClick={() => style(o, "hidden")} className={`rounded p-0.5 ${o.style?.hidden ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
+                  <EyeOff size={13} />
+                </button>
+                <button type="button" title={t("fig_remove")} onClick={() => remove(o.id)} className="p-0.5 text-slate-400 hover:text-red-600">
+                  <Trash2 size={13} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ToolButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-2.5 py-1 text-xs ${active ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function IconButton({ title, onClick, disabled, children }: { title: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" title={title} onClick={onClick} disabled={disabled} className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:text-brand-600 disabled:opacity-40">
+      {children}
+    </button>
+  );
+}
+
+function segDist(x: number, y: number, [x0, y0, x1, y1]: [number, number, number, number]): number {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
+}
+
+/** Where a point lies along a line (0 at its first point, 1 at its second) or round a circle (turns). */
+function paramOn(v: Value, p: { x: number; y: number }): number {
+  if (v.kind === "ln") {
+    const l = v as Ln;
+    const dx = l.b.x - l.a.x;
+    const dy = l.b.y - l.a.y;
+    const t = ((p.x - l.a.x) * dx + (p.y - l.a.y) * dy) / (dx * dx + dy * dy || 1);
+    return l.extent === "segment" ? Math.max(0, Math.min(1, t)) : l.extent === "ray" ? Math.max(0, t) : t;
+  }
+  if (v.kind === "ci") {
+    const c = (v as Ci).c as Pt;
+    const a = Math.atan2(p.y - c.y, p.x - c.x) / (2 * Math.PI);
+    return a < 0 ? a + 1 : a;
+  }
+  return 0;
+}

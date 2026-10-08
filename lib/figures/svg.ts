@@ -26,14 +26,30 @@ const SUP: Record<string, string> = {
 
 const SUB: Record<string, string> = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
 
+/** Letters Unicode can lower; a capital index (H_A) is written small, as textbooks do (Hₐ). */
+const SUB_LETTER: Record<string, string> = {
+  a: "ₐ", e: "ₑ", h: "ₕ", i: "ᵢ", j: "ⱼ", k: "ₖ", l: "ₗ", m: "ₘ", n: "ₙ", o: "ₒ", p: "ₚ", r: "ᵣ", s: "ₛ", t: "ₜ", u: "ᵤ", v: "ᵥ", x: "ₓ",
+};
+
 /**
  * A label as a textbook prints it: "x^2" -> "x²", "x_1" -> "x₁", "*" -> "·",
  * and a real minus sign.
  */
+const TEX: Record<string, string> = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", varepsilon: "ε", epsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π",
+  rho: "ρ", sigma: "σ", tau: "τ", varphi: "φ", phi: "φ", omega: "ω", Omega: "Ω", Delta: "Δ", angle: "∠", triangle: "△",
+  perp: "⊥", parallel: "∥", cdot: "·", times: "×", circ: "°", deg: "°", approx: "≈", ne: "≠", le: "≤", ge: "≥", sqrt: "√",
+};
+
 export function prettyLabel(text: string): string {
   return text
     .replace(/\$/g, "")
+    // The model's TeX habits: 40^\circ, 40^{\circ}, 40^o, \angle ABC, \alpha.
+    .replace(/\^\{?\\circ\}?|\^\{?o\}?(?![a-z])/g, "°")
+    .replace(/\\([A-Za-z]+)\s?/g, (m, name: string) => TEX[name] ?? m)
+    .replace(/\\[{}]|[{}]/g, "")
     .replace(/_\{?([0-9]+)\}?/g, (_m, p: string) => [...p].map((c) => SUB[c] ?? c).join(""))
+    .replace(/_\{?([A-Za-z])\}?(?![A-Za-z])/g, (m, c: string) => SUB_LETTER[c.toLowerCase()] ?? m)
     .replace(/\^\(?([-+]?[0-9nx]+)\)?/g, (_m, p: string) => [...p].map((c) => SUP[c] ?? c).join(""))
     .replace(/\*/g, "·")
     .replace(/(^|[^a-z])-/gi, "$1−");
