@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Link2, Users } from "lucide-react";
+import { Clock, FileText, Link2, Users } from "lucide-react";
 import { api, type Quiz } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -61,12 +61,16 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
       {quizzes.map((q) => (
         <li key={q.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <Link href={`/quizzes/${q.id}`} className="font-medium text-ink hover:text-brand-600">
+            <Link href={q.paper ? `/paper/${q.id}` : `/quizzes/${q.id}`} className="font-medium text-ink hover:text-brand-600">
               {q.title}
             </Link>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
               <span className="flex items-center gap-1">
-                {FEATURES.classes && q.classroom ? (
+                {q.paper ? (
+                  <>
+                    <FileText size={11} /> {t("paper_badge")}
+                  </>
+                ) : FEATURES.classes && q.classroom ? (
                   <>
                     <Users size={11} /> {q.classroom.name}
                   </>
@@ -76,7 +80,7 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
                   </>
                 )}
               </span>
-              {q.password_required && (
+              {q.password_required && !q.paper && (
                 <span>
                   {t("password")}: <span className="font-mono font-semibold tracking-wider">{q.code}</span>
                 </span>
@@ -91,9 +95,15 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
               </span>
             </p>
           </div>
-          <button onClick={() => toggle(q)}>
-            <StatusBadge q={q} />
-          </button>
+          {q.paper ? (
+            <Link href={`/paper/${q.id}`} className="text-sm font-medium text-brand-600 hover:underline">
+              {t("paper_go_read")}
+            </Link>
+          ) : (
+            <button onClick={() => toggle(q)}>
+              <StatusBadge q={q} />
+            </button>
+          )}
           <Link href={`/quizzes/${q.id}`} className="text-sm font-medium text-brand-600 hover:underline">
             {t("results")}
           </Link>

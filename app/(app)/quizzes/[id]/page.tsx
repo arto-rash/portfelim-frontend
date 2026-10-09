@@ -4,7 +4,7 @@ import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, downloadQuizExcel, type Integrity, type Quiz, type QuizAnalysis, type SubmissionDetail } from "@/lib/api";
+import { api, downloadQuizExcel, paperScanImage, type Integrity, type Quiz, type QuizAnalysis, type SubmissionDetail } from "@/lib/api";
 import { QuizAnalysisView } from "@/components/results/QuizAnalysisView";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { AnswerReview } from "@/components/AnswerReview";
@@ -281,6 +281,7 @@ function Results() {
                       <p className="text-sm text-slate-400">{t("loading")}</p>
                     ) : (
                       <div className="space-y-3">
+                        {(detail.scan_pages?.length ?? 0) > 0 && <SheetPhotos quizId={id} submissionId={s.id} pages={detail.scan_pages!} />}
                         {detail.integrity && (
                           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
                             <span className="font-semibold text-slate-700">{t("integrity_title")}:</span>{" "}
@@ -390,6 +391,38 @@ function Results() {
 
       <p className="mt-4 text-xs text-slate-400">{t("results_note")}</p>
     </div>
+  );
+}
+
+/** The photographed sheet, for checking what the phone read and grading written answers. */
+function SheetPhotos({ quizId, submissionId, pages }: { quizId: number; submissionId: number; pages: number[] }) {
+  const { t } = useI18n();
+  const [urls, setUrls] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    const made: string[] = [];
+    Promise.all(pages.map((p) => paperScanImage(quizId, submissionId, p).catch(() => ""))).then((list) => {
+      made.push(...list);
+      if (live) setUrls(list.filter(Boolean));
+    });
+    return () => {
+      live = false;
+      made.forEach((u) => u && URL.revokeObjectURL(u));
+    };
+  }, [quizId, submissionId, pages]);
+  if (!urls.length) return null;
+  return (
+    <details className="rounded-lg border border-slate-200 bg-white p-3 text-sm" open>
+      <summary className="cursor-pointer font-medium text-slate-700">{t("paper_sheet_photo")}</summary>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {urls.map((u, i) => (
+          <a key={u} href={u} target="_blank" rel="noopener noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a private photo, fetched with the token */}
+            <img src={u} alt={`${t("paper_sheet_photo")} ${i + 1}`} className="w-full rounded border border-slate-100" />
+          </a>
+        ))}
+      </div>
+    </details>
   );
 }
 

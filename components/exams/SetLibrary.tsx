@@ -10,6 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
+import { PaperButton } from "@/components/paper/PaperButton";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -216,6 +217,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 {groupId && anyReady && (
                   <ShareButton groupId={groupId} hasOpenQuestions={first.num_open > 0} />
                 )}
+                {groupId && anyReady && <PaperButton groupId={groupId} title={first.title} />}
                 {anyReady && (
                   <button onClick={() => copyGroup(first)} disabled={copying !== null} className="text-ink-muted transition-colors hover:text-brand-600 disabled:opacity-50">
                     {copying === first.id ? "…" : t("copy_set")}
