@@ -551,6 +551,15 @@ export type PublicQuestion = {
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
 export type QuizAnswerValue = number | string | number[];
 
+/** A question in the bank, with the test it lives in. */
+export type BankQuestion = Question & {
+  id: number;
+  question_set_id: number;
+  question_set: Pick<QuestionSet, "id" | "title" | "subject" | "grade" | "variant_number" | "group_id" | "purpose"> & { created_at: string };
+};
+
+export type BankFilters = { q?: string; subject?: string; grade?: string; type?: QuestionType | ""; skill?: string; figure?: boolean; exclude_set?: number; page?: number };
+
 export type Paginated<T> = {
   data: T[];
   current_page: number;
@@ -1295,6 +1304,22 @@ export const api = {
     request<QuestionSet[]>(`/question-sets${purpose ? `?purpose=${purpose}` : ""}`),
 
   getSet: (id: number) => request<QuestionSet>(`/question-sets/${id}`),
+
+  // ---- Question bank ----
+  questionBank: (f: BankFilters) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "" && v !== false) q.set(k, v === true ? "1" : String(v));
+    return request<Paginated<BankQuestion>>(`/question-bank?${q}`);
+  },
+  questionBankFacets: () => request<{ subjects: string[]; grades: string[]; skills: string[]; total: number }>("/question-bank/facets"),
+  /** Copies of the chosen questions, at the end of a test. */
+  addQuestionsToSet: (setId: number, questionIds: number[]) =>
+    request<QuestionSet>(`/question-sets/${setId}/add-questions`, { method: "POST", body: { question_ids: questionIds } }),
+  /** A new test made of copies of the chosen questions. */
+  newSetFromQuestions: (title: string, questionIds: number[]) =>
+    request<QuestionSet>("/question-bank/new-set", { method: "POST", body: { title, question_ids: questionIds } }),
+  /** A copy of a whole test (every variant). */
+  copySet: (id: number) => request<QuestionSet>(`/question-sets/${id}/copy`, { method: "POST" }),
 
   createSet: (formData: FormData) =>
     request<{ group_id: string; variants: QuestionSet[] }>("/question-sets", {

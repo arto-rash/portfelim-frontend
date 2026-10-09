@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BookOpen, FileText } from "lucide-react";
 import { api, downloadGroupZip, type QuestionSet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -79,6 +80,19 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
     }, 4000);
     return () => clearInterval(id);
   }, [anyProcessing, refresh, purpose]);
+
+  const router = useRouter();
+  const [copying, setCopying] = useState<number | null>(null);
+  /** A copy of the whole test (every variant) to change freely; it opens at once. */
+  async function copyGroup(first: QuestionSet) {
+    setCopying(first.id);
+    try {
+      const copy = await api.copySet(first.id);
+      router.push(`/sets/${copy.id}`);
+    } catch {
+      setCopying(null);
+    }
+  }
 
   async function deleteGroup(g: Group) {
     if (!(await confirm({ message: t("confirm_delete"), confirmLabel: t("delete"), danger: true }))) return;
@@ -201,6 +215,11 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
 
                 {groupId && anyReady && (
                   <ShareButton groupId={groupId} hasOpenQuestions={first.num_open > 0} />
+                )}
+                {anyReady && (
+                  <button onClick={() => copyGroup(first)} disabled={copying !== null} className="text-ink-muted transition-colors hover:text-brand-600 disabled:opacity-50">
+                    {copying === first.id ? "…" : t("copy_set")}
+                  </button>
                 )}
                 <button onClick={() => deleteGroup(g)} className="text-ink-muted transition-colors hover:text-danger">
                   {t("delete")}

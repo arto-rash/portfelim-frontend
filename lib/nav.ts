@@ -9,6 +9,7 @@ import {
   Gift,
   GraduationCap,
   Home,
+  Library,
   LayoutDashboard,
   Plus,
   Search,
@@ -165,6 +166,7 @@ export function navFor(user: User): NavConfig {
         items: [
           { labelKey: "nav_exams", href: "/exams", icon: FileText },
           { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
+          { labelKey: "nav_bank", href: "/bank", icon: Library },
           // Resources (uploads) live as a tab inside Materials — no separate item.
           { labelKey: "nav_materials", href: "/materials", icon: FolderOpen },
         ],

@@ -900,6 +900,16 @@ function Editor() {
             + {typeLabel(type)}
           </button>
         ))}
+        {/* The bank adds on the server: unsaved edits are saved first. */}
+        {dirty ? (
+          <span title={t("bank_save_first")} className="cursor-not-allowed rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-medium text-slate-400">
+            {t("add_from_bank")}
+          </span>
+        ) : (
+          <Link href={`/bank?into=${id}`} className="rounded-lg border border-dashed border-brand-300 bg-brand-50/40 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50">
+            {t("add_from_bank")}
+          </Link>
+        )}
       </div>
     </div>
   );
