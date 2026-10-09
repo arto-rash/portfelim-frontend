@@ -7,6 +7,8 @@ import { CHART_STARTER, ChartEditor } from "./ChartEditor";
 import { CIRCUIT_STARTER, CircuitEditor } from "./CircuitEditor";
 import { CONSTRUCTION_STARTER, ConstructionEditor } from "./ConstructionEditor";
 import { FigureView } from "./FigureView";
+import { PhysicsEditor } from "./PhysicsEditor";
+import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
@@ -90,6 +92,17 @@ export function FigureSlot({
             <button
               type="button"
               onClick={() => {
+                onChange(buildScene(SCENE_DEFAULTS.incline));
+                setEditing(true);
+                setChoosing(false);
+              }}
+              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+            >
+              {t("fig_kind_physics")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setPicking(true);
                 setChoosing(false);
               }}
@@ -110,11 +123,13 @@ export function FigureSlot({
       ) : editing && figure.kind === "solid" ? (
         <SolidEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "shape" ? (
-        <ShapeEditor figure={figure} onChange={onChange} />
+        <ShapeEditor figure={figure} onChange={onChange} onConstruction={onChange} />
       ) : editing && figure.kind === "circuit" ? (
         <CircuitEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "chart" ? (
         <ChartEditor figure={figure} onChange={onChange} />
+      ) : editing && figure.kind === "construction" && figure.scene ? (
+        <PhysicsEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "image" ? (

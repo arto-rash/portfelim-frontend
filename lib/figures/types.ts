@@ -125,7 +125,7 @@ export type ConstructionObject = {
   y?: number;
   value?: number;
   label?: string;
-  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean; fill?: FillName };
+  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean; fill?: FillName; measure?: boolean };
 };
 
 /** Olympiad-style geometry: objects built from one another, redrawn when a free point moves. */
@@ -134,6 +134,8 @@ export type ConstructionFigure = {
   kind: "construction";
   objects: ConstructionObject[];
   view?: GraphView;
+  /** A physics scene's settings (lib/figures/physicsScene.ts): kept on the figure it built, so it reopens in the physics editor. */
+  scene?: import("./physicsScene").PhysicsParams;
   alt?: string;
 };
 

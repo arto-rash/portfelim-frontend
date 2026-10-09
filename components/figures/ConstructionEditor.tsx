@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { EyeOff, Maximize2, Trash2, Undo2 } from "lucide-react";
+import { EyeOff, Maximize2, MousePointer2, Ruler, Trash2, Undo2 } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
   CONSTRUCTION_SIZE,
@@ -9,6 +9,11 @@ import {
   defaultLabel,
   evaluate,
   isPointType,
+  cevianObjects,
+  measure,
+  measureText,
+  nextId,
+  nextPointId,
   renderConstruction,
   visiblePart,
   type Ci,
@@ -17,7 +22,10 @@ import {
   type Value,
 } from "@/lib/figures/construction";
 import { FILLS, FILL_NAMES, type FillName } from "@/lib/figures/svg";
-import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView } from "@/lib/figures/types";
+import { DEFAULT_SHAPE_DIMS } from "@/lib/figures/shape";
+import { PLACEABLE, shapeObjects } from "@/lib/figures/shapeToConstruction";
+import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView, PlaneShape } from "@/lib/figures/types";
+import { NumberField } from "./NumberField";
 
 /**
  * Building an olympiad figure the way it is described: "take the midpoint
@@ -31,7 +39,8 @@ import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphVie
  */
 
 type Pick = "pt" | "ln" | "ci" | "path" | "seg";
-type Tool = { type: ConstructionType | "move" | "point"; picks: Pick[] };
+import type { Cevian } from "@/lib/figures/construction";
+type Tool = { type: ConstructionType | "move" | "point" | "shape" | "cevian"; picks: Pick[]; shape?: PlaneShape; cevian?: Cevian };
 
 const TOOLS: Record<string, Tool> = {
   move: { type: "move", picks: [] },
@@ -48,7 +57,9 @@ const TOOLS: Record<string, Tool> = {
   bisector: { type: "bisector", picks: ["pt", "pt", "pt"] },
   perp_bisector: { type: "perp_bisector", picks: ["pt", "pt"] },
   tangent: { type: "tangent", picks: ["pt", "ci"] },
-  circle: { type: "circle", picks: ["pt", "pt"] },
+  // A circle as one draws it: the centre, then out to the radius (shown as it grows).
+  circle: { type: "circle_r", picks: ["pt"] },
+  circle_pt: { type: "circle", picks: ["pt", "pt"] },
   circumcircle: { type: "circumcircle", picks: ["pt", "pt", "pt"] },
   incircle: { type: "incircle", picks: ["pt", "pt", "pt"] },
   polygon: { type: "polygon", picks: [] },
@@ -66,16 +77,31 @@ const TOOLS: Record<string, Tool> = {
   ground: { type: "ground", picks: ["ln"] },
   lens: { type: "lens", picks: ["pt"] },
   mirror: { type: "mirror", picks: ["pt", "pt"] },
+  // Ready figures, placed with the sizes set for them.
+  ...Object.fromEntries(PLACEABLE.map(({ shape }) => [`shape_${shape}`, { type: "shape", picks: [], shape } as Tool])),
+  // A triangle's bisector, median, altitude as segments from a vertex to the opposite side.
+  bisector_seg: { type: "cevian", picks: ["pt", "seg"], cevian: "bisector" },
+  median_seg: { type: "cevian", picks: ["pt", "seg"], cevian: "median" },
+  altitude_seg: { type: "cevian", picks: ["pt", "seg"], cevian: "altitude" },
 };
 
 const GROUPS: [string, string[]][] = [
+  ["shapes", PLACEABLE.map(({ shape }) => `shape_${shape}`)],
   ["point", ["point", "midpoint", "intersection", "foot", "reflection"]],
   ["line", ["segment", "line", "ray", "perpendicular", "parallel", "bisector", "perp_bisector", "tangent", "polygon"]],
-  ["circle", ["circle", "circumcircle", "incircle"]],
-  ["centre", ["centroid", "orthocenter", "incenter", "circumcenter"]],
+  ["circle", ["circle", "circle_pt", "circumcircle", "incircle"]],
+  ["triangle", ["bisector_seg", "median_seg", "altitude_seg", "centroid", "orthocenter", "incenter", "circumcenter"]],
   ["mark", ["ticks", "angle_mark", "right_mark"]],
-  ["physics", ["vector", "body", "ball", "incline", "ground", "lens", "mirror"]],
 ];
+/** Physics objects: shown when the drawing is a physics one (the physics editor sends it here for free editing). */
+const PHYSICS_GROUP: [string, string[]] = ["physics", ["vector", "body", "ball", "incline", "ground", "lens", "mirror"]];
+const PHYSICS_TYPES = new Set(PHYSICS_GROUP[1].concat(["focus"]));
+
+/** Objects that measure something (a length, a radius, an angle) the teacher may show on the figure. */
+const MEASURABLE = new Set(["segment", "circle", "circle_r", "circumcircle", "incircle", "angle_mark", "vector"]);
+
+/** A radius as one would say it: whole halves when it is not small, tenths when it is. */
+const snapRadius = (r: number) => (r >= 2 ? Math.max(0.5, Math.round(r * 2) / 2) : Math.max(0.1, Math.round(r * 10) / 10));
 
 /** Objects with a number of their own, edited in the list: an angle, a focal length, a size, a radius. */
 const VALUED: Partial<Record<ConstructionType, { step: number; unit: string }>> = {
@@ -104,25 +130,6 @@ export const CONSTRUCTION_STARTER: ConstructionFigure = {
   ],
 };
 
-const ID = /^[A-Za-z][A-Za-z0-9_']{0,11}$/;
-
-/** The next free capital: A…Z, then A1, B1… */
-function nextPointId(objects: ConstructionObject[]): string {
-  const used = new Set(objects.map((o) => o.id));
-  for (let n = 0; ; n++) {
-    for (let c = 65; c <= 90; c++) {
-      const id = String.fromCharCode(c) + (n ? String(n) : "");
-      if (!used.has(id)) return id;
-    }
-  }
-}
-
-function nextId(objects: ConstructionObject[], prefix: string, wish?: string): string {
-  const used = new Set(objects.map((o) => o.id));
-  if (wish && ID.test(wish) && !used.has(wish)) return wish;
-  for (let n = 1; ; n++) if (!used.has(`${prefix}${n}`)) return `${prefix}${n}`;
-}
-
 /** An object and everything built on it, in turn. */
 function withDependents(objects: ConstructionObject[], id: string): Set<string> {
   const gone = new Set([id]);
@@ -133,6 +140,9 @@ function withDependents(objects: ConstructionObject[], id: string): Set<string> 
 const r1 = (n: number) => Math.round(n * 100) / 100;
 
 export function ConstructionEditor({ figure, onChange }: { figure: ConstructionFigure; onChange: (next: ConstructionFigure) => void }) {
+  // A physics drawing (bodies, forces, lenses) gets the physics tools too.
+  const physics = figure.objects.some((o) => PHYSICS_TYPES.has(o.type));
+  const groups = physics ? [...GROUPS, PHYSICS_GROUP] : GROUPS;
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<ConstructionObject[][]>([]);
@@ -141,6 +151,12 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const [picks, setPicks] = useState<{ id: string; at: [number, number] }[]>([]);
   const [drag, setDrag] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  /** The cursor over the paper, for the live preview of what the tool is making. */
+  const [hover, setHover] = useState<[number, number] | null>(null);
+  /** Sizes for the ready figures, as the teacher set them. */
+  const [shapeDims, setShapeDims] = useState<Record<string, Record<string, number>>>(() =>
+    Object.fromEntries(PLACEABLE.map(({ shape }) => [shape, { ...(DEFAULT_SHAPE_DIMS[shape] as Record<string, number>) }])),
+  );
   const { width, height } = CONSTRUCTION_SIZE;
 
   // The paper stays where it is while editing; "fit" re-centres it.
@@ -233,6 +249,29 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       return;
     }
 
+    // A ready figure, centred where the click lands, with the sizes set for it.
+    if (spec.type === "shape" && spec.shape) {
+      const at = layout.unpx(x, y);
+      const placed = shapeObjects({ v: 1, kind: "shape", shape: spec.shape, dims: shapeDims[spec.shape] }, at.x, at.y, objects);
+      if (placed.length) commit([...objects, ...placed]);
+      return;
+    }
+
+    // A circle: its centre picked (or made), then the radius wherever the second click lands —
+    // or exactly through a point clicked there.
+    if (spec.type === "circle_r" && picks.length === 1) {
+      const centre = layout.values.get(picks[0].id);
+      if (centre?.kind === "pt") {
+        const through = hit(x, y, "pt");
+        const tv = through ? layout.values.get(through) : null;
+        const p = tv?.kind === "pt" ? tv : layout.unpx(x, y);
+        const r = tv?.kind === "pt" ? Math.round(Math.hypot(p.x - centre.x, p.y - centre.y) * 1000) / 1000 : snapRadius(Math.hypot(p.x - centre.x, p.y - centre.y));
+        if (r > 0) commit([...objects, { id: nextId(objects, "c"), type: "circle_r", refs: [picks[0].id], value: r }]);
+      }
+      setPicks([]);
+      return;
+    }
+
     // A body or a ball: on a point, resting on a line or slope (at a hidden sliding point), or on empty paper.
     if (spec.type === "body" || spec.type === "ball") {
       const at = hit(x, y, "pt");
@@ -272,9 +311,15 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     if (!id || picks.some((p) => p.id === id)) return;
 
     const chosen = [...picks, { id, at: [x, y] as [number, number] }];
-    if (spec.type === "polygon" || spec.type === "vector" || chosen.length < spec.picks.length) {
+    if (spec.type === "polygon" || spec.type === "vector" || spec.type === "circle_r" || chosen.length < spec.picks.length) {
       if (list !== objects) commit(list);
       setPicks(chosen);
+      return;
+    }
+
+    if (spec.type === "cevian" && spec.cevian) {
+      commit([...list, ...cevianObjects(spec.cevian, chosen[0].id, chosen[1].id, list)]);
+      setPicks([]);
       return;
     }
 
@@ -347,7 +392,10 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   function onPointerMove(e: React.PointerEvent) {
-    if (!drag) return;
+    if (!drag) {
+      if (tool !== "move") setHover(toPx(e));
+      return;
+    }
     const o = byId.get(drag);
     if (!o) return;
     const p = layout.unpx(...toPx(e));
@@ -366,7 +414,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   const edit = (id: string, patch: Partial<ConstructionObject>) => commit(objects.map((o) => (o.id === id ? { ...o, ...patch } : o)));
-  const style = (o: ConstructionObject, key: "dashed" | "hidden" | "arrow") => {
+  const style = (o: ConstructionObject, key: "dashed" | "hidden" | "arrow" | "measure") => {
     const s = { ...o.style, [key]: !o.style?.[key] };
     if (!s[key]) delete s[key];
     edit(o.id, { style: Object.keys(s).length ? s : undefined });
@@ -381,6 +429,12 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const hint =
     spec.type === "move"
       ? t("fig_c_hint_move")
+      : spec.type === "shape"
+        ? t("fig_c_hint_shape")
+        : spec.type === "circle_r"
+          ? t(picks.length === 1 ? "fig_c_hint_radius" : "fig_c_hint_centre")
+          : spec.type === "cevian"
+            ? t(picks.length === 1 ? "fig_c_pick_side" : "fig_c_pick_vertex_any")
       : spec.type === "point"
         ? t("fig_c_hint_point")
         : spec.type === "polygon"
@@ -411,8 +465,28 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     };
     for (const o of objects) if (o.style?.hidden) draw(layout.values.get(o.id), "#cbd5e1", 1.2, "3 4");
     for (const p of picks) draw(layout.values.get(p.id), "rgba(37,99,235,0.45)", 5);
+
+    // What the tool is about to make, following the cursor, with its length or radius.
+    const from = picks.length === 1 ? layout.values.get(picks[0].id) : undefined;
+    if (hover && from?.kind === "pt" && ["segment", "line", "ray", "circle", "circle_r", "vector", "mirror"].includes(spec.type)) {
+      const [ax, ay] = layout.px(from);
+      const [hx, hy] = hover;
+      const world = layout.unpx(hx, hy);
+      let len = Math.hypot(world.x - from.x, world.y - from.y);
+      const ring = spec.type === "circle" || spec.type === "circle_r";
+      if (spec.type === "circle_r") len = snapRadius(len);
+      const tag = (x: number, y: number, text: string) =>
+        `<text x="${x}" y="${y}" font-size="12" font-family="sans-serif" fill="none" stroke="#fff" stroke-width="3.5">${text}</text><text x="${x}" y="${y}" font-size="12" font-family="sans-serif" fill="#2563eb">${text}</text>`;
+      if (ring) {
+        parts.push(`<circle cx="${ax}" cy="${ay}" r="${len * layout.scale}" fill="none" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="5 4"/>`, `<line x1="${ax}" y1="${ay}" x2="${ax + (hx - ax) * (spec.type === "circle_r" ? (len * layout.scale) / (Math.hypot(hx - ax, hy - ay) || 1) : 1)}" y2="${ay + (hy - ay) * (spec.type === "circle_r" ? (len * layout.scale) / (Math.hypot(hx - ax, hy - ay) || 1) : 1)}" stroke="#2563eb" stroke-width="1.2"/>`);
+        parts.push(tag((ax + hx) / 2 + 6, (ay + hy) / 2 - 6, measureText({ kind: "radius", value: len })));
+      } else {
+        parts.push(`<line x1="${ax}" y1="${ay}" x2="${hx}" y2="${hy}" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+        parts.push(tag((ax + hx) / 2 + 6, (ay + hy) / 2 - 6, measureText({ kind: "length", value: len })));
+      }
+    }
     return parts.join("");
-  }, [objects, picks, layout, width, height]);
+  }, [objects, picks, layout, width, height, hover, spec.type]);
 
   const label = (o: ConstructionObject) => t(`fig_c_${o.type}` as MessageKey);
   const refsOf = (o: ConstructionObject) => (o.refs ?? []).map((r) => defaultLabel(byId.get(r) ?? { id: r, type: "point" }) || r).join(", ");
@@ -421,10 +495,12 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <ToolButton active={tool === "move"} onClick={() => (choose("move"), setGroup(null))}>
-          {t("fig_c_move")}
+          <span className="inline-flex items-center gap-1">
+            <MousePointer2 size={12} /> {t("fig_c_move")}
+          </span>
         </ToolButton>
         <span className="mx-0.5 h-4 w-px bg-slate-200" />
-        {GROUPS.map(([g, tools]) => (
+        {groups.map(([g, tools]) => (
           <ToolButton key={g} active={group === g || tools.includes(tool)} onClick={() => (setGroup(group === g ? null : g), choose(tools[0]))}>
             {t(`fig_cg_${g}` as MessageKey)}
           </ToolButton>
@@ -441,7 +517,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       {/* Always there, so choosing a group never moves the drawing under the cursor. */}
       <div className="flex min-h-[1.375rem] flex-wrap gap-1">
         {group &&
-          GROUPS.find(([g]) => g === group)![1].map((name) => (
+          groups.find(([g]) => g === group)?.[1].map((name) => (
             <button
               key={name}
               type="button"
@@ -453,6 +529,25 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
           ))}
       </div>
 
+      {/* The sizes of the figure about to be placed. */}
+      {spec.type === "shape" && spec.shape && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          {PLACEABLE.find((x) => x.shape === spec.shape)!.dims.map((key) => (
+            <label key={key} className="flex items-center gap-1">
+              <span className="italic">{key}</span>
+              <NumberField
+                value={shapeDims[spec.shape!]?.[key]}
+                min={key === "n" ? 3 : 0.1}
+                max={key === "n" ? 12 : 50}
+                onChange={(n) => setShapeDims((d) => ({ ...d, [spec.shape!]: { ...d[spec.shape!], [key]: key === "n" ? Math.round(n) : n } }))}
+                className="w-16"
+                ariaLabel={key}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+
       <div className="relative max-w-[480px]">
         <div
           ref={box}
@@ -461,6 +556,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
           onPointerMove={onPointerMove}
           onPointerUp={() => setDrag(null)}
           onPointerCancel={() => setDrag(null)}
+          onPointerLeave={() => setHover(null)}
           className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${drag ? "cursor-grabbing" : tool === "move" ? "cursor-default" : "cursor-crosshair"}`}
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
@@ -487,6 +583,29 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
                   {o.refs?.length ? <span className="text-slate-400"> · {refsOf(o)}</span> : null}
                   {!layout.values.has(o.id) && !["ticks", "angle_mark", "right_mark"].includes(o.type) && <span className="text-amber-600"> · {t("fig_c_undefined")}</span>}
                 </span>
+                {(() => {
+                  const m = MEASURABLE.has(o.type) ? measure(o, layout.values) : null;
+                  return m ? <span className="shrink-0 tabular-nums text-slate-500">{measureText(m)}</span> : null;
+                })()}
+                {MEASURABLE.has(o.type) && (
+                  <button type="button" title={t("fig_c_measure")} onClick={() => style(o, "measure")} className={`rounded p-0.5 ${o.style?.measure ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
+                    <Ruler size={13} />
+                  </button>
+                )}
+                {["segment", "ray", "line"].includes(o.type) && (o.refs?.length ?? 0) === 2 && (
+                  <select
+                    value={o.type}
+                    aria-label={t("fig_c_kind_segment")}
+                    onChange={(e) => edit(o.id, { type: e.target.value as ConstructionType })}
+                    className="rounded border border-slate-200 bg-white px-1 py-0.5"
+                  >
+                    {(["segment", "ray", "line"] as const).map((k) => (
+                      <option key={k} value={k}>
+                        {t(`fig_c_kind_${k}`)}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {COUNTED.has(o.type) && (
                   <select value={o.value ?? 1} onChange={(e) => edit(o.id, { value: Number(e.target.value) })} className="rounded border border-slate-200 bg-white px-1 py-0.5">
                     {[1, 2, 3].map((n) => (
@@ -499,13 +618,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
                 {VALUED[o.type] && (
                   <label className="flex items-center gap-0.5 text-slate-400">
                     {VALUED[o.type]!.unit === "°" ? "" : VALUED[o.type]!.unit}
-                    <input
-                      type="number"
-                      step={VALUED[o.type]!.step}
-                      value={o.value ?? ""}
-                      onChange={(e) => edit(o.id, { value: e.target.value === "" ? undefined : Number(e.target.value) })}
-                      className="w-16 rounded border border-slate-200 bg-white px-1 py-0.5 text-slate-700"
-                    />
+                    <NumberField value={o.value} onChange={(value) => edit(o.id, { value })} className="w-16 !px-1 !py-0.5" ariaLabel={VALUED[o.type]!.unit || o.type} />
                     {VALUED[o.type]!.unit === "°" ? "°" : ""}
                   </label>
                 )}

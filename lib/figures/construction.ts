@@ -437,6 +437,33 @@ export function visiblePart(l: Ln, px: (p: Pt) => [number, number], width: numbe
 export const defaultLabel = (o: ConstructionObject) =>
   o.label !== undefined ? o.label : /^[A-Z][0-9']*$/.test(o.id) ? o.id : o.type === "focus" ? "F" : "";
 
+/**
+ * What an object measures: a segment its length, a circle its radius, an
+ * angle mark its angle in degrees — in the figure's own units, so a triangle
+ * drawn with sides 3, 4, 5 reads 3, 4, 5.
+ */
+export function measure(o: ConstructionObject, values: Map<string, Value>): { kind: "length" | "radius" | "angle"; value: number } | null {
+  const v = values.get(o.id);
+  if (o.type === "angle_mark" || o.type === "right_mark") {
+    const [a, c, b] = (o.refs ?? []).map((r) => values.get(r));
+    if (a?.kind !== "pt" || c?.kind !== "pt" || b?.kind !== "pt") return null;
+    const u = Math.atan2(a.y - c.y, a.x - c.x);
+    const w = Math.atan2(b.y - c.y, b.x - c.x);
+    let deg = Math.abs(((w - u) * 180) / Math.PI) % 360;
+    if (deg > 180) deg = 360 - deg;
+    return { kind: "angle", value: deg };
+  }
+  if (v?.kind === "ln" && v.extent === "segment") return { kind: "length", value: dist(v.a, v.b) };
+  if (v?.kind === "ci") return { kind: "radius", value: v.r };
+  return null;
+}
+
+/** A measure as written on the figure: "5", "2,5", "r = 3", "60°". */
+export function measureText(m: { kind: "length" | "radius" | "angle"; value: number }): string {
+  const n = (x: number, d: number) => String(Math.round(x * 10 ** d) / 10 ** d).replace(".", ",");
+  return m.kind === "angle" ? `${n(m.value, 1)}°` : m.kind === "radius" ? `r = ${n(m.value, 2)}` : n(m.value, 2);
+}
+
 export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION_SIZE.width, height = CONSTRUCTION_SIZE.height): Rendered {
   const { values, px, scale } = constructionLayout(fig, width, height);
   const fills: string[] = [];
@@ -449,6 +476,13 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
   const later: (() => string)[] = [];
 
   const visible = fig.objects.filter((o) => !o.style?.hidden);
+  /** What is written beside an object: the teacher's label, else — when asked — its measure. */
+  const textOf = (o: ConstructionObject): string | undefined => {
+    if (o.label) return o.label;
+    if (!o.style?.measure) return undefined;
+    const m = measure(o, values);
+    return m ? measureText(m) : undefined;
+  };
   const shownPoints = visible.filter((o) => isPointType(o.type) && values.get(o.id)?.kind === "pt");
   const centre = shownPoints.length
     ? shownPoints.reduce((s, o) => {
@@ -510,7 +544,8 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       if (o.style?.fill && o.style.fill !== "none") fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style.fill, "none")}"/>`);
       strokes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.abs(ex - cx))}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
       // A circle's name (ω) sits just outside it, upper right.
-      if (o.label) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(o.label!), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
+      const circleText = textOf(o);
+      if (circleText) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(circleText), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
     } else if (v.kind === "pt" && (o.type === "body" || o.type === "ball")) {
       // A box or a ball at its point; resting on a surface (refs[1]) when given one.
       const anchor = values.get(o.refs?.[0] ?? "");
@@ -600,7 +635,8 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         strokes.push(head((part[0] + part[2]) / 2 + ux * 5, (part[1] + part[3]) / 2 + uy * 5, ux, uy, 9));
       }
       keepOff(...part);
-      if (o.label) later.push(() => placer.place((part[0] + part[2]) / 2, (part[1] + part[3]) / 2, prettyLabel(o.label!), { italic: /^[a-z]$/.test(o.label!) }));
+      const lineText = textOf(o);
+      if (lineText) later.push(() => placer.place((part[0] + part[2]) / 2, (part[1] + part[3]) / 2, prettyLabel(lineText), { italic: /^[a-z]$/.test(lineText) }));
     }
   }
 
@@ -643,11 +679,12 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
           const rr = 16 + k * 4;
           marks.push(`M${r2(vx + ux * rr)} ${r2(vy + uy * rr)}A${rr} ${rr} 0 0 ${sweep} ${r2(vx + wx * rr)} ${r2(vy + wy * rr)}`);
         }
-        if (o.label) {
+        const angleText = textOf(o);
+        if (angleText) {
           const bx = ux + wx;
           const by = uy + wy;
           const bl = Math.hypot(bx, by) || 1;
-          later.push(() => placer.place(vx + (bx / bl) * 32, vy + (by / bl) * 32 + 4, prettyLabel(o.label!), { size: 12, spots: [{ dx: 0, dy: 0, anchor: "middle" }, { dx: 0, dy: 10, anchor: "middle" }, { dx: 0, dy: -10, anchor: "middle" }] }));
+          later.push(() => placer.place(vx + (bx / bl) * 32, vy + (by / bl) * 32 + 4, prettyLabel(angleText), { size: 12, spots: [{ dx: 0, dy: 0, anchor: "middle" }, { dx: 0, dy: 10, anchor: "middle" }, { dx: 0, dy: -10, anchor: "middle" }] }));
         }
       }
     }
@@ -717,4 +754,50 @@ export function generalPosition(fig: ConstructionFigure): ConstructionFigure | n
     if (!unbuilt(next)) return next;
   }
   return null;
+}
+
+const ID = /^[A-Za-z][A-Za-z0-9_']{0,11}$/;
+
+/** The next free capital for a new point: A…Z, then A1, B1… */
+export function nextPointId(objects: ConstructionObject[]): string {
+  const used = new Set(objects.map((o) => o.id));
+  for (let n = 0; ; n++) {
+    for (let c = 65; c <= 90; c++) {
+      const id = String.fromCharCode(c) + (n ? String(n) : "");
+      if (!used.has(id)) return id;
+    }
+  }
+}
+
+/** A free id for a line, circle or mark: the wished one ("AB") when free, else prefix1, prefix2… */
+export function nextId(objects: ConstructionObject[], prefix: string, wish?: string): string {
+  const used = new Set(objects.map((o) => o.id));
+  if (wish && ID.test(wish) && !used.has(wish)) return wish;
+  for (let n = 1; ; n++) if (!used.has(`${prefix}${n}`)) return `${prefix}${n}`;
+}
+
+export type Cevian = "bisector" | "median" | "altitude";
+
+/**
+ * A triangle's bisector, median or altitude from a vertex to the opposite
+ * side, as a segment ending on it: the point where it meets the side (named)
+ * and the segment — and for an altitude, the right angle there. The side is
+ * a segment between the other two vertices.
+ */
+export function cevianObjects(kind: Cevian, vertex: string, side: string, list: ConstructionObject[]): ConstructionObject[] {
+  const s = list.find((o) => o.id === side);
+  const [p, q] = s?.refs ?? [];
+  if (!s || !p || !q || p === vertex || q === vertex) return [];
+  const foot = nextPointId(list);
+  const out: ConstructionObject[] = [];
+  if (kind === "median") out.push({ id: foot, type: "midpoint", refs: [side] });
+  else if (kind === "altitude") out.push({ id: foot, type: "foot", refs: [vertex, side] });
+  else {
+    const ray = nextId(list, "bis");
+    out.push({ id: ray, type: "bisector", refs: [p, vertex, q], style: { hidden: true } }, { id: foot, type: "intersection", refs: [ray, side], value: 0 });
+  }
+  const withFoot = [...list, ...out];
+  out.push({ id: nextId(withFoot, "s", `${vertex}${foot}`), type: "segment", refs: [vertex, foot] });
+  if (kind === "altitude") out.push({ id: nextId([...withFoot, ...out], "m"), type: "right_mark", refs: [vertex, foot, q] });
+  return out;
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, generalPosition, renderConstruction, unbuilt } from "./construction";
+import { cevianObjects, evaluate, generalPosition, measure, measureText, renderConstruction, unbuilt } from "./construction";
 import type { ConstructionFigure, ConstructionObject } from "./types";
 
 const ABC: ConstructionObject[] = [
@@ -151,4 +151,44 @@ test("physics: a slope rises at its angle, a lens has its foci, a body sits on i
   assert.deepEqual(at(v, "F2"), [7, 0]);
   const g = v.get("g") as { a: { x: number }; b: { y: number } };
   assert.ok(Math.abs(g.a.x - mx) < 1e-3, "forces start at the body");
+});
+
+test("a bisector to the opposite side divides it as the adjacent sides; a median halves it; an altitude stands square", () => {
+  const tri: ConstructionObject[] = [
+    { id: "A", type: "point", x: 1, y: 4 },
+    { id: "B", type: "point", x: 0, y: 0 },
+    { id: "C", type: "point", x: 7, y: 0 },
+    { id: "BC", type: "segment", refs: ["B", "C"] },
+  ];
+  const dist = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+  const pt = (v: Map<string, unknown>, id: string) => v.get(id) as { x: number; y: number };
+
+  const bis = cevianObjects("bisector", "A", "BC", tri);
+  let v = evaluate([...tri, ...bis]);
+  const D = pt(v, bis.find((o) => o.type === "intersection")!.id);
+  // Angle bisector theorem: BD / DC = AB / AC.
+  assert.ok(Math.abs(dist(pt(v, "B"), D) / dist(D, pt(v, "C")) - dist(pt(v, "A"), pt(v, "B")) / dist(pt(v, "A"), pt(v, "C"))) < 1e-9);
+  const seg = bis.find((o) => o.type === "segment")!;
+  assert.deepEqual(seg.refs, ["A", D === undefined ? "" : bis.find((o) => o.type === "intersection")!.id]);
+  assert.equal(bis.find((o) => o.type === "bisector")!.style?.hidden, true);
+
+  const med = cevianObjects("median", "A", "BC", tri);
+  v = evaluate([...tri, ...med]);
+  assert.deepEqual(at(v, med[0].id), [3.5, 0]);
+
+  const alt = cevianObjects("altitude", "A", "BC", tri);
+  v = evaluate([...tri, ...alt]);
+  assert.deepEqual(at(v, alt[0].id), [1, 0]);
+  assert.equal(Math.round(measure(alt.find((o) => o.type === "right_mark")!, v)!.value), 90);
+
+  // A "side" through the vertex itself is no opposite side.
+  assert.deepEqual(cevianObjects("median", "B", "BC", tri), []);
+});
+
+test("measures read as written on paper", () => {
+  const v = evaluate([{ id: "A", type: "point", x: 0, y: 0 }, { id: "B", type: "point", x: 3, y: 4 }, { id: "AB", type: "segment", refs: ["A", "B"] }, { id: "c", type: "circle_r", refs: ["A"], value: 2.5 }]);
+  assert.equal(measureText(measure({ id: "AB", type: "segment", refs: ["A", "B"] }, v)!), "5");
+  assert.equal(measureText(measure({ id: "c", type: "circle_r", refs: ["A"], value: 2.5 }, v)!), "r = 2,5");
+  const svg = renderConstruction({ v: 1, kind: "construction", objects: [{ id: "A", type: "point", x: 0, y: 0 }, { id: "B", type: "point", x: 3, y: 4 }, { id: "AB", type: "segment", refs: ["A", "B"], style: { measure: true } }] }).svg;
+  assert.ok(svg.includes(">5</text>"), "the length is written on the segment");
 });
