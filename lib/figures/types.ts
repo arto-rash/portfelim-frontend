@@ -4,11 +4,14 @@
  * as a PNG for PDF and Word (app/api/figure).
  */
 
-export type GraphFunction = { expr: string; label?: string; dashed?: boolean; domain?: [number, number] };
+/** A curve's line as the teacher chose it; without one, each curve gets its own by its place. */
+export type LineStyle = "solid" | "dashed" | "dotted";
+export type CurveColor = "blue" | "red" | "green" | "purple" | "orange" | "black";
+export type GraphFunction = { expr: string; label?: string; dashed?: boolean; line?: LineStyle; color?: CurveColor; domain?: [number, number] };
 export type GraphPoint = { x: number; y: number; label?: string };
 export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
 /** A broken line through given points: motion graphs (v–t, s–t) and other data. */
-export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean };
+export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean; line?: LineStyle; color?: CurveColor };
 import type { FillName } from "./svg";
 
 export type GraphView = { xmin: number; xmax: number; ymin: number; ymax: number };

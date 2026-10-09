@@ -49,12 +49,15 @@ export function ExpressionInput({
   onChange,
   invalid = false,
   placeholder,
+  compact = false,
 }: {
   /** The engine's form, e.g. "x^2-4x+3". */
   value: string;
   onChange: (expr: string) => void;
   invalid?: boolean;
   placeholder?: string;
+  /** A small field without the button row — for a curve's name. */
+  compact?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const field = useRef<Field | null>(null);
@@ -80,7 +83,7 @@ export function ExpressionInput({
       mf.setAttribute("math-virtual-keyboard-policy", "manual");
       if (placeholder) mf.setAttribute("placeholder", placeholder);
       mf.style.width = "100%";
-      mf.style.fontSize = "1.15rem";
+      mf.style.fontSize = compact ? "0.95rem" : "1.15rem";
       mf.style.padding = "2px 6px";
       mf.style.border = "none";
       mf.style.setProperty("--contains-highlight-background-color", "transparent");
@@ -102,7 +105,7 @@ export function ExpressionInput({
     return () => {
       active = false;
     };
-  }, [placeholder]);
+  }, [placeholder, compact]);
 
   // A value changed from outside (another control, an undo) is shown.
   useEffect(() => {
@@ -122,13 +125,13 @@ export function ExpressionInput({
   }
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className={compact ? "w-40 shrink-0" : "min-w-0 flex-1"}>
       <div
         ref={host}
         data-expression-input
-        className={`min-h-[2.25rem] rounded border bg-white ${invalid ? "border-red-300" : "border-slate-200 focus-within:border-brand-500"}`}
+        className={`${compact ? "min-h-[2rem]" : "min-h-[2.25rem]"} rounded border bg-white ${invalid ? "border-red-300" : "border-slate-200 focus-within:border-brand-500"}`}
       />
-      <div className="mt-1 flex flex-wrap gap-1">
+      {!compact && <div className="mt-1 flex flex-wrap gap-1">
         {BUTTONS.map((b) => (
           <button
             key={b.label}
@@ -141,7 +144,7 @@ export function ExpressionInput({
             {b.label}
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

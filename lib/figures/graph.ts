@@ -1,6 +1,6 @@
 import { tryCompile, type Fn } from "./expr";
 import type { GraphFigure, GraphView, Rendered } from "./types";
-import { CURVES, DASHES, FILLS, FONT, GRID, INK, LabelPlacer, MUTED, fillOf, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
+import { FILLS, FONT, curveLook, GRID, INK, LabelPlacer, MUTED, fillOf, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
 /**
  * Function graphs the way a textbook prints them: axes through the origin
@@ -380,9 +380,9 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     const segments = sampleCurve(fn, layout, f.domain);
     const d = segments.map((seg) => "M" + seg.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")).join("");
     if (!d) continue;
-    const dash = f.dashed ? DASHES[1] : DASHES[index % DASHES.length];
+    const { color, dash } = curveLook(index, f);
     parts.push(
-      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="${CURVES[index % CURVES.length]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
     );
 
     // The label goes where the curve is comfortably inside the window and
@@ -403,7 +403,7 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
         const open: Spot[] = rising
           ? [{ dx: -8, dy: -10, anchor: "end" }, { dx: 8, dy: 16, anchor: "start" }, { dx: 8, dy: -10, anchor: "start" }, { dx: -8, dy: 18, anchor: "end" }]
           : [{ dx: 8, dy: -10, anchor: "start" }, { dx: -8, dy: 16, anchor: "end" }, { dx: -8, dy: -10, anchor: "end" }, { dx: 8, dy: 18, anchor: "start" }];
-        curveLabels.push(placer.place(x, y, prettyLabel(f.label), { spots: open, fill: CURVES[index % CURVES.length], italic: true }));
+        curveLabels.push(placer.place(x, y, prettyLabel(f.label), { spots: open, fill: color, italic: true }));
       }
     }
   }
@@ -414,9 +414,9 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     if (seg.points.length < 2) continue;
     const index = offset + si;
     const at = seg.points.map(([x, y]) => px(x, y));
-    const dash = seg.dashed ? DASHES[1] : DASHES[index % DASHES.length];
+    const { color, dash } = curveLook(index, seg);
     parts.push(
-      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="${CURVES[index % CURVES.length]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
     );
     // Corners are where a motion changes: a small dot each, kept clear of labels.
     for (const [x, y] of at) placer.block({ x0: x - 3, y0: y - 3, x1: x + 3, y1: y + 3 });
@@ -426,7 +426,7 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
       for (let i = 1; i < at.length - 1; i++) if (Math.hypot(at[i + 1][0] - at[i][0], at[i + 1][1] - at[i][1]) > Math.hypot(at[best + 1][0] - at[best][0], at[best + 1][1] - at[best][1])) best = i;
       const mx = (at[best][0] + at[best + 1][0]) / 2;
       const my = (at[best][1] + at[best + 1][1]) / 2;
-      curveLabels.push(placer.place(mx, my, prettyLabel(seg.label), { italic: true, fill: CURVES[index % CURVES.length], spots: [{ dx: 0, dy: -9, anchor: "middle" }, { dx: 0, dy: 18, anchor: "middle" }, { dx: 8, dy: -8, anchor: "start" }, { dx: -8, dy: -8, anchor: "end" }] }));
+      curveLabels.push(placer.place(mx, my, prettyLabel(seg.label), { italic: true, fill: color, spots: [{ dx: 0, dy: -9, anchor: "middle" }, { dx: 0, dy: 18, anchor: "middle" }, { dx: 8, dy: -8, anchor: "start" }, { dx: -8, dy: -8, anchor: "end" }] }));
     }
   }
 

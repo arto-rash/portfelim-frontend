@@ -1,11 +1,98 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import katex from "katex";
 
-function MathView({ node, selected }: NodeViewProps) {
+type Field = HTMLElement & { value: string; executeCommand?: (cmd: string) => void; menuItems?: unknown[] };
+
+/**
+ * A formula in the text. Clicked, it turns into a formula field right where
+ * it stands (MathLive, as in the Σ dialog): Enter or a click elsewhere keeps
+ * the change, Esc drops it, emptying it removes the formula.
+ */
+function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos }: NodeViewProps) {
   const latex = (node.attrs.latex as string) || "";
+  const [editing, setEditing] = useState(false);
+  const host = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    let active = true;
+    let mf: Field | null = null;
+    let done = false;
+
+    const finish = (keep: boolean) => {
+      if (done || !mf) return;
+      done = true;
+      const value = mf.value.trim();
+      setEditing(false);
+      if (keep && value === "") deleteNode();
+      else if (keep && value !== latex) updateAttributes({ latex: value });
+      // The caret goes on after the formula, so typing simply continues.
+      const pos = typeof getPos === "function" ? getPos() : undefined;
+      if (typeof pos === "number") editor.chain().focus(keep && value === "" ? pos : pos + node.nodeSize).run();
+    };
+
+    import("mathlive").then((mod) => {
+      if (!active || !host.current) return;
+      const MFE = (mod as { MathfieldElement?: { fontsDirectory: string | null; soundsDirectory: string | null } }).MathfieldElement;
+      if (MFE) {
+        MFE.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive/dist/fonts/";
+        MFE.soundsDirectory = null;
+      }
+      mf = document.createElement("math-field") as Field;
+      mf.value = latex;
+      mf.setAttribute("math-virtual-keyboard-policy", "manual");
+      mf.style.display = "inline-block";
+      mf.style.minWidth = "3em";
+      mf.style.fontSize = "1.05em";
+      mf.style.padding = "0 4px";
+      mf.style.border = "1px solid var(--color-brand-500, #6366f1)";
+      mf.style.borderRadius = "6px";
+      mf.style.setProperty("--contains-highlight-background-color", "transparent");
+      mf.style.setProperty("--selection-background-color", "var(--brand-100)");
+      try {
+        mf.menuItems = [];
+      } catch {
+        /* older MathLive */
+      }
+      mf.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          finish(false);
+        }
+      });
+      mf.addEventListener("focusout", () => finish(true));
+      host.current.replaceChildren(mf);
+      requestAnimationFrame(() => {
+        mf?.focus();
+        try {
+          mf?.executeCommand?.("moveToMathfieldEnd");
+        } catch {
+          /* noop */
+        }
+      });
+    });
+    return () => {
+      active = false;
+    };
+    // Set up once per editing session; the latest props are read when it ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing]);
+
+  if (editing) {
+    return (
+      <NodeViewWrapper as="span" className="math-node-wrap">
+        <span ref={host} contentEditable={false} className="math-node math-node--editing" />
+      </NodeViewWrapper>
+    );
+  }
+
   let html = "";
   try {
     html = katex.renderToString(latex, { throwOnError: false, displayMode: false });
@@ -18,6 +105,8 @@ function MathView({ node, selected }: NodeViewProps) {
       <span
         contentEditable={false}
         className={`math-node${selected ? " math-node--selected" : ""}`}
+        title={editor.isEditable ? "✎" : undefined}
+        onMouseUp={() => editor.isEditable && setEditing(true)}
         dangerouslySetInnerHTML={{ __html: html || `$${latex}$` }}
       />
     </NodeViewWrapper>
@@ -51,7 +140,11 @@ export const MathInline = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(MathView);
+    return ReactNodeViewRenderer(MathView, {
+      // Keys and clicks inside the formula field are the field's, not the text editor's.
+      stopEvent: ({ event }) => !!(event.target as HTMLElement | null)?.closest?.("math-field, .math-node--editing"),
+      ignoreMutation: () => true,
+    });
   },
 
   // Backspace right after an equation deletes it in one press (and Delete before it).

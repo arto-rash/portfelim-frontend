@@ -5,6 +5,8 @@ import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ExpressionInput } from "./ExpressionInput";
 import { FillPicker } from "./FillPicker";
+import { LinePicker } from "./LinePicker";
+import { NumberField } from "./NumberField";
 import { paramsIn, tryCompile } from "@/lib/figures/expr";
 import { GRAPH_SIZE, autoView, graphLayout, paramStep, paramValues, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
@@ -40,6 +42,14 @@ function withParams(fig: GraphFigure): GraphFigure {
 
 const formatPoints = (pts: [number, number][]) => pts.map(([x, y]) => `(${x}; ${y})`).join(" ");
 const MAX_POINTS = 30;
+
+/** The same box without a width of its own: for fields that sit side by side in a row. */
+const fieldBox = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+
+/** How the i-th curve looks without a choice (lib/figures/svg.ts CURVES, DASHES), for the picker to show. */
+const COLOR_ORDER = ["blue", "red", "green", "purple", "orange"] as const;
+const LINE_ORDER = ["solid", "dashed", "dotted", "dashed", "dashed"] as const;
+const lineFallback = (i: number) => ({ line: LINE_ORDER[i % LINE_ORDER.length], color: COLOR_ORDER[i % COLOR_ORDER.length] });
 
 const input =
   "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
@@ -176,11 +186,11 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                     invalid={!!error}
                     placeholder={t("fig_expr_ph")}
                   />
-                  <input
+                  <ExpressionInput
+                    compact
                     value={f.label ?? ""}
-                    onChange={(e) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, label: e.target.value || undefined } : g)) })}
+                    onChange={(label) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, label: label || undefined } : g)) })}
                     placeholder={t("fig_label_ph")}
-                    className={`${input} mt-0.5 max-w-[10rem]`}
                   />
                   <button
                     type="button"
@@ -192,6 +202,14 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                   </button>
                 </div>
                 {error && <div className="mt-0.5 pl-9 text-xs text-red-600">{error}</div>}
+                <div className="mt-1 pl-9">
+                  <LinePicker
+                    line={f.line ?? (f.dashed ? "dashed" : undefined)}
+                    color={f.color}
+                    fallback={lineFallback(fi)}
+                    onChange={(look) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, ...look, dashed: undefined } : g)) })}
+                  />
+                </div>
               </div>
             );
           })}
@@ -227,7 +245,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
               const curve = (i: number) => functions[i]?.label || `y${i + 1} = ${functions[i]?.expr ?? ""}`;
               return (
                 <div key={ai} className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                  <select value={area.fn} onChange={(e) => patch({ fn: Number(e.target.value) })} className={`${input} max-w-[11rem]`}>
+                  <select value={area.fn} onChange={(e) => patch({ fn: Number(e.target.value) })} className={`${fieldBox} max-w-[11rem]`}>
                     {functions.map((_, i) => (
                       <option key={i} value={i}>
                         {curve(i)}
@@ -235,7 +253,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                     ))}
                   </select>
                   <span className="text-xs text-slate-400">{t("fig_area_and")}</span>
-                  <select value={area.other ?? ""} onChange={(e) => patch({ other: e.target.value === "" ? undefined : Number(e.target.value) })} className={`${input} max-w-[11rem]`}>
+                  <select value={area.other ?? ""} onChange={(e) => patch({ other: e.target.value === "" ? undefined : Number(e.target.value) })} className={`${fieldBox} max-w-[11rem]`}>
                     <option value="">{t("fig_area_axis")}</option>
                     {functions.map((_, i) =>
                       i === area.fn ? null : (
@@ -246,9 +264,9 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                     )}
                   </select>
                   <span className="text-xs text-slate-400">x:</span>
-                  <input type="number" step="0.5" value={area.from} onChange={(e) => patch({ from: Number(e.target.value) })} className={`${input} w-16`} />
+                  <NumberField value={area.from} onChange={(from) => patch({ from })} className="w-16" ariaLabel="x₁" />
                   <span className="text-xs text-slate-400">…</span>
-                  <input type="number" step="0.5" value={area.to} onChange={(e) => patch({ to: Number(e.target.value) })} className={`${input} w-16`} />
+                  <NumberField value={area.to} onChange={(to) => patch({ to })} className="w-16" ariaLabel="x₂" />
                   <FillPicker compact value={area.fill} onChange={(fill) => patch({ fill })} />
                   <button type="button" aria-label={t("fig_remove")} onClick={() => set({ areas: figure.areas!.filter((_, k) => k !== ai) })} className="text-slate-400 hover:text-red-600">
                     <X size={15} />
@@ -290,9 +308,9 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                     className="w-40 accent-brand-600"
                   />
                   <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <input type="number" value={prm.min} onChange={(e) => Number(e.target.value) < prm.max && patch({ min: Number(e.target.value), value: Math.max(Number(e.target.value), prm.value) })} className={`${input} w-16`} />
+                    <NumberField value={prm.min} max={prm.max - 1e-9} onChange={(min) => patch({ min, value: Math.max(min, prm.value) })} className="w-16" ariaLabel="min" />
                     …
-                    <input type="number" value={prm.max} onChange={(e) => Number(e.target.value) > prm.min && patch({ max: Number(e.target.value), value: Math.min(Number(e.target.value), prm.value) })} className={`${input} w-16`} />
+                    <NumberField value={prm.max} min={prm.min + 1e-9} onChange={(max) => patch({ max, value: Math.min(max, prm.value) })} className="w-16" ariaLabel="max" />
                   </span>
                 </div>
               );
@@ -350,24 +368,12 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                 value={p.label ?? ""}
                 onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, label: e.target.value || undefined } : q)) })}
                 placeholder="A"
-                className={`${input} max-w-[6rem]`}
+                className={`${fieldBox} w-20`}
               />
               <span className="text-sm text-slate-400">(</span>
-              <input
-                type="number"
-                step="0.1"
-                value={p.x}
-                onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, x: Number(e.target.value) || 0 } : q)) })}
-                className={`${input} max-w-[5rem]`}
-              />
+              <NumberField value={p.x} onChange={(x) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, x } : q)) })} className="w-20" ariaLabel="x" />
               <span className="text-sm text-slate-400">;</span>
-              <input
-                type="number"
-                step="0.1"
-                value={p.y}
-                onChange={(e) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, y: Number(e.target.value) || 0 } : q)) })}
-                className={`${input} max-w-[5rem]`}
-              />
+              <NumberField value={p.y} onChange={(y) => set({ points: points.map((q, qi) => (qi === pi ? { ...q, y } : q)) })} className="w-20" ariaLabel="y" />
               <span className="text-sm text-slate-400">)</span>
               <button
                 type="button"
