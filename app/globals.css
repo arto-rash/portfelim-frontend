@@ -524,3 +524,21 @@ math-field::part(menu-toggle) {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Pictures inside question text: never wider than the column, kept in proportion, on the line they sit in. */
+.fa-content img.fa-picture,
+.ProseMirror img.picture-node {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+  margin: 4px 2px;
+  border-radius: 6px;
+}
+.ProseMirror img.picture-node {
+  cursor: pointer;
+}
+.ProseMirror img.picture-node--selected {
+  outline: 2px solid var(--color-brand-500, #6366f1);
+  outline-offset: 2px;
+}

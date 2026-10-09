@@ -641,6 +641,7 @@ function Editor() {
               )}
 
               <RichField
+                pictures
                 value={q.prompt}
                 onChange={(v) => patchQuestion(i, { prompt: v })}
                 rows={2}
@@ -834,6 +835,7 @@ function Editor() {
               <div className="mt-3">
                 <label className="block text-xs font-medium text-slate-500">{t("explanation_label")}</label>
                 <RichField
+                  pictures
                   value={q.explanation}
                   onChange={(v) => patchQuestion(i, { explanation: v })}
                   placeholder={t("explanation_ph")}

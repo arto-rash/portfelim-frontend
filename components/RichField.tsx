@@ -31,8 +31,12 @@ import {
   Sigma,
   Plus,
   Trash2,
+  ImageIcon,
+  Loader2,
 } from "lucide-react";
 import { MathInline } from "./editor/mathExtension";
+import { PICTURE_WIDTHS, PictureInline } from "./editor/pictureExtension";
+import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { useI18n } from "@/lib/i18n";
@@ -44,6 +48,8 @@ type Props = {
   placeholder?: string;
   className?: string;
   compact?: boolean;
+  /** Allow pictures inside the text (uploaded to our store): question text and explanations. */
+  pictures?: boolean;
 };
 
 function toEditorHtml(value: string): string {
@@ -66,11 +72,16 @@ const ListEscape = Extension.create({
   },
 });
 
-function RichFieldInner({ value, onChange, className, compact }: Props) {
+function RichFieldInner({ value, onChange, className, compact, pictures = false }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
   const [tableGrid, setTableGrid] = useState(false);
+  const [picture, setPicture] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
+  const pictureInput = useRef<HTMLInputElement>(null);
+  // The editor's paste and drop handlers are fixed when it is made; they reach the upload through this.
+  const uploadRef = useRef<(file: File, at?: number) => void>(() => {});
+  const picturesRef = useRef(pictures);
   // Toolbar is shown only while this field (editor or its toolbar) has focus,
   // so a page full of questions isn't a wall of toolbars.
   const [focused, setFocused] = useState(false);
@@ -78,7 +89,6 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
   // Keep onChange in a ref so the editor always calls the latest one without the
   // component depending on its identity — lets us memo away sibling re-renders.
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -100,8 +110,26 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
       TableHeader,
       TableCell,
       MathInline,
+      PictureInline,
       ListEscape,
     ],
+    // A picture pasted or dropped in is uploaded to our store and placed where it lands.
+    editorProps: {
+      handlePaste: (_view, event) => {
+        const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+        if (!file || !picturesRef.current) return false;
+        uploadRef.current(file);
+        return true;
+      },
+      handleDrop: (view, event) => {
+        const file = [...((event as DragEvent).dataTransfer?.files ?? [])].find((f) => f.type.startsWith("image/"));
+        if (!file || !picturesRef.current) return false;
+        // Where it was dropped, not where the cursor happened to be.
+        const at = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY })?.pos;
+        uploadRef.current(file, at);
+        return true;
+      },
+    },
     content: toEditorHtml(value),
     onUpdate: ({ editor }) => onChangeRef.current(editor.getHTML()),
   });
@@ -113,6 +141,13 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
       editor.commands.setContent(incoming, false);
     }
   }, [value, editor]);
+
+  // The editor reads these through refs: always the latest callback, setting and upload.
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    picturesRef.current = pictures;
+    uploadRef.current = (file, at) => void uploadPicture(file, at);
+  });
 
   if (!editor) return null;
   const e = editor;
@@ -130,6 +165,27 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
     setEq((s) => ({ ...s, open: false }));
   }
 
+  /** Our copy of the picture (resized, checked — the same upload as figure pictures), placed at the cursor. */
+  async function uploadPicture(file: File, at?: number) {
+    if (file.size > 5 * 1024 * 1024) {
+      setPicture({ busy: false, error: t("pic_too_big") });
+      return;
+    }
+    if (!editor) return;
+    setPicture({ busy: true, error: "" });
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const stored = await api.uploadFigurePicture(form);
+      const width = Math.min(PICTURE_WIDTHS.m, stored.width ?? PICTURE_WIDTHS.m);
+      const node = { type: "pictureInline", attrs: { file: stored.file, width } };
+      if (at !== undefined) editor.chain().focus().insertContentAt(Math.min(at, editor.state.doc.content.size), node).run();
+      else editor.chain().focus().insertContent(node).run();
+      setPicture({ busy: false, error: "" });
+    } catch {
+      setPicture({ busy: false, error: t("fig_picture_failed") });
+    }
+  }
   function openLink() {
     setLink({ open: true, url: (e.getAttributes("link").href as string) || "" });
   }
@@ -253,15 +309,53 @@ function RichFieldInner({ value, onChange, className, compact }: Props) {
         <Btn active={e.isActive("mathInline")} onClick={openEquation} title={t("tt_equation")}>
           <Sigma size={15} />
         </Btn>
+        {pictures && (
+          <Btn active={e.isActive("pictureInline")} onClick={() => pictureInput.current?.click()} title={t("tt_picture")}>
+            {picture.busy ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />}
+          </Btn>
+        )}
+        <input
+          ref={pictureInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="hidden"
+          onChange={(ev) => {
+            const file = ev.target.files?.[0];
+            ev.target.value = "";
+            if (file) void uploadPicture(file);
+          }}
+        />
       </div>
 
       {e.isActive("table") && <TableControls editor={e} t={t} />}
+      {e.isActive("pictureInline") && (
+        <div className="mb-1 flex flex-wrap items-center gap-1 text-xs text-slate-600" onMouseDown={(ev) => ev.preventDefault()}>
+          {(Object.entries(PICTURE_WIDTHS) as [keyof typeof PICTURE_WIDTHS, number][]).map(([size, width]) => (
+            <button
+              key={size}
+              type="button"
+              onClick={() => e.chain().focus().updateAttributes("pictureInline", { width }).run()}
+              className={`rounded border px-2 py-0.5 ${e.getAttributes("pictureInline").width === width ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white hover:border-slate-300"}`}
+            >
+              {t(`pic_size_${size}` as "pic_size_s")}
+            </button>
+          ))}
+          <button type="button" onClick={() => e.chain().focus().deleteSelection().run()} className="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-500 hover:text-red-600">
+            <Trash2 size={13} /> {t("fig_remove")}
+          </button>
+        </div>
+      )}
         </>
       )}
 
       <div className="rounded-lg border border-slate-200 focus-within:border-brand-500">
         <EditorContent editor={editor} />
       </div>
+      {picture.error && (
+        <p className="mt-1 text-xs text-red-600" role="alert">
+          {picture.error}
+        </p>
+      )}
 
       {eq.open && (
         <EquationModal
@@ -291,6 +385,7 @@ export const RichField = memo(
   (a, b) =>
     a.value === b.value &&
     a.compact === b.compact &&
+    a.pictures === b.pictures &&
     a.className === b.className &&
     a.placeholder === b.placeholder,
 );
