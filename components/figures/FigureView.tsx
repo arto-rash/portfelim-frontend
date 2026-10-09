@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { figurePictureUrl } from "@/lib/api";
 import { ExploreFigure } from "./ExploreFigure";
+import { ZoomableMap } from "./ZoomableMap";
 import { loadMap, mapReady } from "@/lib/figures/map";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
@@ -68,6 +69,9 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
   if (waiting) return <div data-figure="map" aria-busy="true" className={`${width} aspect-[2/1] animate-pulse rounded-lg border border-line bg-slate-50 ${className}`} />;
 
   if (!rendered) return null;
+
+  // A map on screen can always be looked at closer (paper gets the whole map).
+  if (figure?.kind === "map") return <ZoomableMap figure={figure} version={loaded} data-figure="map" className={`${width} ${className}`} />;
 
   // In the quiz, a figure the teacher left open to exploring: sliders, or a solid to turn.
   if (interactive && figure && ((figure.kind === "graph" && figure.explore && figure.params?.length) || (figure.kind === "solid" && figure.explore))) {

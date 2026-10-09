@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Hash, MapPin, PaintBucket, X } from "lucide-react";
 import { OptionSelect } from "@/components/teachers/OptionSelect";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { MAP_AREAS, MAP_FILLS, REGION_COUNTRIES, REGION_GROUPS, loadCities, loadCountries, loadMap, mapReady, mapLonLat, mapUnitAt, mapUnits, renderMap, type City } from "@/lib/figures/map";
+import { MAP_AREAS, MAP_FILLS, REGION_COUNTRIES, REGION_GROUPS, loadCities, loadCountries, loadMap, mapReady, mapLonLat, mapUnitAt, mapUnits, type City, type MapZoom } from "@/lib/figures/map";
+import { ZoomableMap } from "./ZoomableMap";
 import type { FillName } from "@/lib/figures/svg";
 import type { MapFigure, MapMarker, MapStyle } from "@/lib/figures/types";
 
@@ -36,7 +37,6 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
   const [tool, setTool] = useState<Tool>("fill");
   const [colour, setColour] = useState<Exclude<FillName, "none">>("red");
   const [hover, setHover] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadCountries(lang).then(setCountries, () => {});
@@ -57,8 +57,6 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
     };
   }, [figure]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` redraws once the data is in
-  const rendered = useMemo(() => (ready ? renderMap(figure) : null), [figure, ready, loaded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
   const units = useMemo(() => (ready ? mapUnits(figure, nameLang) : []), [figure.area, figure.detail, nameLang, ready, loaded]);
   const nameOf = (id: string) => units.find((u) => u.id === id)?.name ?? id;
@@ -69,22 +67,14 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
   const numbered = figure.numbered ?? [];
   const markers = figure.markers ?? [];
 
-  /** Where a pointer is on the map, in the drawing's own coordinates. */
-  const at = (e: React.MouseEvent): [number, number] | null => {
-    const r = box.current?.getBoundingClientRect();
-    if (!r || !rendered) return null;
-    return [((e.clientX - r.left) * rendered.width) / r.width, ((e.clientY - r.top) * rendered.height) / r.height];
-  };
-
-  const click = (e: React.MouseEvent) => {
-    const p = at(e);
-    if (!p) return;
+  /** A click on the map (at a point of the view on screen, however close it is). */
+  const click = (x: number, y: number, zoom: MapZoom) => {
     if (tool === "marker") {
-      const ll = mapLonLat(figure, p[0], p[1]);
+      const ll = mapLonLat(figure, x, y, zoom);
       if (ll) set({ markers: [...markers, { lon: ll[0], lat: ll[1], label: String.fromCharCode(65 + (markers.length % 26)), kind: "point" }] });
       return;
     }
-    const id = mapUnitAt(figure, p[0], p[1]);
+    const id = mapUnitAt(figure, x, y, zoom);
     if (!id) return;
     if (tool === "fill") {
       const had = fills.find((f) => f.id === id);
@@ -197,19 +187,16 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
       <p className="text-xs text-slate-500">{t(`fig_map_hint_${tool}` as MessageKey)}</p>
 
       <div className="max-w-[480px]">
-        {rendered ? (
-          <div
-            ref={box}
+        {ready ? (
+          <ZoomableMap
+            figure={figure}
+            version={loaded}
             data-figure-editor="map"
-            onClick={click}
-            onMouseMove={(e) => {
-              const p = at(e);
-              const id = p && tool !== "marker" ? mapUnitAt(figure, p[0], p[1]) : null;
+            onTap={click}
+            onHover={(p) => {
+              const id = p && tool !== "marker" ? mapUnitAt(figure, p.x, p.y, p.zoom) : null;
               setHover(id ? nameOf(id) : null);
             }}
-            onMouseLeave={() => setHover(null)}
-            className="cursor-crosshair overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-            dangerouslySetInnerHTML={{ __html: rendered.svg }}
           />
         ) : (
           <div className="flex aspect-[2/1] items-center justify-center rounded border border-slate-200 bg-white text-xs text-slate-400">

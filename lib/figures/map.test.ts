@@ -98,3 +98,25 @@ test("every country and area has its own map", async () => {
     assert.ok(r!.svg.includes('stroke="#1f2937"') || area.length > 2, `${area} outlined`);
   }
 });
+
+test("a closer look draws the map again: more names, the same places under the pointer", async () => {
+  const fig = map("AZ", { detail: "regions", names: true });
+  await loadMap(fig);
+  const names = (svg: string) => (svg.match(/<text/g) ?? []).length;
+  const whole = renderMap(fig)!;
+  // Four times closer, on Absheron (around Baku).
+  const [bx, by] = mapPoint(fig, 49.87, 40.41)!;
+  const zoom = { k: 4, x: bx - whole.width / 8, y: by - whole.height / 8 };
+  const close = renderMap(fig, zoom)!;
+  assert.equal(close.width, whole.width);
+  assert.ok(names(close.svg) > 3, "names inside the closer view");
+  const [zx, zy] = mapPoint(fig, 49.87, 40.41, zoom)!;
+  assert.ok(Math.abs(zx - whole.width / 2) < 1 && Math.abs(zy - whole.height / 2) < 1, "Baku sits in the middle");
+  assert.equal(mapUnitAt(fig, zx, zy, zoom), mapUnitAtLonLat(fig, 49.87, 40.41));
+  // Small rayons too small to name on the whole map get their names closer up.
+  const sumgayit = /Sumqayıt/;
+  assert.ok(!sumgayit.test(whole.svg) && sumgayit.test(close.svg), "Sumqayıt named only up close");
+  const t0 = performance.now();
+  for (let i = 0; i < 5; i++) renderMap(fig, { ...zoom, k: 4 + i * 0.1 });
+  console.log(`zoomed redraw ${((performance.now() - t0) / 5).toFixed(1)} ms`);
+});

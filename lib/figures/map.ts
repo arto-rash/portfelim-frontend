@@ -119,7 +119,7 @@ function needs(fig: MapFigure): string[] {
 export function mapReady(fig: MapFigure): boolean {
   if (!needs(fig).every((f) => files.has(f))) return false;
   if (!unitsOf(baseOf(fig), "countries").length) return false;
-  if (fig.style === "physical" && source.tile) return reliefTiles(fig).every((t) => tiles.has(t.file));
+  if (fig.style === "physical" && source.tile) return reliefTiles(fig, layout(fig).projection).every((t) => tiles.has(t.file));
   return true;
 }
 
@@ -129,7 +129,7 @@ export async function loadMap(fig: MapFigure): Promise<void> {
   const tile = source.tile;
   if (fig.style === "physical" && tile) {
     await Promise.all(
-      reliefTiles(fig)
+      reliefTiles(fig, layout(fig).projection)
         .filter((t) => !tiles.has(t.file))
         .map(async (t) => tiles.set(t.file, await tile(t.file))),
     );
@@ -201,8 +201,18 @@ function plateCarree(phi0: number): GeoProjection {
   return geoProjection(raw);
 }
 
+/**
+ * A closer look at a map: magnified k times, showing the part of the full
+ * drawing from (x, y) — in the full drawing's pixels — onwards. The map is
+ * drawn again for it, so names that did not fit at full size appear and
+ * lines stay fine; saved figures, PDF and Word always show the whole map.
+ */
+export type MapZoom = { k: number; x: number; y: number };
+
 type Layout = {
   projection: GeoProjection;
+  /** A fresh projection of the same kind, before fitting: the start of a zoomed one. */
+  build: () => GeoProjection;
   width: number;
   height: number;
   /** The units the map is about (coloured); the rest is drawn around them. */
@@ -234,10 +244,10 @@ function layout(fig: MapFigure): Layout {
   }
 
   const world_ = !members;
-  let projection: GeoProjection;
+  let build: () => GeoProjection;
   let plate: Layout["plate"];
   if (world_) {
-    projection = fig.style === "physical" ? plateCarree(0) : geoEqualEarth();
+    build = fig.style === "physical" ? () => plateCarree(0) : () => geoEqualEarth();
     if (fig.style === "physical") plate = { phi0: 0, lon0: 0 };
   } else {
     const [[w, s], [e, n]] = geoBounds(focus);
@@ -245,14 +255,15 @@ function layout(fig: MapFigure): Layout {
     const lon0 = w + span / 2;
     const mid = (s + n) / 2;
     if (fig.style === "physical") {
-      plate = { phi0: Math.max(-60, Math.min(60, mid)), lon0 };
-      projection = plateCarree(plate.phi0).rotate([-lon0, 0]);
+      const p = (plate = { phi0: Math.max(-60, Math.min(60, mid)), lon0 });
+      build = () => plateCarree(p.phi0).rotate([-lon0, 0]);
     } else if (Math.abs(mid) < 18 || s * n < 0) {
-      projection = geoMercator().rotate([-lon0, 0]);
+      build = () => geoMercator().rotate([-lon0, 0]);
     } else {
-      projection = geoConicConformal().rotate([-lon0, 0]).parallels([s + (n - s) / 6, n - (n - s) / 6]);
+      build = () => geoConicConformal().rotate([-lon0, 0]).parallels([s + (n - s) / 6, n - (n - s) / 6]);
     }
   }
+  const projection = build();
 
   // Fit the width; the height follows the area's shape, within bounds.
   const pad = world_ ? 4 : 14;
@@ -274,9 +285,33 @@ function layout(fig: MapFigure): Layout {
     [WIDTH, height],
   ]);
 
-  const out = { projection, width: WIDTH, height, members, plate };
+  const out = { projection, build, width: WIDTH, height, members, plate };
   layouts.set(key, out);
   return out;
+}
+
+const unzoomed = (z: MapZoom | undefined): z is undefined => !z || (z.k <= 1.0001 && Math.abs(z.x) < 0.01 && Math.abs(z.y) < 0.01);
+
+/** The map's projection, magnified and moved for a closer look. */
+function projectionOf(fig: MapFigure, zoom?: MapZoom): GeoProjection {
+  const l = layout(fig);
+  if (unzoomed(zoom)) return l.projection;
+  const [tx, ty] = l.projection.translate();
+  return l
+    .build()
+    .scale(l.projection.scale() * zoom.k)
+    .translate([(tx - zoom.x) * zoom.k, (ty - zoom.y) * zoom.k])
+    .clipExtent([
+      [0, 0],
+      [l.width, l.height],
+    ]);
+}
+
+/** A zoom kept inside the map: at least the whole of it, at most 16 times closer. */
+export function clampZoom(fig: MapFigure, z: MapZoom): MapZoom {
+  const { width, height } = layout(fig);
+  const k = Math.max(1, Math.min(16, z.k));
+  return { k, x: Math.max(0, Math.min(width - width / k, z.x)), y: Math.max(0, Math.min(height - height / k, z.y)) };
 }
 
 // ── Relief ─────────────────────────────────────────────────────
@@ -284,10 +319,10 @@ function layout(fig: MapFigure): Layout {
 type Tile = { file: string; x: number; y: number; w: number; h: number };
 
 /** The relief tiles a physical map shows, and where: the coarsest level that is still sharp at print size (twice the screen's). */
-function reliefTiles(fig: MapFigure): Tile[] {
+function reliefTiles(fig: MapFigure, projection: GeoProjection): Tile[] {
   const index = files.get("relief.json") as ReliefIndex | undefined;
   if (!index || !files.has(baseOf(fig))) return [];
-  const { projection, width, height, plate } = layout(fig);
+  const { width, height, plate } = layout(fig);
   if (!plate) return [];
   const k = projection.scale();
   const cos = Math.cos((plate.phi0 * Math.PI) / 180);
@@ -354,11 +389,12 @@ function hash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
-export function renderMap(fig: MapFigure): Rendered | null {
+export function renderMap(fig: MapFigure, zoom?: MapZoom): Rendered | null {
   if (!mapReady(fig)) return null;
   const lang: Lang = fig.lang ?? "az";
   const style = fig.style ?? "political";
-  const { projection, width, height, members } = layout(fig);
+  const { width, height, members } = layout(fig);
+  const projection = projectionOf(fig, zoom);
   const path = geoPath(projection).digits(1);
   const base = baseOf(fig);
   const world = unitsOf(base, "countries");
@@ -367,7 +403,7 @@ export function renderMap(fig: MapFigure): Rendered | null {
   const regions = regionData ? unitsOf(regionData, "regions") : [];
   const fills = new Map((fig.fills ?? []).map((f) => [f.id, f.fill]));
   const numbered = new Map((fig.numbered ?? []).map((n) => [n.id, n.n]));
-  const id = `m${hash(JSON.stringify(fig))}`;
+  const id = `m${hash(JSON.stringify(fig) + JSON.stringify(zoom ?? null))}`;
   const parts: string[] = [];
   const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
 
@@ -386,7 +422,7 @@ export function renderMap(fig: MapFigure): Rendered | null {
   const worldColours = colouring(base, "countries");
   const drawn = world.map((u) => ({ u, d: path(u) ?? "" })).filter((x) => x.d);
   if (style === "physical") {
-    const tilesHere = reliefTiles(fig);
+    const tilesHere = reliefTiles(fig, projection);
     parts.push(`<clipPath id="${id}-land"><path d="${drawn.map((x) => x.d).join("")}"/></clipPath>`);
     parts.push(`<g clip-path="url(#${id}-land)">`);
     for (const t of tilesHere) {
@@ -518,8 +554,8 @@ export function mapUnits(fig: MapFigure, lang: Lang = fig.lang ?? "az"): { id: s
 }
 
 /** The unit under a point of the drawn map (its SVG coordinates), or null. */
-export function mapUnitAt(fig: MapFigure, x: number, y: number): string | null {
-  const ll = mapLonLat(fig, x, y);
+export function mapUnitAt(fig: MapFigure, x: number, y: number, zoom?: MapZoom): string | null {
+  const ll = mapLonLat(fig, x, y, zoom);
   return ll ? mapUnitAtLonLat(fig, ll[0], ll[1]) : null;
 }
 
@@ -532,9 +568,9 @@ export function mapUnitAtLonLat(fig: MapFigure, lon: number, lat: number): strin
 }
 
 /** A longitude and latitude on the drawn map, or null when the map does not show it. */
-export function mapPoint(fig: MapFigure, lon: number, lat: number): [number, number] | null {
+export function mapPoint(fig: MapFigure, lon: number, lat: number, zoom?: MapZoom): [number, number] | null {
   if (!mapReady(fig)) return null;
-  return layout(fig).projection([lon, lat]);
+  return projectionOf(fig, zoom)([lon, lat]);
 }
 
 /** Each unit's palette colour on a political map, by id. */
@@ -554,9 +590,9 @@ export function mapNeighbours(fig: MapFigure): Map<string, string[]> {
 }
 
 /** A point of the drawn map as longitude and latitude. */
-export function mapLonLat(fig: MapFigure, x: number, y: number): [number, number] | null {
+export function mapLonLat(fig: MapFigure, x: number, y: number, zoom?: MapZoom): [number, number] | null {
   if (!mapReady(fig)) return null;
-  const ll = layout(fig).projection.invert?.([x, y]);
+  const ll = projectionOf(fig, zoom).invert?.([x, y]);
   return ll ? [Math.round(ll[0] * 100) / 100, Math.round(ll[1] * 100) / 100] : null;
 }
 
