@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Clock } from "lucide-react";
-import { api, ApiError, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
+import { api, ApiError, type Integrity, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
+import { deviceId, enterFullscreen, loadAttempt, saveAttempt, useIntegrity } from "@/lib/quizIntegrity";
 import { Content } from "@/components/Content";
 import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -57,67 +58,107 @@ export default function StudentQuizPage() {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const autoSubmitted = useRef(false);
 
+  // What the page notices (leaving it, pasting, leaving full screen), carried over a reload.
+  const [startedAt, setStartedAt] = useState(0);
+  const [carried, setCarried] = useState<Integrity | null>(null);
+  const { snapshot, outOfFullscreen, version } = useIntegrity(step === "quiz", startedAt, carried, !!info?.fullscreen);
+
+  /**
+   * Start, or carry on: the server resumes the attempt this browser began
+   * (same questions, same order, same clock); answers and what the page
+   * noticed come back from this browser's copy.
+   */
+  const begin = useCallback(
+    async (who: string, pass: string, quiet = false) => {
+      setError(null);
+      setBusy(true);
+      try {
+        const data = await api.quizStart(id, who, pass, deviceId());
+        const saved = loadAttempt(id);
+        const same = data.resumed && saved?.token === data.token ? saved : null;
+        setToken(data.token);
+        setQuestions(data.questions);
+        // Ordering questions: the displayed arrangement IS the answer, so
+        // register the initial (shuffled) order — untouched still submits.
+        const restored: Record<number, QuizAnswerValue> = { ...(same?.answers ?? {}) };
+        for (const q of data.questions) {
+          if (q.type === "ordering" && !Array.isArray(restored[q.id])) restored[q.id] = q.options.map((_: string, i: number) => i);
+        }
+        setAnswers(restored);
+        // Reopening the page means it was left: that counts too.
+        const before = same?.integrity ?? null;
+        setCarried(data.resumed && before ? { ...before, leaves: before.leaves + 1, events: [...(before.events ?? []), { t: Math.round((Date.now() - same!.started) / 1000), type: "leave" }] } : before);
+        const started = same?.started ?? Date.now();
+        setStartedAt(started);
+        if (data.student_name) setName(data.student_name);
+        saveAttempt(id, { token: data.token, name: data.student_name ?? who, answers: restored, integrity: before ?? { leaves: 0 }, started, password: pass });
+        setTitle(data.title);
+        setDeadlineAt(data.deadline_at ? new Date(data.deadline_at) : null);
+        setStep("quiz");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409 && err.data?.submitted) {
+          // One attempt — show the "already submitted" state.
+          saveAttempt(id, null);
+          setAlreadyDone(err.message);
+          setStep("done");
+        } else if (!quiet) {
+          setError(err instanceof ApiError ? err.message : "Could not start the quiz.");
+        } else {
+          saveAttempt(id, null);
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [id],
+  );
+
+  // The quiz's state — and an attempt this browser began, carried on straight away.
   const loadInfo = useCallback(async () => {
+    let data: Info;
     try {
-      const data = await api.quizInfo(id);
-      setInfo(data);
-      setTitle(data.title);
+      data = await api.quizInfo(id);
     } catch {
       setError(t("no_quiz_code"));
+      return;
     }
-  }, [id, t]);
+    setInfo(data);
+    setTitle(data.title);
+    const saved = loadAttempt(id);
+    if (data.open && !data.requires_login && saved?.token) await begin(saved.name, saved.password ?? "", true);
+  }, [id, t, begin]);
 
   useEffect(() => {
     loadInfo();
   }, [loadInfo]);
 
-  async function start(e: React.FormEvent) {
+  function start(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const data = await api.quizStart(id, name.trim(), password.trim());
-      setToken(data.token);
-      setQuestions(data.questions);
-      // Ordering questions: the displayed arrangement IS the answer, so
-      // register the initial (shuffled) order — untouched still submits.
-      setAnswers((prev) => {
-        const next = { ...prev };
-        for (const q of data.questions) {
-          if (q.type === "ordering" && !Array.isArray(next[q.id])) {
-            next[q.id] = q.options.map((_: string, i: number) => i);
-          }
-        }
-        return next;
-      });
-      setTitle(data.title);
-      setDeadlineAt(data.deadline_at ? new Date(data.deadline_at) : null);
-      setStep("quiz");
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409 && info?.requires_login) {
-        // One attempt per class member — show the "already submitted" state.
-        setAlreadyDone(err.message);
-        setStep("done");
-      } else {
-        setError(err instanceof ApiError ? err.message : "Could not start the quiz.");
-      }
-    } finally {
-      setBusy(false);
-    }
+    // Asked for from the click itself: browsers allow full screen only then.
+    if (info?.fullscreen) enterFullscreen();
+    void begin(name.trim(), password.trim());
   }
+
+  // Keep this browser's copy of the attempt up to date.
+  useEffect(() => {
+    if (step !== "quiz" || !token) return;
+    const saved = loadAttempt(id);
+    if (saved?.token === token) saveAttempt(id, { ...saved, answers, integrity: snapshot() });
+  }, [step, token, answers, version, id, snapshot]);
 
   const doSubmit = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
-      setResult(await api.quizSubmit(id, token, answers));
+      setResult(await api.quizSubmit(id, token, answers, snapshot()));
+      saveAttempt(id, null);
       setStep("done");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not submit.");
     } finally {
       setBusy(false);
     }
-  }, [id, token, answers]);
+  }, [id, token, answers, snapshot]);
 
   async function submit() {
     if (!(await confirm({ message: t("confirm_submit"), confirmLabel: t("submit_answers") }))) return;
@@ -198,6 +239,7 @@ export default function StudentQuizPage() {
                   {t("duration_notice")} <span className="font-semibold">{info.duration_minutes} {t("duration_minutes_suffix")}</span>
                 </p>
               )}
+              <p className="mt-2 text-xs text-slate-500">{t(info.fullscreen ? "fair_notice_fullscreen" : "fair_notice")}</p>
               {!user && <p className="mt-1 text-sm text-slate-500">{t("enter_name")}</p>}
               {!user && (
                 <input
@@ -244,10 +286,25 @@ export default function StudentQuizPage() {
               {t("time_left")}: <span className="tabular-nums">{fmtCountdown(secondsLeft)}</span>
             </div>
           )}
+          {outOfFullscreen && (
+            <div className="sticky top-16 z-10 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              {t("fair_back_fullscreen")}
+              <button type="button" onClick={enterFullscreen} className="rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white">
+                {t("fair_back_fullscreen_btn")}
+              </button>
+            </div>
+          )}
           <h1 className="text-xl font-bold text-slate-900">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{user?.name ?? name}</p>
+          <p className="mt-1 text-xs text-slate-400">{t("fair_notice_short")}</p>
 
-          <div className="mt-5 space-y-4">
+          {/* Question text is not for copying out (a light deterrent; answers stay editable). */}
+          <div
+            className="mt-5 space-y-4 select-none [&_input]:select-text [&_textarea]:select-text"
+            onCopy={(e) => e.preventDefault()}
+            onCut={(e) => e.preventDefault()}
+            onContextMenu={(e) => e.preventDefault()}
+          >
             {questions.map((q, qi) => (
               <div key={q.id}>
                 {/* Shared reading passage — shown once per consecutive group */}

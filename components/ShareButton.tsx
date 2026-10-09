@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, ApiError, type Classroom, type Quiz } from "@/lib/api";
+import { api, ApiError, FAIR_PLAY, type Classroom, type FairPlayKey, type Quiz } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
@@ -53,6 +53,8 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
     opensSelection?: "now" | "custom";
     customOpens?: string;
     durationSelection?: string;
+    /** A fair-play switch just flipped; the others stay as saved. */
+    fair?: Partial<Record<FairPlayKey, boolean>>;
   } = {}) {
     const aud = overrides.audience ?? audience;
     const pw = overrides.passwordRequired !== undefined ? overrides.passwordRequired : passwordRequired;
@@ -75,6 +77,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
         password_required: pw,
         show_results: results,
         ai_grading: ai,
+        ...overrides.fair,
       });
       setQuiz(q);
       // Mirror the server's resolved state so the toggles show reality.
@@ -292,6 +295,21 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
                 }}
                 disabled={busy}
               />
+            </div>
+
+            {/* Fair writing: each student's own order, one attempt, full screen. */}
+            <div className="mt-5 border-t border-line pt-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("fair_title")}</div>
+              {FAIR_PLAY.map((key) => (
+                <div key={key} className="mt-3 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm text-ink-secondary">{t(`fair_${key}`)}</div>
+                    <div className="text-xs text-ink-muted">{t(`fair_${key}_hint`)}</div>
+                  </div>
+                  <Switch checked={quiz[key] ?? false} onChange={(checked) => share({ fair: { [key]: checked } })} disabled={busy} />
+                </div>
+              ))}
+              <p className="mt-3 text-xs text-ink-muted">{t("fair_note")}</p>
             </div>
 
             {/* AI grading (only meaningful with open questions) */}

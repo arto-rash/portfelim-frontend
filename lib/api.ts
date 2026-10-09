@@ -28,10 +28,13 @@ function currentLang(): string {
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
-  constructor(message: string, status: number, errors?: Record<string, string[]>) {
+  /** The whole error body, for the few answers that carry more than a message. */
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, errors?: Record<string, string[]>, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.data = data;
   }
 }
 
@@ -72,6 +75,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       data.message || `Request failed (${res.status})`,
       res.status,
       data.errors,
+      data,
     );
   }
 
@@ -363,7 +367,22 @@ export type Quiz = {
   duration_minutes?: number | null;
   submissions_count?: number;
   submissions?: QuizSubmission[];
+  /** Started, not handed in yet, time not up (results only). */
+  writing?: { id: number; student_name: string; started_at: string }[];
   created_at: string;
+} & Partial<Record<FairPlayKey, boolean>>;
+
+/** Settings that make an online quiz fairer (each student's own order, one attempt, full screen). */
+export const FAIR_PLAY = ["shuffle_options", "shuffle_questions", "one_attempt", "fullscreen"] as const;
+export type FairPlayKey = (typeof FAIR_PLAY)[number];
+
+/** What the quiz page noticed during an attempt: a sign for the teacher, reported by the browser. */
+export type Integrity = {
+  leaves: number;
+  away_seconds?: number;
+  pastes?: number;
+  fullscreen_exits?: number;
+  events?: { t: number; type: "leave" | "back" | "paste" | "fs_exit" }[];
 };
 
 export type StudentAssignment = {
@@ -459,6 +478,8 @@ export type SubmissionDetail = {
   total_max: number;
   fully_graded: boolean;
   submitted_at: string | null;
+  started_at?: string | null;
+  integrity?: Integrity | null;
   ai_grade_status?: "queued" | "done" | "failed" | null;
   questions: SubmissionQuestion[];
 };
@@ -474,6 +495,7 @@ export type QuizSubmission = {
   question_set_id: number;
   submitted_at: string | null;
   created_at: string;
+  integrity?: Integrity | null;
 };
 
 export type PublicQuestion = {
@@ -1278,7 +1300,7 @@ export const api = {
       password_required?: boolean | null;
       show_results?: boolean | null;
       ai_grading?: boolean | null;
-    },
+    } & Partial<Record<FairPlayKey, boolean | null>>,
   ) =>
     request<Quiz>(`/groups/${group}/share`, {
       method: "POST",
@@ -1291,6 +1313,7 @@ export const api = {
         password_required: options?.password_required ?? null,
         show_results: options?.show_results ?? null,
         ai_grading: options?.ai_grading ?? null,
+        ...Object.fromEntries(FAIR_PLAY.map((k) => [k, options?.[k] ?? null])),
       },
     }),
 
@@ -1323,6 +1346,10 @@ export const api = {
 
   deleteQuiz: (id: number) => request<{ message: string }>(`/quizzes/${id}`, { method: "DELETE" }),
 
+  /** Remove one attempt, so the student can take a one-attempt quiz again. */
+  deleteSubmission: (quizId: number, submissionId: number) =>
+    request<{ message: string }>(`/quizzes/${quizId}/submissions/${submissionId}`, { method: "DELETE" }),
+
   // ---- Quiz (public) — /quiz/{id} + password. The token is attached when
   // present so a logged-in student's submission lands in their history;
   // without a token the flow is identical to before (anonymous).
@@ -1339,25 +1366,29 @@ export const api = {
       password_required: boolean;
       requires_login: boolean;
       show_results: boolean;
+      one_attempt?: boolean;
+      fullscreen?: boolean;
     }>(`/public/quiz/${id}`),
 
-  quizStart: (id: number, name: string, password: string) =>
+  /** `device`: this browser's id, so reopening the page resumes the attempt (and one-attempt quizzes know it). */
+  quizStart: (id: number, name: string, password: string, device?: string) =>
     request<{
       token: string;
       title: string;
       resumed?: boolean;
+      student_name?: string;
       deadline_at?: string | null;
       questions: PublicQuestion[];
       // 409 body when already submitted (thrown as ApiError instead)
     }>(`/public/quiz/${id}/start`, {
       method: "POST",
-      body: { name: name || null, password: password || null },
+      body: { name: name || null, password: password || null, device: device || null },
     }),
 
-  quizSubmit: (id: number, token: string, answers: Record<number, QuizAnswerValue>) =>
+  quizSubmit: (id: number, token: string, answers: Record<number, QuizAnswerValue>, integrity?: Integrity) =>
     request<{ score?: number; max_score?: number; submitted?: boolean }>(`/public/quiz/${id}/submit`, {
       method: "POST",
-      body: { token, answers },
+      body: { token, answers, integrity: integrity ?? null },
     }),
 
   // ---- Admin ----

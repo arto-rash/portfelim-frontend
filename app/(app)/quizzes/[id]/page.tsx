@@ -4,7 +4,8 @@ import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, type Quiz, type SubmissionDetail } from "@/lib/api";
+import { api, type Integrity, type Quiz, type SubmissionDetail } from "@/lib/api";
+import { useConfirm } from "@/components/ConfirmProvider";
 import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
@@ -13,10 +14,36 @@ import { RequireRole } from "@/components/RequireRole";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+/** "1 dəq 40 san" — minutes and seconds, as a teacher would say it. */
+function duration(seconds: number, t: (k: "minutes_short" | "seconds_short") => string): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m ? `${m} ${t("minutes_short")}${s ? ` ${s} ${t("seconds_short")}` : ""}` : `${s} ${t("seconds_short")}`;
+}
+
+/** What the page noticed, in a few words; amber when the student left or pasted. */
+function IntegrityBadge({ integrity, t }: { integrity: Integrity; t: ReturnType<typeof useI18n>["t"] }) {
+  const parts: string[] = [];
+  if (integrity.leaves) parts.push(t("integrity_left").replace("{n}", String(integrity.leaves)));
+  if (integrity.away_seconds) parts.push(t("integrity_away").replace("{time}", duration(integrity.away_seconds, t)));
+  if (integrity.pastes) parts.push(t("integrity_pastes").replace("{n}", String(integrity.pastes)));
+  if (integrity.fullscreen_exits) parts.push(t("integrity_fs").replace("{n}", String(integrity.fullscreen_exits)));
+  const flagged = parts.length > 0;
+  return (
+    <span
+      className={`hidden rounded-full px-2 py-0.5 text-xs font-medium sm:inline ${flagged ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500"}`}
+      title={flagged ? parts.join(" · ") : t("integrity_clean")}
+    >
+      {flagged ? parts[0] : "✓"}
+    </span>
+  );
+}
+
 function Results() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +145,13 @@ function Results() {
     }
   }
 
+  async function removeAttempt(subId: number) {
+    if (!(await confirm({ message: t("allow_retake_confirm"), confirmLabel: t("allow_retake"), danger: true }))) return;
+    await api.deleteSubmission(id, subId);
+    setOpenId(null);
+    await load();
+  }
+
   if (loading) return <SkeletonRows />;
   if (!quiz) return <div className="mx-auto max-w-3xl px-4 py-10 text-red-600">{error ?? "404"}</div>;
 
@@ -148,6 +182,15 @@ function Results() {
         </button>
       </div>
 
+      {(quiz.writing?.length ?? 0) > 0 && (
+        <div className="mt-5 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm">
+          <span className="font-semibold text-brand-700">
+            {t("writing_now")} ({quiz.writing!.length}):
+          </span>{" "}
+          <span className="text-slate-700">{quiz.writing!.map((w) => w.student_name).join(", ")}</span>
+        </div>
+      )}
+
       {subs.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
           {t("no_submissions")}
@@ -167,6 +210,7 @@ function Results() {
                   className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
                 >
                   <span className="flex-1 font-medium text-slate-800">{s.student_name}</span>
+                  {s.integrity && <IntegrityBadge integrity={s.integrity} t={t} />}
                   {s.fully_graded === false && (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
                       {t("to_grade")}
@@ -191,6 +235,16 @@ function Results() {
                       <p className="text-sm text-slate-400">{t("loading")}</p>
                     ) : (
                       <div className="space-y-3">
+                        {detail.integrity && (
+                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+                            <span className="font-semibold text-slate-700">{t("integrity_title")}:</span>{" "}
+                            {(detail.integrity.events ?? []).length === 0
+                              ? t("integrity_clean")
+                              : (detail.integrity.events ?? [])
+                                  .map((e) => `${Math.floor(e.t / 60)}:${String(e.t % 60).padStart(2, "0")} ${t(`integrity_ev_${e.type}`)}`)
+                                  .join(" · ")}
+                          </div>
+                        )}
                         {detail.ai_grade_status === "queued" && (
                           <div className="rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-700">
                             {t("ai_grading_pending")}
@@ -270,6 +324,11 @@ function Results() {
                             )}
                           </div>
                         ))}
+                        <div className="text-right">
+                          <button onClick={() => removeAttempt(s.id)} className="text-xs text-slate-400 hover:text-red-600">
+                            {t("allow_retake")}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
