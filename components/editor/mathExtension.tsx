@@ -11,7 +11,22 @@ type Field = HTMLElement & { value: string; executeCommand?: (cmd: string) => vo
  * A formula in the text. Clicked, it turns into a formula field right where
  * it stands (MathLive, as in the Σ dialog): Enter or a click elsewhere keeps
  * the change, Esc drops it, emptying it removes the formula.
+ *
+ * MathLive's on-screen keyboard lives outside the field and takes focus while
+ * it is used; using it is still editing, so only a press outside both the
+ * field and the keyboard ends the edit.
  */
+
+/** Inside MathLive's on-screen keyboard (it is added to the page, not the field). */
+const inKeyboard = (el: EventTarget | null) => !!(el as Element | null)?.closest?.(".ML__keyboard");
+
+function hideKeyboard() {
+  try {
+    (window as unknown as { mathVirtualKeyboard?: { hide?: () => void } }).mathVirtualKeyboard?.hide?.();
+  } catch {
+    /* no keyboard */
+  }
+}
 function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos }: NodeViewProps) {
   const latex = (node.attrs.latex as string) || "";
   const [editing, setEditing] = useState(false);
@@ -22,11 +37,14 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
     let active = true;
     let mf: Field | null = null;
     let done = false;
+    let outside: ((e: PointerEvent) => void) | null = null;
 
     const finish = (keep: boolean) => {
       if (done || !mf) return;
       done = true;
       const value = mf.value.trim();
+      if (outside) document.removeEventListener("pointerdown", outside, true);
+      hideKeyboard();
       setEditing(false);
       if (keep && value === "") deleteNode();
       else if (keep && value !== latex) updateAttributes({ latex: value });
@@ -67,7 +85,21 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
           finish(false);
         }
       });
-      mf.addEventListener("focusout", () => finish(true));
+      // Focus going to the on-screen keyboard is not leaving the formula; anywhere else is.
+      mf.addEventListener("focusout", (e) => {
+        if (inKeyboard(e.relatedTarget)) return;
+        setTimeout(() => {
+          const now = document.activeElement;
+          if (!done && now !== mf && !inKeyboard(now)) finish(true);
+        }, 0);
+      });
+      // While the keyboard holds focus, a press elsewhere on the page still ends the edit.
+      outside = (e: PointerEvent) => {
+        const target = e.target as HTMLElement | null;
+        if (inKeyboard(e.target) || (target && (mf?.contains(target) || target === mf || host.current?.contains(target)))) return;
+        finish(true);
+      };
+      document.addEventListener("pointerdown", outside, true);
       host.current.replaceChildren(mf);
       requestAnimationFrame(() => {
         mf?.focus();
@@ -80,6 +112,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
     });
     return () => {
       active = false;
+      if (outside) document.removeEventListener("pointerdown", outside, true);
     };
     // Set up once per editing session; the latest props are read when it ends.
     // eslint-disable-next-line react-hooks/exhaustive-deps
