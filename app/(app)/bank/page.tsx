@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Library, Search } from "lucide-react";
+import { Check, Library, Search, SlidersHorizontal } from "lucide-react";
 import { api, ApiError, type BankFilters, type BankQuestion, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
@@ -41,6 +41,7 @@ function Bank() {
   const [target, setTarget] = useState<QuestionSet | null>(null);
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState<"add" | "new" | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     api.questionBankFacets().then(setFacets, () => setFacets({ subjects: [], grades: [], skills: [], total: 0 }));
@@ -107,6 +108,8 @@ function Bank() {
   }
 
   const filtered = Boolean(filters.q || filters.subject || filters.grade || filters.type || filters.skill || filters.figure);
+  /** How many filters are set (shown on the phone's filter button). */
+  const active = [filters.subject, filters.grade, filters.type, filters.skill, filters.figure].filter(Boolean).length;
 
   return (
     <FadeIn className="mx-auto max-w-5xl px-4 py-8 pb-28">
@@ -124,12 +127,23 @@ function Bank() {
         )}
       </div>
 
-      {/* Search and filters */}
-      <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
-        <label className="relative block">
+      {/* Search first; on a phone the filters wait behind one button. */}
+      <div className="mt-5 flex gap-2">
+        <label className="relative block flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("bank_search")} className="mt-0 pl-9" aria-label={t("bank_search")} />
         </label>
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm sm:hidden ${active ? "border-brand-400 bg-brand-50 text-brand-700" : "border-line-strong text-ink-secondary"}`}
+        >
+          <SlidersHorizontal size={15} /> {t("bank_filters")}
+          {active > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] text-white">{active}</span>}
+        </button>
+      </div>
+      <div className={`${showFilters ? "grid" : "hidden"} mt-2 gap-2 sm:grid sm:grid-cols-3`}>
         <Select value={filters.subject ?? ""} onChange={(e) => set({ subject: e.target.value || undefined })} className="mt-0" aria-label={t("bank_subject")}>
           <option value="">{t("bank_any_subject")}</option>
           {facets?.subjects.map((s) => (
@@ -155,7 +169,7 @@ function Bank() {
           ))}
         </Select>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+      <div className={`${showFilters ? "flex" : "hidden"} mt-2 flex-wrap items-center gap-3 text-sm sm:flex`}>
         {(facets?.skills.length ?? 0) > 0 && (
           <Select value={filters.skill ?? ""} onChange={(e) => set({ skill: e.target.value || undefined })} className="mt-0 max-w-xs" aria-label={t("bank_skill")}>
             <option value="">{t("bank_any_skill")}</option>
@@ -170,8 +184,8 @@ function Bank() {
           <input type="checkbox" checked={!!filters.figure} onChange={(e) => set({ figure: e.target.checked || undefined })} className="accent-brand-600" />
           {t("bank_with_figure")}
         </label>
-        {items && <span className="text-xs text-ink-muted">{t("bank_found").replace("{n}", String(page.total))}</span>}
       </div>
+      {items && <p className="mt-2 text-xs text-ink-muted">{t("bank_found").replace("{n}", String(page.total))}</p>}
 
       {/* Questions */}
       <div className="mt-5 space-y-2">

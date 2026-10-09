@@ -297,9 +297,15 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
               />
             </div>
 
-            {/* Fair writing: each student's own order, one attempt, full screen. */}
-            <div className="mt-5 border-t border-line pt-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("fair_title")}</div>
+            {/* Fair writing: folded to one line saying what is on; the defaults already do the sensible thing. */}
+            <details className="mt-5 border-t border-line pt-3">
+              <summary className="cursor-pointer list-none text-sm text-ink-secondary">
+                <span className="font-medium text-ink">{t("fair_title")}</span>
+                <span className="ml-2 text-xs text-ink-muted">
+                  {FAIR_PLAY.filter((k) => quiz[k]).map((k) => t(`fair_${k}`)).join(" · ") || t("fair_none_on")}
+                </span>
+                <span className="ml-1 text-xs text-brand-600">{t("fair_change")}</span>
+              </summary>
               {FAIR_PLAY.map((key) => (
                 <div key={key} className="mt-3 flex items-center justify-between gap-3">
                   <div>
@@ -310,7 +316,7 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
                 </div>
               ))}
               <p className="mt-3 text-xs text-ink-muted">{t("fair_note")}</p>
-            </div>
+            </details>
 
             {/* AI grading (only meaningful with open questions) */}
             {hasOpenQuestions && (

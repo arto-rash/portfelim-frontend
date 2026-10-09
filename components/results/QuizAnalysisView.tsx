@@ -43,8 +43,8 @@ export function QuizAnalysisView({ data }: { data: QuizAnalysis }) {
           [
             ["an_submitted", `${summary.submitted}${summary.started > summary.submitted ? ` / ${summary.started}` : ""}`],
             ["an_average", fmt(summary.average)],
-            ["an_median", fmt(summary.median)],
             ["an_range", `${fmt(summary.lowest)} – ${fmt(summary.highest)}`],
+            ["an_time", minutes(summary.median_seconds, t)],
           ] as [MessageKey, string][]
         ).map(([k, v]) => (
           <div key={k} className="rounded-xl border border-slate-200 bg-white p-3">
@@ -55,12 +55,7 @@ export function QuizAnalysisView({ data }: { data: QuizAnalysis }) {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-800">{t("an_distribution")}</h2>
-          <span className="text-xs text-slate-500">
-            {t("an_time")}: {minutes(summary.median_seconds, t)}
-          </span>
-        </div>
+        <h2 className="text-sm font-semibold text-slate-800">{t("an_distribution")}</h2>
         <div className="mt-3 flex h-28 items-end gap-1" role="img" aria-label={t("an_distribution")}>
           {summary.distribution.map((n, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-1">
