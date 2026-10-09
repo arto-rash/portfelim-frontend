@@ -367,8 +367,6 @@ export type Quiz = {
   duration_minutes?: number | null;
   submissions_count?: number;
   submissions?: QuizSubmission[];
-  /** Written on paper: its sheets are read by the phone (/paper/[id]). */
-  paper?: boolean;
   /** Started, not handed in yet, time not up (results only). */
   writing?: { id: number; student_name: string; started_at: string }[];
   created_at: string;
@@ -518,8 +516,6 @@ export type SubmissionDetail = {
   submitted_at: string | null;
   started_at?: string | null;
   integrity?: Integrity | null;
-  /** A paper sheet's pages with a photo (paperScanImage). */
-  scan_pages?: number[];
   ai_grade_status?: "queued" | "done" | "failed" | null;
   questions: SubmissionQuestion[];
 };
@@ -554,31 +550,6 @@ export type PublicQuestion = {
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
 export type QuizAnswerValue = number | string | number[];
-
-/** One printed answer sheet of a paper exam, read or not yet. */
-export type PaperSheet = {
-  id: number;
-  code: string;
-  number: number;
-  student_name: string | null;
-  question_set_id: number;
-  read: boolean;
-  pages_read: string[];
-  submission_id: number | null;
-  total?: number;
-  total_max?: number;
-  fully_graded?: boolean;
-};
-
-export type PaperExam = {
-  id: number;
-  title: string;
-  group_id: string;
-  created_at: string;
-  sheets: PaperSheet[];
-  /** Each variant's sheet, by variant id (lib/omr/read SheetLayout). */
-  layouts?: Record<string, import("./omr/read").SheetLayout & { variant_number: number }>;
-};
 
 /** A question in the bank, with the test it lives in. */
 export type BankQuestion = Question & {
@@ -1334,14 +1305,6 @@ export const api = {
 
   getSet: (id: number) => request<QuestionSet>(`/question-sets/${id}`),
 
-  // ---- Paper exams ----
-  createPaper: (group: string, data: { title?: string; names?: string[]; count?: number }) =>
-    request<PaperExam>(`/groups/${group}/paper`, { method: "POST", body: data }),
-  paperExam: (id: number) => request<PaperExam>(`/paper/${id}`),
-  /** One page of a sheet as the phone read it. */
-  scanPaper: (id: number, data: { code: string; page: number; read: Record<string, Record<string, number | string | null>>; image?: string; name?: string }) =>
-    request<{ submission_id: number; student_name: string; total: number; total_max: number; fully_graded: boolean }>(`/paper/${id}/scans`, { method: "POST", body: data }),
-
   // ---- Question bank ----
   questionBank: (f: BankFilters) => {
     const q = new URLSearchParams();
@@ -1355,8 +1318,7 @@ export const api = {
   /** A new test made of copies of the chosen questions. */
   newSetFromQuestions: (title: string, questionIds: number[]) =>
     request<QuestionSet>("/question-bank/new-set", { method: "POST", body: { title, question_ids: questionIds } }),
-  /** A copy of a whole test (every variant). */
-  copySet: (id: number) => request<QuestionSet>(`/question-sets/${id}/copy`, { method: "POST" }),
+
 
   createSet: (formData: FormData) =>
     request<{ group_id: string; variants: QuestionSet[] }>("/question-sets", {
@@ -2044,19 +2006,6 @@ async function downloadFromUrl(path: string, filename: string, errLabel: string)
   URL.revokeObjectURL(url);
 }
 
-/** A paper exam's answer sheets, to print. */
-export function downloadPaperSheets(id: number, filename: string) {
-  return downloadFromUrl(`/paper/${id}/sheets`, filename, "PDF");
-}
-
-/** A read sheet's photo (straightened), for the teacher to look at: an object URL. */
-export async function paperScanImage(quizId: number, submissionId: number, page: number): Promise<string> {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/paper/${quizId}/scans/${submissionId}/${page}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  if (!res.ok) throw new ApiError("Could not load the sheet", res.status);
-  return URL.createObjectURL(await res.blob());
-}
-
 /** A quiz's results as an Excel file. */
 export function downloadQuizExcel(id: number, filename: string) {
   return downloadFromUrl(`/quizzes/${id}/export`, filename, "Excel");
@@ -2071,8 +2020,8 @@ export function downloadExport(
   return downloadFromUrl(`/question-sets/${id}/${format}/${kind}`, filename, format.toUpperCase());
 }
 
-export function downloadGroupZip(group: string, format: "pdf" | "docx", filename: string, testsOnly = false) {
-  return downloadFromUrl(`/groups/${group}/download/${format}${testsOnly ? "?only=tests" : ""}`, filename, "ZIP");
+export function downloadGroupZip(group: string, format: "pdf" | "docx", filename: string) {
+  return downloadFromUrl(`/groups/${group}/download/${format}`, filename, "ZIP");
 }
 
 export function downloadMaterialExport(id: number, format: "pdf" | "docx", filename: string) {
