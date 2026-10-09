@@ -558,7 +558,9 @@ export type BankQuestion = Question & {
   question_set: Pick<QuestionSet, "id" | "title" | "subject" | "grade" | "variant_number" | "group_id" | "purpose"> & { created_at: string };
 };
 
-export type BankFilters = { q?: string; subject?: string; grade?: string; type?: QuestionType | ""; skill?: string; figure?: boolean; exclude_set?: number; page?: number };
+export type BankTest = Pick<QuestionSet, "id" | "title" | "subject" | "grade" | "variant_number" | "group_id"> & { questions_count: number; created_at: string };
+
+export type BankFilters = { set?: number; q?: string; subject?: string; grade?: string; type?: QuestionType | ""; skill?: string; figure?: boolean; exclude_set?: number; page?: number };
 
 export type Paginated<T> = {
   data: T[];
@@ -1310,6 +1312,13 @@ export const api = {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "" && v !== false) q.set(k, v === true ? "1" : String(v));
     return request<Paginated<BankQuestion>>(`/question-bank?${q}`);
+  },
+  /** The teacher's finished tests, to browse the bank by. */
+  questionBankTests: (subject?: string, excludeSet?: number) => {
+    const q = new URLSearchParams();
+    if (subject) q.set("subject", subject);
+    if (excludeSet) q.set("exclude_set", String(excludeSet));
+    return request<BankTest[]>(`/question-bank/tests?${q}`);
   },
   questionBankFacets: () => request<{ subjects: string[]; grades: string[]; skills: string[]; total: number }>("/question-bank/facets"),
   /** Copies of the chosen questions, at the end of a test. */
