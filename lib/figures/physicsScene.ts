@@ -10,7 +10,8 @@ import type { ConstructionFigure, ConstructionObject } from "./types";
  */
 
 export type ForceDirection = "down" | "up" | "left" | "right" | "normal" | "along_up" | "along_down";
-export type Force = { label: string; direction: ForceDirection; size?: number };
+/** A force by a named direction, or — once dragged in the editor — by its angle (degrees from the right, counter-clockwise), which then wins. */
+export type Force = { label: string; direction: ForceDirection; size?: number; angle?: number };
 export type SceneName = "incline" | "floor" | "hanging" | "lens" | "mirror";
 
 export type PhysicsParams = {
@@ -18,6 +19,8 @@ export type PhysicsParams = {
   angle?: number;
   angle_label?: string;
   body_label?: string;
+  /** Where the body stands along its slope or floor: 0 at the start, 1 at the end. */
+  position?: number;
   forces?: Force[];
   lens?: "converging" | "diverging";
   focal?: number;
@@ -55,7 +58,8 @@ function forces(list: Force[] | undefined, angleDeg: number): ConstructionObject
   };
   const out: ConstructionObject[] = [];
   (list ?? []).slice(0, 6).forEach((f, i) => {
-    const d = dir[f.direction];
+    const custom = typeof f.angle === "number" && Number.isFinite(f.angle) ? (f.angle * Math.PI) / 180 : null;
+    const d: [number, number] | undefined = custom !== null ? [Math.cos(custom), Math.sin(custom)] : dir[f.direction];
     if (!d) return;
     const len = num(f.size, 2.4, 0.6, 5);
     const label = text(f.label);
@@ -76,7 +80,7 @@ function body(p: PhysicsParams, incline: boolean): ConstructionObject[] {
   const surface = incline ? "slope" : "floor";
   const bodyLabel = text(p.body_label ?? "m");
   o.push(
-    { id: "P", type: "glider", refs: [surface], value: 0.5, style: { hidden: true } },
+    { id: "P", type: "glider", refs: [surface], value: round3(typeof p.position === "number" && Number.isFinite(p.position) ? Math.max(0.1, Math.min(0.9, p.position)) : 0.5), style: { hidden: true } },
     { id: "body", type: "body", refs: ["P", surface], value: 1.6, ...(bodyLabel ? { label: bodyLabel } : {}) },
   );
   return [...o, ...forces(p.forces, incline ? angle : 0)];

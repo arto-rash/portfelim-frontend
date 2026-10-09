@@ -342,6 +342,67 @@ export function evaluate(objects: ConstructionObject[]): Map<string, Value> {
   return values;
 }
 
+/**
+ * Where a body or ball is drawn, in pixels: the same shape for drawing it and
+ * for grabbing it. A box stands on its surface (refs[1]) by its bottom edge;
+ * without one it is centred on its point.
+ */
+export function bodyShape(
+  o: ConstructionObject,
+  values: Map<string, Value>,
+  px: (p: { x: number; y: number }) => [number, number],
+  scale: number,
+):
+  | { kind: "ball"; cx: number; cy: number; r: number }
+  | { kind: "box"; corners: [number, number][]; bx: number; by: number; nx: number; ny: number; h: number; s: number }
+  | null {
+  const v = values.get(o.id);
+  if (v?.kind !== "pt") return null;
+  const anchor = values.get(o.refs?.[0] ?? "");
+  const [x, y] = px(anchor?.kind === "pt" ? anchor : v);
+  const on = values.get(o.refs?.[1] ?? "");
+  let [ux, uy] = [1, 0];
+  if (on?.kind === "ln") {
+    const [ax, ay] = px(on.a);
+    const [bx, by] = px(on.b);
+    const l = Math.hypot(bx - ax, by - ay) || 1;
+    [ux, uy] = bx >= ax ? [(bx - ax) / l, (by - ay) / l] : [(ax - bx) / l, (ay - by) / l];
+  }
+  const [nx, ny] = [uy, -ux]; // up, off the surface
+  if (o.type === "ball") {
+    const rr = Math.max(6, (o.value ?? 0.35) * scale);
+    const [cx, cy] = on?.kind === "ln" ? [x + nx * rr, y + ny * rr] : [x, y];
+    return { kind: "ball", cx, cy, r: rr };
+  }
+  const s = Math.max(14, (o.value ?? 0.8) * scale);
+  // Bottom centre on the surface; otherwise centred on the point.
+  const [bx, by] = on?.kind === "ln" ? [x, y] : [x - nx * (s * 0.35), y - ny * (s * 0.35)];
+  const w = s / 2;
+  const h = s * 0.7;
+  const corners: [number, number][] = [
+    [bx - ux * w, by - uy * w],
+    [bx + ux * w, by + uy * w],
+    [bx + ux * w + nx * h, by + uy * w + ny * h],
+    [bx - ux * w + nx * h, by - uy * w + ny * h],
+  ];
+  return { kind: "box", corners, bx, by, nx, ny, h, s };
+}
+
+/** Where a point lies along a line (0 at its first point, 1 at its second) or round a circle (turns). */
+export function paramOn(v: Value, p: { x: number; y: number }): number {
+  if (v.kind === "ln") {
+    const dx = v.b.x - v.a.x;
+    const dy = v.b.y - v.a.y;
+    const t = ((p.x - v.a.x) * dx + (p.y - v.a.y) * dy) / (dx * dx + dy * dy || 1);
+    return v.extent === "segment" ? Math.max(0, Math.min(1, t)) : v.extent === "ray" ? Math.max(0, t) : t;
+  }
+  if (v.kind === "ci") {
+    const a = Math.atan2(p.y - v.c.y, p.x - v.c.x) / (2 * Math.PI);
+    return a < 0 ? a + 1 : a;
+  }
+  return 0;
+}
+
 const POINT_TYPES = new Set(["point", "glider", "midpoint", "intersection", "foot", "centroid", "circumcenter", "incenter", "orthocenter", "reflection", "tangent_point", "focus"]);
 export const isPointType = (t: string) => POINT_TYPES.has(t);
 
@@ -548,35 +609,14 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       if (circleText) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(circleText), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
     } else if (v.kind === "pt" && (o.type === "body" || o.type === "ball")) {
       // A box or a ball at its point; resting on a surface (refs[1]) when given one.
-      const anchor = values.get(o.refs?.[0] ?? "");
-      const [x, y] = px(anchor?.kind === "pt" ? anchor : v);
-      const on = values.get(o.refs?.[1] ?? "");
-      let [ux, uy] = [1, 0];
-      if (on?.kind === "ln") {
-        const [ax, ay] = px(on.a);
-        const [bx, by] = px(on.b);
-        const l = Math.hypot(bx - ax, by - ay) || 1;
-        [ux, uy] = bx >= ax ? [(bx - ax) / l, (by - ay) / l] : [(ax - bx) / l, (ay - by) / l];
-      }
-      const [nx, ny] = [uy, -ux]; // up, off the surface
-      if (o.type === "ball") {
-        const rr = Math.max(6, (o.value ?? 0.35) * scale);
-        const [cx, cy] = on?.kind === "ln" ? [x + nx * rr, y + ny * rr] : [x, y];
+      const shape = bodyShape(o, values, px, scale)!;
+      if (shape.kind === "ball") {
+        const { cx, cy, r: rr } = shape;
         fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6"/>`);
         placer.block({ x0: cx - rr, y0: cy - rr, x1: cx + rr, y1: cy + rr });
         if (o.label) later.push(() => placer.place(cx, cy, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: -rr - 4, dy: -rr * 0.5, anchor: "end" }, { dx: rr + 4, dy: -rr * 0.5, anchor: "start" }, { dx: 0, dy: -rr - 6, anchor: "middle" }] }));
       } else {
-        const s = Math.max(14, (o.value ?? 0.8) * scale);
-        // Bottom centre on the surface; otherwise centred on the point.
-        const [bx, by] = on?.kind === "ln" ? [x, y] : [x - nx * (s * 0.35), y - ny * (s * 0.35)];
-        const w = s / 2;
-        const h = s * 0.7;
-        const corners = [
-          [bx - ux * w, by - uy * w],
-          [bx + ux * w, by + uy * w],
-          [bx + ux * w + nx * h, by + uy * w + ny * h],
-          [bx - ux * w + nx * h, by - uy * w + ny * h],
-        ];
+        const { corners, bx, by, nx, ny, h, s } = shape;
         fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
         const xs = corners.map((c) => c[0]);
         const ys = corners.map((c) => c[1]);

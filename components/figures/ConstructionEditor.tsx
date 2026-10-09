@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { EyeOff, Maximize2, MousePointer2, Ruler, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { EyeOff, Maximize2, MousePointer2, Ruler, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
   CONSTRUCTION_SIZE,
+  bodyShape,
   constructionLayout,
   defaultLabel,
   evaluate,
@@ -14,13 +15,12 @@ import {
   measureText,
   nextId,
   nextPointId,
+  paramOn,
   renderConstruction,
   visiblePart,
-  type Ci,
-  type Ln,
-  type Pt,
   type Value,
 } from "@/lib/figures/construction";
+import { dragTo, grabAt, segDist, snapTip, type Grab } from "@/lib/figures/constructionGrab";
 import { FILLS, FILL_NAMES, type FillName } from "@/lib/figures/svg";
 import { DEFAULT_SHAPE_DIMS } from "@/lib/figures/shape";
 import { PLACEABLE, shapeObjects } from "@/lib/figures/shapeToConstruction";
@@ -31,12 +31,20 @@ import { NumberField } from "./NumberField";
  * Building an olympiad figure the way it is described: "take the midpoint
  * of BC, drop the perpendicular from A, draw the circumcircle…". A tool asks
  * for its picks one by one; a click on empty paper makes a new point, a click
- * on a line or circle a point that slides along it. Dragging a free point
- * moves everything built from it.
+ * on a line or circle a point that slides along it. With the pointer tool,
+ * anything can be grabbed and dragged (lib/figures/constructionGrab): a
+ * point, a force by its tip, a body along its slope, a whole triangle by a
+ * side; empty paper pans, the wheel or a pinch zooms.
  *
  * The view stays put while the teacher works (a new point lands under the
  * cursor); students and paper get the figure fitted to what is drawn.
  */
+
+/** A drag in progress: something grabbed, or the paper itself. */
+type Session =
+  | { kind: "grab"; grab: Grab; from: { x: number; y: number }; start: ConstructionObject[]; values: Map<string, Value> }
+  | { kind: "pan"; x: number; y: number; view: GraphView; scale: number }
+  | { kind: "pinch"; d: number; mid: [number, number]; view: GraphView };
 
 type Pick = "pt" | "ln" | "ci" | "path" | "seg";
 import type { Cevian } from "@/lib/figures/construction";
@@ -149,7 +157,19 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const [group, setGroup] = useState<string | null>(null);
   const [tool, setTool] = useState("move");
   const [picks, setPicks] = useState<{ id: string; at: [number, number] }[]>([]);
-  const [drag, setDrag] = useState<string | null>(null);
+  const session = useRef<Session | null>(null);
+  const [dragging, setDragging] = useState(false);
+  /** Fingers or the mouse on the paper, for pinching. */
+  const pointers = useRef(new Map<number, [number, number]>());
+  /** What the pointer tool would take hold of here, for the cursor and a glow. */
+  const [over, setOver] = useState<Grab | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  /** A force's length and direction while its tip is dragged. */
+  const [tipInfo, setTipInfo] = useState<{ x: number; y: number; text: string } | null>(null);
+  /** Once the teacher zooms, new objects no longer widen the view behind their back. */
+  const zoomed = useRef(false);
+  /** The plain wheel zooms only after a click on the paper, so scrolling the page past it still scrolls. */
+  const engaged = useRef(false);
   const [listOpen, setListOpen] = useState(false);
   /** The cursor over the paper, for the live preview of what the tool is making. */
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -172,7 +192,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       setHistory((h) => [...h.slice(-49), objects]);
       // Something new that reaches past the paper (a big circle) widens the view; nothing else moves it.
       const fit = constructionLayout({ ...figure, objects: next, view: undefined }).view;
-      if (fit.xmin < view.xmin || fit.xmax > view.xmax || fit.ymin < view.ymin || fit.ymax > view.ymax) {
+      if (!zoomed.current && fit.xmin < view.xmin || fit.xmax > view.xmax || fit.ymin < view.ymin || fit.ymax > view.ymax) {
         setView({ xmin: Math.min(fit.xmin, view.xmin), xmax: Math.max(fit.xmax, view.xmax), ymin: Math.min(fit.ymin, view.ymin), ymax: Math.max(fit.ymax, view.ymax) });
       }
     }
@@ -191,10 +211,48 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     setPicks([]);
   }
 
-  function toPx(e: React.PointerEvent): [number, number] {
+  function toPx(e: { clientX: number; clientY: number }): [number, number] {
     const rect = box.current!.getBoundingClientRect();
     return [((e.clientX - rect.left) * width) / rect.width, ((e.clientY - rect.top) * height) / rect.height];
   }
+
+  /** The view scaled by `factor` about a spot on the paper, which stays under the cursor. */
+  function zoomed_(base: GraphView, at: { x: number; y: number }, factor: number): GraphView {
+    const span = (base.xmax - base.xmin) / factor;
+    if (span < 0.5 || span > 2000) return base;
+    zoomed.current = true;
+    return {
+      xmin: at.x - (at.x - base.xmin) / factor,
+      xmax: at.x + (base.xmax - at.x) / factor,
+      ymin: at.y - (at.y - base.ymin) / factor,
+      ymax: at.y + (base.ymax - at.y) / factor,
+    };
+  }
+  const layoutRef = useRef(layout);
+  useEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
+  const zoomBy = (factor: number, x = width / 2, y = height / 2) => {
+    const l = layoutRef.current;
+    setView(zoomed_(l.view, l.unpx(x, y), factor));
+  };
+
+  // The wheel (and a trackpad pinch, which arrives as a wheel with ctrl) zooms about the cursor.
+  // Not passive, so the page does not scroll as well.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !engaged.current) return;
+      e.preventDefault();
+      const [x, y] = toPx(e);
+      const l = layoutRef.current;
+      setView(zoomed_(l.view, l.unpx(x, y), Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** What is under the cursor, nearest first; points win over lines, lines over circles. */
   function hit(x: number, y: number, want: Pick): string | null {
@@ -232,14 +290,29 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   function onPointerDown(e: React.PointerEvent) {
     const [x, y] = toPx(e);
     const spec = TOOLS[tool];
+    engaged.current = true;
+    box.current?.focus({ preventScroll: true });
+    pointers.current.set(e.pointerId, [x, y]);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+
+    // A second finger: the two pinch and pan the paper, whatever the tool.
+    if (pointers.current.size === 2) {
+      const [[ax, ay], [bx, by]] = [...pointers.current.values()];
+      session.current = { kind: "pinch", d: Math.hypot(bx - ax, by - ay) || 1, mid: [(ax + bx) / 2, (ay + by) / 2], view: layout.view };
+      setTipInfo(null);
+      return;
+    }
 
     if (spec.type === "move") {
-      const id = hit(x, y, "pt");
-      const o = id ? byId.get(id) : null;
-      if (o && (o.type === "point" || o.type === "glider")) {
+      const grab = grabAt(objects, layout, x, y, width, height);
+      setSelected(grab?.id ?? null);
+      if (!grab) {
+        session.current = { kind: "pan", x, y, view: layout.view, scale: layout.scale };
+        setDragging(true);
+      } else if (grab.kind !== "fixed") {
         setHistory((h) => [...h.slice(-49), objects]);
-        setDrag(id);
-        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        session.current = { kind: "grab", grab, from: layout.unpx(x, y), start: objects, values: layout.values };
+        setDragging(true);
       }
       return;
     }
@@ -392,25 +465,63 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   function onPointerMove(e: React.PointerEvent) {
-    if (!drag) {
-      if (tool !== "move") setHover(toPx(e));
+    const [x, y] = toPx(e);
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, [x, y]);
+    const now = session.current;
+
+    if (now?.kind === "pinch" && pointers.current.size === 2) {
+      const [[ax, ay], [bx, by]] = [...pointers.current.values()];
+      const d = Math.hypot(bx - ax, by - ay) || 1;
+      const mid: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
+      // Zoom about where the pinch began, then follow the fingers' middle.
+      const base = constructionLayout({ ...figure, view: now.view });
+      const z = zoomed_(base.view, base.unpx(...now.mid), d / now.d);
+      const k = width / (z.xmax - z.xmin);
+      const [sx, sy] = [(mid[0] - now.mid[0]) / k, (mid[1] - now.mid[1]) / k];
+      setView({ xmin: z.xmin - sx, xmax: z.xmax - sx, ymin: z.ymin + sy, ymax: z.ymax + sy });
       return;
     }
-    const o = byId.get(drag);
-    if (!o) return;
-    const p = layout.unpx(...toPx(e));
-    let next: ConstructionObject;
-    if (o.type === "glider") {
-      const on = layout.values.get(o.refs?.[0] ?? "");
-      if (!on) return;
-      next = { ...o, value: r1(paramOn(on, p)) };
-    } else {
-      next = { ...o, x: r1(p.x), y: r1(p.y) };
+    if (now?.kind === "pan") {
+      const [sx, sy] = [(x - now.x) / now.scale, (y - now.y) / now.scale];
+      setView({ xmin: now.view.xmin - sx, xmax: now.view.xmax - sx, ymin: now.view.ymin + sy, ymax: now.view.ymax + sy });
+      return;
     }
-    commit(
-      objects.map((x) => (x.id === drag ? next : x)),
-      false,
-    );
+    if (now?.kind === "grab") {
+      const to = layout.unpx(x, y);
+      commit(dragTo(now.start, now.grab, now.from, to, now.values), false);
+      if (now.grab.kind === "tip") {
+        const v = now.values.get(now.grab.id);
+        if (v?.kind === "ln") {
+          const tip = snapTip(v.a, { x: v.b.x + to.x - now.from.x, y: v.b.y + to.y - now.from.y });
+          setTipInfo({ x, y, text: `${String(tip.length).replace(".", ",")} · ${tip.degrees}°` });
+        }
+      }
+      return;
+    }
+
+    if (tool === "move") setOver(grabAt(objects, layout, x, y, width, height));
+    else setHover([x, y]);
+  }
+
+  function onPointerUp(e: React.PointerEvent) {
+    pointers.current.delete(e.pointerId);
+    session.current = null;
+    setDragging(false);
+    setTipInfo(null);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if ((e.key === "Delete" || e.key === "Backspace") && selected && byId.has(selected)) {
+      e.preventDefault();
+      remove(selected);
+      setSelected(null);
+    } else if (e.key === "Escape") {
+      setPicks([]);
+      setSelected(null);
+    } else if ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey) && history.length) {
+      e.preventDefault();
+      undo();
+    }
   }
 
   const edit = (id: string, patch: Partial<ConstructionObject>) => commit(objects.map((o) => (o.id === id ? { ...o, ...patch } : o)));
@@ -428,7 +539,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const want: Pick | null = spec.type === "polygon" ? "pt" : (spec.picks[picks.length] ?? null);
   const hint =
     spec.type === "move"
-      ? t("fig_c_hint_move")
+      ? t(over?.kind === "fixed" ? "fig_c_hint_fixed" : over?.kind === "tip" ? "fig_c_hint_tip" : "fig_c_hint_move")
       : spec.type === "shape"
         ? t("fig_c_hint_shape")
         : spec.type === "circle_r"
@@ -466,6 +577,37 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     for (const o of objects) if (o.style?.hidden) draw(layout.values.get(o.id), "#cbd5e1", 1.2, "3 4");
     for (const p of picks) draw(layout.values.get(p.id), "rgba(37,99,235,0.45)", 5);
 
+    // With the pointer tool: a glow on what would be grabbed and on the chosen object, and a
+    // handle at every force's tip, so it is plain that the tip can be pulled.
+    if (spec.type === "move") {
+      const glow = (id: string | undefined, color: string) => {
+        const o = id ? byId.get(id) : undefined;
+        if (!o) return;
+        const shape = o.type === "body" || o.type === "ball" ? bodyShape(o, layout.values, layout.px, layout.scale) : null;
+        if (shape?.kind === "box") parts.push(`<path d="M${shape.corners.map(([cx, cy]) => `${cx} ${cy}`).join("L")}Z" fill="none" stroke="${color}" stroke-width="5" stroke-linejoin="round"/>`);
+        else if (shape?.kind === "ball") parts.push(`<circle cx="${shape.cx}" cy="${shape.cy}" r="${shape.r}" fill="none" stroke="${color}" stroke-width="5"/>`);
+        else {
+          const v = layout.values.get(o.id);
+          if (v?.kind === "poly") parts.push(`<path d="M${v.pts.map((q) => layout.px(q).join(" ")).join("L")}Z" fill="none" stroke="${color}" stroke-width="5" stroke-linejoin="round"/>`);
+          else draw(v, color, 5);
+        }
+      };
+      if (!dragging && over && over.kind !== "fixed") glow(over.id, "rgba(37,99,235,0.18)");
+      glow(selected ?? undefined, "rgba(37,99,235,0.35)");
+      for (const o of objects) {
+        if (o.type !== "vector" || o.style?.hidden) continue;
+        const v = layout.values.get(o.id);
+        if (v?.kind !== "ln") continue;
+        const [tx, ty] = layout.px(v.b);
+        const hot = (over?.kind === "tip" && over.id === o.id) || selected === o.id;
+        parts.push(`<circle cx="${tx}" cy="${ty}" r="${hot ? 6 : 4.5}" fill="#fff" fill-opacity="0.85" stroke="#2563eb" stroke-width="1.6"/>`);
+      }
+    }
+    if (tipInfo) {
+      const { x, y, text } = tipInfo;
+      parts.push(`<text x="${x + 12}" y="${y - 12}" font-size="12" font-family="sans-serif" fill="none" stroke="#fff" stroke-width="3.5">${text}</text><text x="${x + 12}" y="${y - 12}" font-size="12" font-family="sans-serif" fill="#2563eb">${text}</text>`);
+    }
+
     // What the tool is about to make, following the cursor, with its length or radius.
     const from = picks.length === 1 ? layout.values.get(picks[0].id) : undefined;
     if (hover && from?.kind === "pt" && ["segment", "line", "ray", "circle", "circle_r", "vector", "mirror"].includes(spec.type)) {
@@ -486,7 +628,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       }
     }
     return parts.join("");
-  }, [objects, picks, layout, width, height, hover, spec.type]);
+  }, [objects, picks, layout, width, height, hover, spec.type, over, selected, dragging, tipInfo, byId]);
 
   const label = (o: ConstructionObject) => t(`fig_c_${o.type}` as MessageKey);
   const refsOf = (o: ConstructionObject) => (o.refs ?? []).map((r) => defaultLabel(byId.get(r) ?? { id: r, type: "point" }) || r).join(", ");
@@ -509,7 +651,19 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
           <IconButton title={t("fig_c_undo")} disabled={!history.length} onClick={undo}>
             <Undo2 size={14} />
           </IconButton>
-          <IconButton title={t("fig_c_fit")} onClick={() => setView(constructionLayout({ ...figure, view: undefined }).view)}>
+          <IconButton title={t("fig_c_zoom_out")} onClick={() => zoomBy(1 / 1.25)}>
+            <ZoomOut size={14} />
+          </IconButton>
+          <IconButton title={t("fig_c_zoom_in")} onClick={() => zoomBy(1.25)}>
+            <ZoomIn size={14} />
+          </IconButton>
+          <IconButton
+            title={t("fig_c_fit")}
+            onClick={() => {
+              zoomed.current = false;
+              setView(constructionLayout({ ...figure, view: undefined }).view);
+            }}
+          >
             <Maximize2 size={14} />
           </IconButton>
         </span>
@@ -552,12 +706,20 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
         <div
           ref={box}
           data-figure-editor="construction"
+          tabIndex={0}
+          onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={() => setDrag(null)}
-          onPointerCancel={() => setDrag(null)}
-          onPointerLeave={() => setHover(null)}
-          className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${drag ? "cursor-grabbing" : tool === "move" ? "cursor-default" : "cursor-crosshair"}`}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onPointerLeave={() => {
+            setHover(null);
+            setOver(null);
+            if (!session.current) engaged.current = false;
+          }}
+          className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand-200 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${
+            dragging ? "cursor-grabbing" : tool !== "move" ? "cursor-crosshair" : over?.kind === "fixed" ? "cursor-not-allowed" : over?.kind === "tip" ? "cursor-crosshair" : over ? "cursor-grab" : "cursor-move"
+          }`}
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
         <svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: overlay }} />
@@ -681,28 +843,4 @@ function IconButton({ title, onClick, disabled, children }: { title: string; onC
       {children}
     </button>
   );
-}
-
-function segDist(x: number, y: number, [x0, y0, x1, y1]: [number, number, number, number]): number {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
-}
-
-/** Where a point lies along a line (0 at its first point, 1 at its second) or round a circle (turns). */
-function paramOn(v: Value, p: { x: number; y: number }): number {
-  if (v.kind === "ln") {
-    const l = v as Ln;
-    const dx = l.b.x - l.a.x;
-    const dy = l.b.y - l.a.y;
-    const t = ((p.x - l.a.x) * dx + (p.y - l.a.y) * dy) / (dx * dx + dy * dy || 1);
-    return l.extent === "segment" ? Math.max(0, Math.min(1, t)) : l.extent === "ray" ? Math.max(0, t) : t;
-  }
-  if (v.kind === "ci") {
-    const c = (v as Ci).c as Pt;
-    const a = Math.atan2(p.y - c.y, p.x - c.x) / (2 * Math.PI);
-    return a < 0 ? a + 1 : a;
-  }
-  return 0;
 }
