@@ -7,8 +7,10 @@ import { ExpressionInput } from "./ExpressionInput";
 import { FillPicker } from "./FillPicker";
 import { LinePicker } from "./LinePicker";
 import { NumberField } from "./NumberField";
-import { paramsIn, tryCompile } from "@/lib/figures/expr";
-import { GRAPH_SIZE, autoView, graphLayout, paramStep, paramValues, renderGraph } from "@/lib/figures/graph";
+import { paramsIn } from "@/lib/figures/expr";
+import { formulaText, readFormula, typeFormula, withArea, withoutArea } from "@/lib/figures/integral";
+import { resolveCurves, withoutFunction } from "@/lib/figures/curves";
+import { GRAPH_SIZE, autoView, graphLayout, paramStep, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
 
 /**
@@ -56,6 +58,8 @@ const input =
 
 /** Coordinates as a teacher would type them: one decimal at most. */
 const snap = (v: number) => Math.round(v * 10) / 10;
+/** A curve's number as a subscript: y₁, y₂… */
+const SUB = ["", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
 
 export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChange: (next: GraphFigure) => void }) {
   const { t } = useI18n();
@@ -68,6 +72,8 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
   const layout = useMemo(() => graphLayout({ ...figure, view }), [figure, view]);
 
   const set = (patch: Partial<GraphFigure>) => onChange(withParams({ ...figure, ...patch }));
+  const [typed, setTyped] = useState<Record<number, string>>({});
+
 
   /** Client coordinates to the figure's own pixel space (it is scaled to fit). */
   function toPx(clientX: number, clientY: number): [number, number] {
@@ -142,6 +148,15 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
   }, []);
 
   const functions = figure.functions ?? [];
+  const curves = useMemo(() => resolveCurves(figure), [figure]);
+  /** What each formula field last sent: shown as typed while it still means what the figure holds. */
+  const fieldText = (fi: number) => {
+    const f = functions[fi];
+    const text = typed[fi];
+    if (text === undefined) return formulaText(f);
+    const now = typeFormula(figure, fi, text).functions![fi];
+    return now.expr === f.expr && JSON.stringify(now.integral) === JSON.stringify(f.integral) ? text : formulaText(f);
+  };
   const segments = figure.segments ?? [];
   const points = figure.points ?? [];
 
@@ -175,33 +190,57 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
         <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_functions")}</div>
         <div className="space-y-2">
           {functions.map((f, fi) => {
-            const error = f.expr.trim() ? tryCompile(f.expr, paramValues(figure)).error : null;
+            const read = readFormula(f.expr);
+            const curve = curves[fi];
+            const error =
+              read.kind === "error"
+                ? t(read.reason === "limits" ? "fig_integral_limits" : read.reason === "integrand" ? "fig_integral_integrand" : "fig_expr_unsupported")
+                : !f.expr.trim() || !curve?.error
+                  ? null
+                  : curve.error.code === "ref"
+                    ? t("fig_ref_missing")
+                    : curve.error.code === "cycle"
+                      ? t("fig_ref_cycle")
+                      : curve.error.message;
             return (
               <div key={fi}>
-                <div className="flex items-start gap-2">
-                  <span className="mt-2 shrink-0 text-sm italic text-slate-400">y =</span>
+                {/* On a phone the curve's name goes under the formula, which keeps the full width;
+                    the worked-out "= …" sits right under the formula either way. */}
+                <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                  {/* Its name, which other curves use: y₁, y₂… */}
+                  <span className="mt-2 shrink-0 text-sm italic text-slate-500">
+                    y{SUB[fi + 1]} =
+                  </span>
                   <ExpressionInput
-                    value={f.expr}
-                    onChange={(expr) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, expr } : g)) })}
+                    value={fieldText(fi)}
+                    onChange={(text) => {
+                      setTyped((all) => ({ ...all, [fi]: text }));
+                      set(typeFormula(figure, fi, text));
+                    }}
                     invalid={!!error}
                     placeholder={t("fig_expr_ph")}
                   />
                   <ExpressionInput
                     compact
+                    className="order-3 w-full basis-full pl-9 sm:order-none sm:w-40 sm:basis-auto sm:shrink-0 sm:pl-0"
                     value={f.label ?? ""}
                     onChange={(label) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, label: label || undefined } : g)) })}
                     placeholder={t("fig_label_ph")}
                   />
                   <button
                     type="button"
-                    onClick={() => set({ functions: functions.filter((_, gi) => gi !== fi) })}
+                    onClick={() => {
+                      setTyped({});
+                      set(withoutFunction(figure, fi));
+                    }}
                     aria-label={t("fig_remove")}
                     className="mt-2 shrink-0 text-slate-400 hover:text-red-600"
                   >
                     <X size={15} />
                   </button>
+                  {error && <div className="order-2 basis-full pl-9 text-xs text-red-600 sm:order-last">{error}</div>}
+                  {!error && curve?.shown && <div className="order-2 basis-full break-words pl-9 text-sm text-slate-600 sm:order-last">= {curve.shown}</div>}
                 </div>
-                {error && <div className="mt-0.5 pl-9 text-xs text-red-600">{error}</div>}
                 <div className="mt-1 pl-9">
                   <LinePicker
                     line={f.line ?? (f.dashed ? "dashed" : undefined)}
@@ -214,6 +253,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
             );
           })}
         </div>
+        {functions.length > 1 && <p className="mt-1 text-xs text-slate-400">{t("fig_curves_hint")}</p>}
         <div className="mt-1.5 flex gap-4">
           {functions.length < MAX_FUNCTIONS && (
             <button
@@ -241,7 +281,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
           {(figure.areas?.length ?? 0) > 0 && <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_areas")}</div>}
           <div className="space-y-1.5">
             {(figure.areas ?? []).map((area, ai) => {
-              const patch = (q: Partial<typeof area>) => set({ areas: figure.areas!.map((x, k) => (k === ai ? { ...x, ...q } : x)) });
+              const patch = (q: Partial<typeof area>) => set(withArea(figure, ai, { ...area, ...q }));
               const curve = (i: number) => functions[i]?.label || `y${i + 1} = ${functions[i]?.expr ?? ""}`;
               return (
                 <div key={ai} className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
@@ -268,7 +308,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                   <span className="text-xs text-slate-400">…</span>
                   <NumberField value={area.to} onChange={(to) => patch({ to })} className="w-16" ariaLabel="x₂" />
                   <FillPicker compact value={area.fill} onChange={(fill) => patch({ fill })} />
-                  <button type="button" aria-label={t("fig_remove")} onClick={() => set({ areas: figure.areas!.filter((_, k) => k !== ai) })} className="text-slate-400 hover:text-red-600">
+                  <button type="button" aria-label={t("fig_remove")} onClick={() => set(withoutArea(figure, ai))} className="text-slate-400 hover:text-red-600">
                     <X size={15} />
                   </button>
                 </div>

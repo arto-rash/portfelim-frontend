@@ -2,7 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { loadMap, mapColours, mapNeighbours, mapPoint, mapUnitAt, mapUnitAtLonLat, mapUnits, renderMap, setMapSource } from "./map";
+import { feature } from "topojson-client";
+import type { GeometryCollection, Topology } from "topojson-specification";
+import type { FeatureCollection, Geometry } from "geojson";
+import { clampZoom, loadMap, loadMapZoom, mapColours, mapNeighbours, mapPoint, mapUnitAt, mapUnitAtLonLat, mapUnits, mapViewZoom, mapZoomView, renderMap, setMapSource } from "./map";
 import type { MapFigure } from "./types";
 
 const MAPS = path.join(import.meta.dirname, "../../public/maps");
@@ -119,4 +122,86 @@ test("a closer look draws the map again: more names, the same places under the p
   const t0 = performance.now();
   for (let i = 0; i < 5; i++) renderMap(fig, { ...zoom, k: 4 + i * 0.1 });
   console.log(`zoomed redraw ${((performance.now() - t0) / 5).toFixed(1)} ms`);
+});
+
+test("a country's water has its own main rivers and lakes, drawn smoothly", () => {
+  const topo = JSON.parse(readFileSync(path.join(MAPS, "water/AZ.json"), "utf8")) as Topology;
+  const of = (object: string) => (feature(topo, topo.objects[object] as GeometryCollection) as FeatureCollection).features;
+  const rivers = of("rivers").map((f) => (f.properties as { n: { az: string; en: string } }).n);
+  for (const [az, en] of [["Kür", "Kura"], ["Araz", "Aras"]]) assert.ok(rivers.some((n) => n.az === az && n.en === en), en);
+  const lake = (en: RegExp) => of("lakes").find((f) => en.test((f.properties as { n: { en: string } }).n.en));
+  for (const name of [/Mingachevir|Mingəçevir|Mingevir/, /Sevan/]) assert.ok(lake(name), String(name));
+  // Lake Sevan was a five-point outline in the old world-wide file.
+  const points = (g: Geometry) => (g.type === "Polygon" ? g.coordinates.flat().length : g.type === "MultiPolygon" ? g.coordinates.flat(2).length : 0);
+  assert.ok(points(lake(/Sevan/)!.geometry) >= 25, `Sevan: ${points(lake(/Sevan/)!.geometry)} points`);
+});
+
+test("without borders only the land's outline is drawn, and the colours still touch", async () => {
+  for (const fig of [map("europe", { borders: false }), map("AZ", { detail: "regions", borders: false }), map("caucasus", { style: "blank", borders: false })]) {
+    await loadMap(fig);
+    const { svg } = renderMap(fig)!;
+    assert.ok(!/stroke="#6b7280" stroke-width="0\.(6|45)"/.test(svg), `${fig.area}: no borders`);
+    assert.ok(!svg.includes('stroke="#1f2937" stroke-width="1.'), `${fig.area}: no outline of the area`);
+    assert.ok(svg.includes('stroke="#6b7280" stroke-width="0.7"'), `${fig.area}: the coast`);
+  }
+  const withBorders = renderMap(map("europe"))!.svg;
+  assert.ok(withBorders.includes('stroke="#6b7280" stroke-width="0.6"'));
+});
+
+test("zoomed in, the map is drawn from its detail files once they are in", async () => {
+  const fig = map("caucasus", { lakes: true, rivers: true });
+  await loadMap(fig);
+  const whole = renderMap(fig)!;
+  const [x, y] = mapPoint(fig, 45.3, 40.3)!;
+  const zoom = { k: 4, x: x - whole.width / 8, y: y - whole.height / 8 };
+  const plain = renderMap(fig, zoom)!.svg;
+  await loadMapZoom(fig, zoom);
+  const fine = renderMap(fig, zoom)!.svg;
+  const vertices = (svg: string) => (svg.match(/[LM]/g) ?? []).length;
+  assert.ok(vertices(fine) > vertices(plain) * 1.5, `${vertices(plain)} → ${vertices(fine)} points`);
+  // The whole map still draws from the plain files.
+  assert.equal(renderMap(fig)!.svg, whole.svg);
+});
+
+test("zoomed out, a country's map shows the world around it, named where there is room", async () => {
+  const fig = map("AZ", { names: true });
+  await loadMap(fig);
+  const whole = renderMap(fig)!;
+  assert.ok(!whole.svg.includes("Ukrayna") && !whole.svg.includes("clip-rule"), "the whole map stays as it was");
+  // As far out as it goes: about a continent across, Azerbaijan still in the middle of it.
+  const out = clampZoom(fig, { k: 0.01, x: -5000, y: -5000 });
+  assert.equal(out.k, 1 / 8);
+  const [cx, cy] = mapPoint(fig, 47.5, 40.2, out)!;
+  assert.ok(cx > 0 && cx < whole.width && cy > 0 && cy < whole.height, "Azerbaijan in view");
+  await loadMapZoom(fig, out);
+  const far = renderMap(fig, out)!.svg;
+  for (const name of ["Ukrayna", "Suriya", "Rusiya"]) assert.ok(far.includes(`>${name}</text>`), name);
+  // A neighbour far outside the area is found under the pointer on a map by countries; on one by regions, nothing is.
+  const [ux, uy] = mapPoint(fig, 31, 49, out)!;
+  assert.equal(mapUnitAt(fig, ux, uy, out), "UA");
+  const regions = map("AZ", { detail: "regions" });
+  await loadMap(regions);
+  assert.equal(mapUnitAt(regions, ux, uy, out), null);
+  // The world map itself does not zoom out.
+  await loadMap(map("world"));
+  assert.equal(clampZoom(map("world"), { k: 0.2, x: 0, y: 0 }).k, 1);
+});
+
+test("a saved view round-trips and is where every drawing of the map starts", async () => {
+  const fig = map("AZ", { detail: "regions", names: true });
+  await loadMap(fig);
+  assert.equal(mapZoomView(fig, { k: 1, x: 0, y: 0 }), undefined, "the whole map saves no view");
+  assert.equal(mapZoomView(fig, { k: 1.005, x: 0.3, y: -0.2 }), undefined, "nor a hair off it");
+  const zoom = clampZoom(fig, { k: 0.4, x: -300, y: -200 });
+  const view = mapZoomView(fig, zoom)!;
+  assert.deepEqual(Object.keys(view).sort(), ["k", "lat", "lon"]);
+  assert.equal(view.k, 0.4);
+  assert.ok(Number.isInteger(view.lon * 1000) || Math.abs(view.lon * 1000 - Math.round(view.lon * 1000)) < 1e-6, "rounded");
+  const saved = { ...fig, view };
+  await loadMap(saved);
+  const again = mapViewZoom(saved);
+  assert.ok(Math.abs(again.k - zoom.k) < 1e-9 && Math.abs(again.x - zoom.x) < 0.5 && Math.abs(again.y - zoom.y) < 0.5, "the same view back");
+  assert.deepEqual(mapZoomView(saved, again), view, "and the same view saved again");
+  assert.equal(renderMap(saved)!.svg, renderMap(saved, again)!.svg, "drawn the same with or without the zoom");
+  assert.notEqual(renderMap(saved)!.svg, renderMap(fig)!.svg);
 });

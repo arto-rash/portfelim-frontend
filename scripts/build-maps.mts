@@ -12,14 +12,18 @@
 //                       countries in and around it, cut to a box a little larger than any frame drawn of it
 //                       and simplified for that scale — fine borders without loading the world in detail;
 //   regions/{XX}.json   a country's regions (REGION_COUNTRIES);
-//   water.json          major rivers and lakes;  cities.json  capitals, big cities, region capitals, Azerbaijan's towns;
+//   water/{area}.json   a view's rivers and lakes, cut and simplified like its borders, the rivers kept by the
+//                       view's scale (a country keeps its main rivers); water.json  the world's major ones;
+//   …@4.json            views, regions and water again, simplified for a frame four times closer: loaded
+//                       only when a map is zoomed in, so lines stay smooth up close;
+//   cities.json         capitals, big cities, region capitals, Azerbaijan's towns;
 //   backend/resources/maps/units.json  every area, country and region id with its names.
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import path from "node:path";
 import { topology } from "topojson-server";
-import { merge } from "topojson-client";
-import { presimplify, simplify, sphericalTriangleArea, quantile } from "topojson-simplify";
+import { merge, quantize } from "topojson-client";
+import { presimplify, simplify, sphericalTriangleArea } from "topojson-simplify";
 import { geoArea, geoBounds, geoContains } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry, MultiPolygon, Position } from "geojson";
 import type { Topology } from "topojson-specification";
@@ -28,8 +32,8 @@ import { COUNTRY_VIEW, MAP_AREAS, REGION_COUNTRIES, REGION_GROUPS, boundsOf, mai
 const SRC = process.argv[2];
 if (!SRC) throw new Error("usage: npx tsx scripts/build-maps.mts <natural earth geojson folder>");
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), "../public/maps");
-for (const dir of ["views", "regions"]) rmSync(path.join(OUT, dir), { recursive: true, force: true });
-for (const dir of ["views", "regions"]) mkdirSync(path.join(OUT, dir), { recursive: true });
+for (const dir of ["views", "regions", "water"]) rmSync(path.join(OUT, dir), { recursive: true, force: true });
+for (const dir of ["views", "regions", "water"]) mkdirSync(path.join(OUT, dir), { recursive: true });
 const read = (f: string) => JSON.parse(readFileSync(path.join(SRC, f), "utf8"));
 const write = (f: string, data: unknown) => {
   const text = JSON.stringify(data);
@@ -47,6 +51,8 @@ const A3: Record<string, string> = {
  * across. About a square pixel at twice the 480-pixel figure (print), so nothing drawn looks angular.
  */
 const weightFor = (span: number) => 1.2e-9 * span * span;
+/** How much closer the detail files (…@4.json) are meant for. */
+const DETAIL = 4;
 
 // ── Wikidata names ───────────────────────────────────────────
 const CACHE = path.join(SRC, "wikidata-labels.json");
@@ -112,6 +118,24 @@ function clipRing(ring: Position[], [w, s, e, n]: Box): Position[] {
   return out.length >= 3 ? [...out, out[0]] : [];
 }
 
+/** A line cut to a box: the runs inside it, each with a point beyond the edge so it leaves the frame. */
+function clipLine(line: Position[], [w, s, e, n]: Box): Position[][] {
+  const shift = e > 180 && Math.max(...line.map((p) => p[0])) < w;
+  const pts = shift ? line.map(([x, y]) => [x + 360, y]) : line;
+  const inside = (p: Position | undefined) => !!p && p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n;
+  const out: Position[][] = [];
+  let run: Position[] = [];
+  pts.forEach((p, i) => {
+    if (inside(p) || inside(pts[i - 1]) || inside(pts[i + 1])) run.push(p);
+    else {
+      if (run.length > 1) out.push(run);
+      run = [];
+    }
+  });
+  if (run.length > 1) out.push(run);
+  return out;
+}
+
 /** A geometry cut to a box; rings lying wholly west of it move a turn east when the box crosses the date line. */
 function clip(g: Geometry, box: Box): MultiPolygon | null {
   const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
@@ -127,9 +151,13 @@ function clip(g: Geometry, box: Box): MultiPolygon | null {
   return out.length ? { type: "MultiPolygon", coordinates: out } : null;
 }
 
-function simplified(objects: Record<string, FeatureCollection>, weight: number): Topology {
+/**
+ * Features as a topology simplified for a frame `span` degrees across, `closer` times magnified (the detail
+ * files), written on a grid of about a tenth of a printed pixel (small numbers: a third of the size).
+ */
+function simplified(objects: Record<string, FeatureCollection>, span: number, closer = 1): Topology {
   const topo = presimplify(topology(objects, 1e5) as never, sphericalTriangleArea);
-  return simplify(topo, weight) as Topology;
+  return quantize(simplify(topo, weightFor(span / closer)) as never, 1e4 * closer) as Topology;
 }
 
 // ── Countries ───────────────────────────────────────────────
@@ -173,7 +201,7 @@ for (const group of order) {
 const inverted = merged.filter((f) => geoArea(f) > 2 * Math.PI).map((f) => f.id);
 if (inverted.length) throw new Error(`inverted: ${inverted}`);
 
-const world = simplified({ countries: { type: "FeatureCollection", features: merged } }, weightFor(360));
+const world = simplified({ countries: { type: "FeatureCollection", features: merged } }, 360);
 console.log("world.json", (write("world.json", world) / 1024).toFixed(0), "KB,", merged.length, "countries");
 
 /** The box a view's frames may show: the area, widened to the frame's shape (480 wide, 220–540 high), with room to spare. */
@@ -192,17 +220,20 @@ const views: [string, Box][] = [
   ...merged.filter((c) => c.id !== "AQ").map((c) => [c.id, COUNTRY_VIEW[c.id] ?? boundsOf(mainland(c.geometry))] as [string, Box]),
 ];
 let total = 0;
+let detailTotal = 0;
 const spans: Record<string, number> = {};
+const frames: Record<string, Box> = {};
 for (const [name, focus] of views) {
-  const box = frameBox(focus);
+  const box = (frames[name] = frameBox(focus));
   spans[name] = spanOf(box);
   const features = merged.flatMap((c) => {
     const g = clip(c.geometry, box);
     return g ? [{ ...c, geometry: g }] : [];
   });
-  total += write(`views/${name}.json`, simplified({ countries: { type: "FeatureCollection", features } }, weightFor(spans[name])));
+  total += write(`views/${name}.json`, simplified({ countries: { type: "FeatureCollection", features } }, spans[name]));
+  detailTotal += write(`views/${name}@${DETAIL}.json`, simplified({ countries: { type: "FeatureCollection", features } }, spans[name], DETAIL));
 }
-console.log("views:", views.length, "files,", (total / 1024 / 1024).toFixed(1), "MB");
+console.log("views:", views.length, "files,", (total / 1024 / 1024).toFixed(1), "MB; closer:", (detailTotal / 1024 / 1024).toFixed(1), "MB");
 
 // ── Regions (admin-1) ─────────────────────────────────────────
 /**
@@ -284,11 +315,13 @@ for (const code of REGION_COUNTRIES) {
       geometry: merge(all as never, geoms.filter((x) => g.members.includes(String(x.id))) as never) as MultiPolygon,
     }));
     unitList.regions[`${code}-economic`] = Object.fromEntries(grouped.map((f) => [f.id, f.properties.n]));
-    const gsize = write(`regions/${code}-economic.json`, simplified({ regions: { type: "FeatureCollection", features: grouped } }, weightFor(spans[code])));
+    const gsize = write(`regions/${code}-economic.json`, simplified({ regions: { type: "FeatureCollection", features: grouped } }, spans[code]));
+    write(`regions/${code}-economic@${DETAIL}.json`, simplified({ regions: { type: "FeatureCollection", features: grouped } }, spans[code], DETAIL));
     console.log(`regions/${code}-economic.json`, (gsize / 1024).toFixed(0), "KB,", grouped.length, "groups");
   }
-  const size = write(`regions/${code}.json`, simplified({ regions: { type: "FeatureCollection", features: feats } }, weightFor(spans[code])));
-  console.log(`regions/${code}.json`, (size / 1024).toFixed(0), "KB,", feats.length, "regions");
+  const size = write(`regions/${code}.json`, simplified({ regions: { type: "FeatureCollection", features: feats } }, spans[code]));
+  const dsize = write(`regions/${code}@${DETAIL}.json`, simplified({ regions: { type: "FeatureCollection", features: feats } }, spans[code], DETAIL));
+  console.log(`regions/${code}.json`, (size / 1024).toFixed(0), "KB,", feats.length, "regions; closer", (dsize / 1024).toFixed(0), "KB");
 }
 
 const BACKEND = path.join(path.dirname(new URL(import.meta.url).pathname), "../../backend/resources/maps");
@@ -297,15 +330,17 @@ writeFileSync(path.join(BACKEND, "units.json"), JSON.stringify(unitList));
 console.log("backend units.json", (JSON.stringify(unitList).length / 1024).toFixed(0), "KB");
 
 // ── Rivers, lakes, cities ─────────────────────────────────────
-const rivers = read("ne_50m_rivers_lake_centerlines.geojson") as FeatureCollection<Geometry, Record<string, string & number>>;
-const lakes = read("ne_50m_lakes.geojson") as FeatureCollection<Geometry, Record<string, string>>;
+type WaterProps = Record<string, string & number>;
+const rivers50 = read("ne_50m_rivers_lake_centerlines.geojson") as FeatureCollection<Geometry, WaterProps>;
+const lakes50 = read("ne_50m_lakes.geojson") as FeatureCollection<Geometry, WaterProps>;
+const rivers10 = read("ne_10m_rivers_lake_centerlines.geojson") as FeatureCollection<Geometry, WaterProps>;
+const lakes10 = read("ne_10m_lakes.geojson") as FeatureCollection<Geometry, WaterProps>;
 const places = read("ne_10m_populated_places.geojson") as FeatureCollection<Geometry, Record<string, string & number>>;
 const regionA3 = new Set(Object.values(A3));
 const keptPlaces = places.features.filter((f) => {
   const p = f.properties;
   return p.FEATURECLA === "Admin-0 capital" || p.POP_MAX >= 1_000_000 || (p.FEATURECLA === "Admin-1 capital" && regionA3.has(p.ADM0_A3));
 });
-
 /**
  * Azerbaijan's towns, which Natural Earth has few of: every rayon's centre and every city, from
  * Wikidata (each region's "capital", P36, and its coordinates, P625).
@@ -347,25 +382,61 @@ const azTowns = [
 ].filter(Boolean);
 await fetchClaims(azTowns);
 await fetchLabels(azTowns);
-await fetchLabels([...rivers.features, ...lakes.features].map((f) => f.properties.wikidataid).concat(keptPlaces.map((f) => f.properties.WIKIDATAID)));
-const water = topology(
-  {
-    rivers: {
-      type: "FeatureCollection",
-      features: rivers.features
-        .filter((f) => (f.properties.scalerank ?? 9) <= 5)
-        .map((f) => ({ type: "Feature", properties: { n: names(f.properties.wikidataid, f.properties.name_en ?? f.properties.name) }, geometry: f.geometry })),
-    },
-    lakes: {
-      type: "FeatureCollection",
-      features: lakes.features.map((f) => ({ type: "Feature", properties: { n: names(f.properties.wikidataid, f.properties.name_en ?? f.properties.name) }, geometry: rewind(f.geometry) })),
-    },
-  } as Record<string, FeatureCollection>,
-  1e5,
-) as Topology;
-const waterPre = presimplify(water as never);
-const waterSimple = simplify(waterPre, quantile(waterPre, 0.1));
-console.log("water.json", (write("water.json", waterSimple) / 1024).toFixed(0), "KB");
+await fetchLabels([...rivers50.features, ...lakes50.features, ...lakes10.features].map((f) => f.properties.wikidataid).concat(keptPlaces.map((f) => f.properties.WIKIDATAID)));
+
+/** Rivers Natural Earth's 10m edition names in English only: Azerbaijan's own by hand. */
+const RIVER_NAMES: Record<string, Names> = {
+  Kura: { az: "Kür", ru: "Кура", en: "Kura" },
+  Aras: { az: "Araz", ru: "Аракс", en: "Aras" },
+  Samur: { az: "Samur", ru: "Самур", en: "Samur" },
+};
+/** A river or lake for the map: its names and a river's rank (0 the greatest; drawn wider). */
+const waterFeature = (f: Feature<Geometry, WaterProps>, river: boolean): Feature => {
+  const p = f.properties;
+  const en = p.name_en ?? p.name ?? "";
+  const n = RIVER_NAMES[en] ?? names(p.wikidataid, en, p.name_ru);
+  return { type: "Feature", properties: river ? { n, r: p.scalerank ?? 9 } : { n }, geometry: river ? f.geometry : rewind(f.geometry) };
+};
+/** The least important river a view of `span` degrees still shows: the world's greatest, a country's main ones. */
+const riverRank = (span: number) => Math.min(10, 4 + Math.floor(Math.log2(360 / span)));
+const waterTopo = (riverList: Feature[], lakeList: Feature[], span: number, closer = 1) =>
+  simplified({ rivers: { type: "FeatureCollection", features: riverList }, lakes: { type: "FeatureCollection", features: lakeList } }, span, closer);
+
+// The world map: the major rivers and lakes of the 50m edition.
+const worldWater = waterTopo(
+  rivers50.features.filter((f) => (f.properties.scalerank ?? 9) <= 5).map((f) => waterFeature(f, true)),
+  lakes50.features.map((f) => waterFeature(f, false)),
+  360,
+);
+console.log("water.json", (write("water.json", worldWater) / 1024).toFixed(0), "KB");
+
+// Every view: the 10m edition, cut to its box, simplified like its borders.
+const riversAll = rivers10.features.map((f) => waterFeature(f, true));
+const lakesAll = lakes10.features.map((f) => waterFeature(f, false));
+let waterTotal = 0;
+let waterDetail = 0;
+for (const [name] of views) {
+  const box = frames[name];
+  const rank = riverRank(spans[name]);
+  const riverList = riversAll.flatMap((f) => {
+    if ((f.properties as { r: number }).r > rank) return [];
+    const g = f.geometry;
+    const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+    const cut = lines.flatMap((l) => clipLine(l, box));
+    return cut.length ? [{ ...f, geometry: { type: "MultiLineString", coordinates: cut } as Geometry }] : [];
+  });
+  const lakeList = lakesAll.flatMap((f, i) => {
+    if ((lakes10.features[i].properties.scalerank ?? 9) > rank) return [];
+    const g = clip(f.geometry, box);
+    return g ? [{ ...f, geometry: g }] : [];
+  });
+  // A lake a few pixels across is a speck, not a lake.
+  const visible = (closer: number) => lakeList.filter((f) => geoArea(f) > 30 * weightFor(spans[name] / closer));
+  waterTotal += write(`water/${name}.json`, waterTopo(riverList, visible(1), spans[name]));
+  waterDetail += write(`water/${name}@${DETAIL}.json`, waterTopo(riverList, visible(DETAIL), spans[name], DETAIL));
+}
+console.log("water:", views.length, "files,", (waterTotal / 1024 / 1024).toFixed(1), "MB; closer:", (waterDetail / 1024 / 1024).toFixed(1), "MB");
+console.log("spans", JSON.stringify(Object.fromEntries(["AZ", "caucasus", "europe", "RU", "asia"].map((k) => [k, Math.round(spans[k]), riverRank(spans[k])]))));
 
 /** The country a point lies in, by the borders drawn (not Natural Earth's own field: it puts Kapan in Azerbaijan). */
 const boxes = merged.map((m) => ({ m, b: geoBounds(m) }));

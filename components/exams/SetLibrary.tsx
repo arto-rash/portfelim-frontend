@@ -117,6 +117,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         const multi = g.variants.length > 1;
         const groupId = first.group_id;
         const anyReady = g.variants.some((v) => v.status === "completed");
+        const ready = g.variants.find((v) => v.status === "completed");
         const processing = g.variants.some((v) => v.status === "processing");
 
         return (
@@ -175,7 +176,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 </p>
               )}
 
-              <div className="mt-auto flex items-center gap-3 pt-4 text-sm">
+              <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-4 text-sm">
                 {multi ? (
                   groupId &&
                   anyReady && (
@@ -199,6 +200,15 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                   <span className="text-warning">{t("preparing")}</span>
                 )}
 
+                {/* A new test modelled on this one ("like my X, but…"). */}
+                {ready && (
+                  <Link
+                    href={`/new?like=${ready.id}${purpose === "homework" ? "&purpose=homework" : ""}`}
+                    className="font-medium text-brand-600 hover:underline"
+                  >
+                    {t("like_make")}
+                  </Link>
+                )}
                 {groupId && anyReady && (
                   <ShareButton groupId={groupId} hasOpenQuestions={first.num_open > 0} />
                 )}

@@ -36,9 +36,11 @@ import {
 } from "lucide-react";
 import { MathInline } from "./editor/mathExtension";
 import { PICTURE_WIDTHS, PictureInline } from "./editor/pictureExtension";
+import { CodeBlock } from "./editor/codeExtension";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
+import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
 import { useI18n } from "@/lib/i18n";
 
 type Props = {
@@ -99,8 +101,9 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
     enablePasteRules: false,
     extensions: [
       // Code blocks keep a language ("language-python"), which the views and
-      // exports highlight by.
-      StarterKit.configure({ heading: false }),
+      // exports highlight by; the editor colours them as they are typed.
+      StarterKit.configure({ heading: false, codeBlock: false }),
+      CodeBlock,
       Underline,
       Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { rel: "noopener noreferrer" } }),
       Superscript,
@@ -328,6 +331,7 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
       </div>
 
       {e.isActive("table") && <TableControls editor={e} t={t} />}
+      {e.isActive("codeBlock") && <CodeLanguage editor={e} t={t} />}
       {e.isActive("pictureInline") && (
         <div className="mb-1 flex flex-wrap items-center gap-1 text-xs text-slate-600" onMouseDown={(ev) => ev.preventDefault()}>
           {(Object.entries(PICTURE_WIDTHS) as [keyof typeof PICTURE_WIDTHS, number][]).map(([size, width]) => (
@@ -489,6 +493,31 @@ function TableControls({ editor, t }: { editor: Editor; t: (k: never) => string 
         <Trash2 size={13} /> {tt("tbl_delete")}
       </button>
     </div>
+  );
+}
+
+/** The code block's language: "Avtomatik" guesses it, a choice is saved as language-xxx. */
+function CodeLanguage({ editor, t }: { editor: Editor; t: (k: never) => string }) {
+  const tt = t as unknown as (k: string) => string;
+  const lang = ((editor.getAttributes("codeBlock").language as string | null) ?? "").toLowerCase();
+  // An older or AI-written name (py, c++) shows as its language.
+  const value = CODE_LANGUAGES.some((l) => l.value === lang) ? lang : (ALIASES[lang] ?? "");
+  return (
+    <label className="mb-1 flex items-center gap-1.5 text-xs text-slate-600">
+      {tt("tt_code_lang")}:
+      <select
+        value={value}
+        onChange={(ev) => editor.chain().focus().updateAttributes("codeBlock", { language: ev.target.value || null }).run()}
+        className="rounded border border-slate-200 bg-white px-1.5 py-1 text-sm text-slate-700 outline-none focus:border-brand-500"
+      >
+        <option value="">{tt("code_lang_auto")}</option>
+        {CODE_LANGUAGES.map((l) => (
+          <option key={l.value} value={l.value}>
+            {l.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

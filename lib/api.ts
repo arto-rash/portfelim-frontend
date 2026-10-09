@@ -252,6 +252,8 @@ export type QuestionSet = {
   subject?: string | null;
   grade?: string | null;
   curriculum?: string | null;
+  /** A standardized exam slug (backend config/exams.php), e.g. "ielts". */
+  exam?: string | null;
   assessment_type?: AssessmentType | null;
   difficulty?: Difficulty | null;
   blueprint?: Blueprint | null;

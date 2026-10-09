@@ -7,7 +7,20 @@
 /** A curve's line as the teacher chose it; without one, each curve gets its own by its place. */
 export type LineStyle = "solid" | "dashed" | "dotted";
 export type CurveColor = "blue" | "red" | "green" | "purple" | "orange" | "black";
-export type GraphFunction = { expr: string; label?: string; dashed?: boolean; line?: LineStyle; color?: CurveColor; domain?: [number, number] };
+/**
+ * A curve y = expr. Typed as an integral, it keeps the limits (lib/figures/integral):
+ * with `to`, the curve is expr and an area under it from `from` to `to` is in areas;
+ * without, the curve is F(x) = ∫ from `from` to x of expr.
+ */
+export type GraphFunction = {
+  expr: string;
+  label?: string;
+  dashed?: boolean;
+  line?: LineStyle;
+  color?: CurveColor;
+  domain?: [number, number];
+  integral?: { from: number; to?: number };
+};
 export type GraphPoint = { x: number; y: number; label?: string };
 export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
 /** A broken line through given points: motion graphs (v–t, s–t) and other data. */
@@ -173,6 +186,10 @@ export type MapFigure = {
   markers?: MapMarker[];
   rivers?: boolean;
   lakes?: boolean;
+  /** false: no borders between countries or regions, only the land's outline (the coast). */
+  borders?: false;
+  /** Where the map is looked at, as the teacher left it: its middle and how close (2 = twice, 0.5 = half); none, the whole map. */
+  view?: { lon: number; lat: number; k: number };
   /** The language of the names drawn. */
   lang?: "az" | "ru" | "en";
   alt?: string;

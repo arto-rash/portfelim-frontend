@@ -89,8 +89,10 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
 
   const areaOptions = useMemo(
     () => [
+      // Azerbaijan first: most maps our teachers make are of it.
+      ...countries.filter((c) => c.id === "AZ").map((c) => ({ slug: c.id, label: c.name, group: "areas" })),
       ...Object.entries(MAP_AREAS).map(([slug, a]) => ({ slug, label: a.n[lang], group: "areas" })),
-      ...countries.map((c) => ({ slug: c.id, label: c.name, group: "countries" })),
+      ...countries.filter((c) => c.id !== "AZ").map((c) => ({ slug: c.id, label: c.name, group: "countries" })),
     ],
     [countries, lang],
   );
@@ -114,7 +116,8 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
           value={figure.area}
           // A new area starts clean: places coloured or numbered elsewhere mean nothing here.
           onChange={(area) =>
-            area && onChange({ ...figure, area, detail: (figure.detail === "economic" ? REGION_GROUPS[area] : REGION_COUNTRIES.includes(area)) ? figure.detail : undefined, fills: undefined, numbered: undefined })
+            area &&
+            onChange({ ...figure, area, detail: (figure.detail === "economic" ? REGION_GROUPS[area] : REGION_COUNTRIES.includes(area)) ? figure.detail : undefined, fills: undefined, numbered: undefined, view: undefined })
           }
           anyLabel={t("fig_map_area")}
           allowAny={false}
@@ -142,9 +145,14 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
             </button>
           ))}
         </span>
-        {(["names", "rivers", "lakes"] as const).map((k) => (
+        {(["names", "borders", "rivers", "lakes"] as const).map((k) => (
           <label key={k} className="flex items-center gap-1.5 text-sm text-slate-600">
-            <input type="checkbox" checked={!!figure[k]} onChange={(e) => set({ [k]: e.target.checked || undefined })} />
+            {k === "borders" ? (
+              // On unless turned off: saved maps keep their borders.
+              <input type="checkbox" checked={figure.borders !== false} onChange={(e) => set({ borders: e.target.checked ? undefined : false })} />
+            ) : (
+              <input type="checkbox" checked={!!figure[k]} onChange={(e) => set({ [k]: e.target.checked || undefined })} />
+            )}
             {t(`fig_map_${k}` as MessageKey)}
           </label>
         ))}
@@ -192,6 +200,7 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
             figure={figure}
             version={loaded}
             data-figure-editor="map"
+            onViewChange={(view) => set({ view })}
             onTap={click}
             onHover={(p) => {
               const id = p && tool !== "marker" ? mapUnitAt(figure, p.x, p.y, p.zoom) : null;

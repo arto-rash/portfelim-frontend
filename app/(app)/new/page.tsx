@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useMemo, useState } from "react";
-import { BookCheck, ChevronDown, Settings2 } from "lucide-react";
-import { api, ApiError, type AssessmentType, type BloomLevel, type CurriculumLookup, type Difficulty, type QuestionType, type Resource } from "@/lib/api";
+import { BookCheck, ChevronDown, Search, Settings2, X } from "lucide-react";
+import { api, ApiError, type AssessmentType, type BankTest, type BloomLevel, type CurriculumLookup, type Difficulty, type QuestionSet, type QuestionType, type Resource } from "@/lib/api";
 import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
 import { useAuth } from "@/lib/auth";
 import { EXAM_LANGUAGES } from "@/lib/examLanguages";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { labelsIn, useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chips } from "@/components/ui/Chips";
-import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { Field, Input, Select, Textarea, controlClasses } from "@/components/ui/Field";
+import { CountInput } from "@/components/ui/CountInput";
 import { FileInput } from "@/components/ui/FileInput";
 import { Switch } from "@/components/ui/Switch";
 import { FadeIn } from "@/components/ui/motion";
@@ -30,13 +31,44 @@ const SUBJECT_KEYS: MessageKey[] = [
   "subj_informatics", "subj_science",
 ];
 
-const CURRICULA = [
-  "Azerbaijani national curriculum",
-  "Cambridge",
-  "IB",
-  "GCSE",
-  "SAT",
-  "AP",
+/** School subjects are grounded in the national curriculum's textbooks. */
+const NATIONAL_CURRICULUM = "Azerbaijani national curriculum";
+
+/**
+ * Standardized exams, offered as a second group in the Fənn dropdown. The slug
+ * is the contract with the API's config/exams.php, which holds each exam's
+ * format for the model. An exam with subjects asks which one in the place of
+ * Sinif; `language` pre-sets the test language (still editable).
+ */
+const EXAM_PREFIX = "exam:";
+const EXAMS: { slug: string; key: MessageKey; subjects?: MessageKey[]; language?: string }[] = [
+  { slug: "buraxilis-9", key: "exam_buraxilis_9", subjects: ["subj_math", "subj_azlang", "subj_english"] },
+  { slug: "buraxilis-11", key: "exam_buraxilis_11", subjects: ["subj_math", "subj_azlang", "subj_english"] },
+  { slug: "qebul-1", key: "exam_qebul_1", subjects: ["subj_math", "subj_physics", "subj_chemistry", "subj_informatics"] },
+  { slug: "qebul-2", key: "exam_qebul_2", subjects: ["subj_math", "subj_geography", "subj_history"] },
+  { slug: "qebul-3", key: "exam_qebul_3", subjects: ["subj_azlang", "subj_history", "subj_azlit", "subj_geography"] },
+  { slug: "qebul-4", key: "exam_qebul_4", subjects: ["subj_biology", "subj_chemistry", "subj_physics"] },
+  {
+    slug: "miq",
+    key: "exam_miq",
+    subjects: [
+      "subj_math", "subj_azlang", "subj_azlit", "subj_english", "subj_russian", "subj_physics",
+      "subj_chemistry", "subj_biology", "subj_history", "subj_geography", "subj_informatics",
+    ],
+  },
+  { slug: "ielts", key: "exam_ielts", language: "English" },
+  { slug: "toefl", key: "exam_toefl", language: "English" },
+  { slug: "sat-math", key: "exam_sat_math", language: "English" },
+  { slug: "sat-rw", key: "exam_sat_rw", language: "English" },
+  { slug: "gre", key: "exam_gre", language: "English" },
+  {
+    slug: "olimpiada",
+    key: "exam_olimpiada",
+    subjects: [
+      "subj_math", "subj_physics", "subj_chemistry", "subj_biology", "subj_informatics",
+      "subj_azlang", "subj_english", "subj_history", "subj_geography",
+    ],
+  },
 ];
 
 const PURPOSES: AssessmentType[] = ["diagnostic", "formative", "summative", "exam_prep", "homework", "competition"];
@@ -52,6 +84,49 @@ const TYPE_COLORS: Record<QuestionType, string> = {
   open: "bg-rose-500",
 };
 
+/** At most this many earlier tests can be the model for a new one (the API agrees). */
+const MAX_REFS = 3;
+
+/** For matching what a teacher typed to a title: case, ə/e, ı/i and punctuation aside. */
+function norm(s: string): string {
+  return s
+    .toLocaleLowerCase("az")
+    .replace(/ə/g, "e")
+    .replace(/ı/g, "i")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * The teacher's test the instructions point at: its exact title anywhere
+ * ("Kəsrlər — 6-cı sinif"), or the words before "kimi"/"bənzər" when they
+ * begin one ("Kəsrlər testim kimi, amma…"). An exact title repeated picks
+ * the newest test (the list comes newest first).
+ */
+function mentionedTest(text: string, tests: BankTest[]): BankTest | null {
+  const said = ` ${norm(text)} `;
+  if (said.trim().length < 3) return null;
+  const exact = tests.find((x) => {
+    const n = norm(x.title);
+    return n.length >= 3 && said.includes(` ${n} `);
+  });
+  if (exact) return exact;
+  for (const m of said.matchAll(/ (kimi|benzer)/g)) {
+    const words = said.slice(0, m.index).trim().split(" ");
+    while (words.length && /^(test|imtahan)/.test(words[words.length - 1])) words.pop();
+    for (let k = Math.min(4, words.length); k >= 1; k--) {
+      const named = words.slice(-k).join(" ");
+      if (named.length < 4) continue;
+      // Of several that fit ("Kəsrlər" and "Kəsrlər (yeni)"), the closest: the shortest title.
+      const hit = tests
+        .filter((x) => ` ${norm(x.title)}`.includes(` ${named}`))
+        .reduce<BankTest | null>((best, x) => (!best || x.title.length < best.title.length ? x : best), null);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
 function NewExam() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -62,13 +137,20 @@ function NewExam() {
   const purpose = searchParams.get("purpose") === "homework" ? "homework" : "exam";
 
   // ── What ──────────────────────────────────────────────────────────────
+  // A school subject's label, OTHER, or `exam:<slug>` for a standardized exam.
   const [subject, setSubject] = useState("");
   const [customSubject, setCustomSubject] = useState("");
+  const [examSubject, setExamSubject] = useState<MessageKey | "">("");
   const [grade, setGrade] = useState("");
   const [topic, setTopic] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  // Earlier tests of the teacher's to model this one on ("like my X, but…").
+  const [tests, setTests] = useState<BankTest[] | null>(null);
+  const [refs, setRefs] = useState<{ id: number; title: string }[]>([]);
+  const [showRefs, setShowRefs] = useState(false);
+  const [refQuery, setRefQuery] = useState("");
 
   // ── How ───────────────────────────────────────────────────────────────
   const [assessType, setAssessType] = useState<AssessmentType>(purpose === "homework" ? "homework" : "formative");
@@ -95,7 +177,9 @@ function NewExam() {
   const [langChoice, setLangChoice] = useState(AUTO);
   const [customLang, setCustomLang] = useState("");
   const language = (langChoice === OTHER ? customLang : langChoice).trim();
-  const [curriculum, setCurriculum] = useState(CURRICULA[0]);
+  // True while the language is the one an exam chose, so leaving the exam
+  // puts it back to automatic; a teacher's own choice is never undone.
+  const [langFromExam, setLangFromExam] = useState(false);
   const [numVariants, setNumVariants] = useState<number | "">(1);
   const [instructions, setInstructions] = useState("");
 
@@ -106,23 +190,133 @@ function NewExam() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const subjectValue = (subject === OTHER ? customSubject : subject).trim();
+  const exam = subject.startsWith(EXAM_PREFIX)
+    ? EXAMS.find((e) => EXAM_PREFIX + e.slug === subject) ?? null
+    : null;
+  const subjectValue = exam
+    ? examSubject ? t(examSubject) : ""
+    : (subject === OTHER ? customSubject : subject).trim();
+
+  function pickSubject(value: string) {
+    setSubject(value);
+    const picked = EXAMS.find((e) => EXAM_PREFIX + e.slug === value);
+    setExamSubject(picked?.subjects?.[0] ?? "");
+    if (picked?.language) {
+      setLangChoice(picked.language);
+      setLangFromExam(true);
+    } else if (langFromExam) {
+      setLangChoice(AUTO);
+      setLangFromExam(false);
+    }
+  }
 
   useEffect(() => {
     api.listResources().then(setResources).catch(() => {});
+    api.questionBankTests().then(setTests).catch(() => setTests([]));
   }, []);
+
+  /**
+   * The form filled from the first reference — only what the teacher has not
+   * set: subject or exam, grade, language, then purpose, difficulty and the
+   * question mix. The mix goes last, so the purpose/difficulty reset of the
+   * counts (in their own handlers) never runs over it. The topic stays empty:
+   * what changes is theirs to say.
+   */
+  function prefillFrom(set: QuestionSet) {
+    if (subject === "") {
+      const examDef = set.exam ? EXAMS.find((e) => e.slug === set.exam) : undefined;
+      if (examDef) {
+        pickSubject(EXAM_PREFIX + examDef.slug);
+        const key = examDef.subjects?.find((k) => set.subject && labelsIn(k).includes(set.subject));
+        if (key) setExamSubject(key);
+      } else if (set.subject) {
+        const key = SUBJECT_KEYS.find((k) => labelsIn(k).includes(set.subject as string));
+        if (key) {
+          setSubject(t(key));
+        } else {
+          setSubject(OTHER);
+          setCustomSubject(set.subject);
+        }
+      }
+    }
+    if (grade === "" && !set.exam && set.grade && /^(\d{1,2}|university)$/.test(set.grade)) setGrade(set.grade);
+    if (langChoice === AUTO && set.language && set.language.toLowerCase() !== AUTO) {
+      if (EXAM_LANGUAGES.some((l) => l.value === set.language)) {
+        setLangChoice(set.language);
+      } else {
+        setLangChoice(OTHER);
+        setCustomLang(set.language);
+      }
+      setLangFromExam(false);
+    }
+    const untouched =
+      assessType === (purpose === "homework" ? "homework" : "formative") &&
+      difficulty === "medium" &&
+      total === (purpose === "homework" ? 8 : 12) &&
+      customCounts === null;
+    if (untouched) {
+      if (set.assessment_type) setAssessType(set.assessment_type);
+      if (set.difficulty) setDifficulty(set.difficulty);
+      const mix: Partial<Record<QuestionType, number>> = {};
+      for (const q of set.questions ?? []) {
+        if (QUESTION_TYPES.includes(q.type)) mix[q.type] = (mix[q.type] ?? 0) + 1;
+      }
+      const n = totalOf(mix);
+      if (n > 0 && n <= 50) {
+        setTotal(n);
+        setCustomCounts(mix);
+      }
+    }
+  }
+
+  function addRef(id: number, title: string) {
+    if (refs.some((r) => r.id === id) || refs.length >= MAX_REFS) return;
+    setRefs([...refs, { id, title }]);
+    if (refs.length === 0) api.getSet(id).then(prefillFrom).catch(() => {});
+  }
+
+  // "Bənzərini yarat" on a test lands here with ?like=<id>.
+  const likeId = Number(searchParams.get("like")) || 0;
+  useEffect(() => {
+    if (!likeId) return;
+    let cancelled = false;
+    api
+      .getSet(likeId)
+      .then((set) => {
+        if (cancelled || set.status !== "completed") return;
+        setRefs([{ id: set.id, title: set.title }]);
+        prefillFrom(set);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Once per link: later edits of the form are the teacher's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [likeId]);
+
+  // A test named in the instructions, offered as the model in one tap.
+  const suggested = useMemo(
+    () => (refs.length === 0 && tests?.length && instructions.trim() ? mentionedTest(instructions, tests) : null),
+    [refs.length, tests, instructions],
+  );
+  const shownTests = useMemo(() => {
+    const q = norm(refQuery);
+    return (tests ?? []).filter((x) => !q || norm(`${x.title} ${x.subject ?? ""}`).includes(q));
+  }, [tests, refQuery]);
 
   // Is there an official textbook for this subject + grade? (national curriculum)
   useEffect(() => {
     const gradeNum = Number(grade);
-    if (!subjectValue || !gradeNum || curriculum !== "Azerbaijani national curriculum") {
+    // An exam has no grade and brings its own format, so no textbook.
+    if (exam || !subjectValue || !gradeNum) {
       setCurriculumInfo(null);
       return;
     }
     let cancelled = false;
     const timer = setTimeout(() => {
       api
-        .curriculumLookup(subjectValue, gradeNum, curriculum)
+        .curriculumLookup(subjectValue, gradeNum, NATIONAL_CURRICULUM)
         .then((r) => !cancelled && setCurriculumInfo(r))
         .catch(() => !cancelled && setCurriculumInfo(null));
     }, 350);
@@ -130,7 +324,7 @@ function NewExam() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [subjectValue, grade, curriculum]);
+  }, [subjectValue, grade, exam]);
 
   const totalNum = total === "" ? 0 : total;
   const proposed = useMemo(
@@ -148,7 +342,7 @@ function NewExam() {
   const cost = Math.max(1, effectiveTotal) * variants;
   // Nothing is charged during the free-usage period, so nothing can be short.
   const notEnough = FEATURES.credits && (user?.credits ?? 0) < cost;
-  const canGenerate = topic.trim() !== "" || files.length > 0 || selectedIds.length > 0;
+  const canGenerate = topic.trim() !== "" || files.length > 0 || selectedIds.length > 0 || refs.length > 0;
 
   function setCount(type: QuestionType, n: number) {
     setCustomCounts({ ...counts, [type]: Math.max(0, Math.min(50, n)) });
@@ -178,12 +372,22 @@ function NewExam() {
     setSubmitting(true);
     try {
       const fd = new FormData();
-      fd.append("title", topic.trim() || subjectValue || t("new_exam"));
+      // No topic typed beside a model test: named after it, "(yeni)" once.
+      const likeTitle = refs[0]
+        ? refs[0].title.endsWith(t("like_title").replace("{title}", ""))
+          ? refs[0].title
+          : t("like_title").replace("{title}", refs[0].title)
+        : "";
+      fd.append("title", topic.trim() || likeTitle || subjectValue || t("new_exam"));
       fd.append("purpose", purpose);
       fd.append("language", language);
       if (subjectValue) fd.append("subject", subjectValue);
-      if (grade) fd.append("grade", grade);
-      if (curriculum) fd.append("curriculum", curriculum);
+      if (exam) {
+        fd.append("exam", exam.slug);
+      } else {
+        if (grade) fd.append("grade", grade);
+        fd.append("curriculum", NATIONAL_CURRICULUM);
+      }
       fd.append("assessment_type", assessType);
       fd.append("difficulty", difficulty);
       for (const type of QUESTION_TYPES) {
@@ -205,6 +409,7 @@ function NewExam() {
       fd.append("num_variants", String(variants));
       files.forEach((f) => fd.append("files[]", f));
       selectedIds.forEach((id) => fd.append("document_ids[]", String(id)));
+      refs.forEach((r) => fd.append("reference_set_ids[]", String(r.id)));
 
       await api.createSet(fd);
       await refresh();
@@ -254,38 +459,68 @@ function NewExam() {
             {stepBadge(1)} {t("step_what")}
           </h2>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("subject")}>
-              <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
-                <option value="">{t("subject_optional")}</option>
-                {SUBJECT_KEYS.map((key) => (
-                  <option key={key} value={t(key)}>
-                    {t(key)}
-                  </option>
-                ))}
-                <option value={OTHER}>{t("other_subject")}</option>
-              </Select>
-              {subject === OTHER && (
-                <Input
-                  type="text"
-                  value={customSubject}
-                  onChange={(e) => setCustomSubject(e.target.value)}
-                  placeholder={t("subject")}
-                  className="mt-2"
-                />
-              )}
-            </Field>
-            <Field label={t("grade")}>
-              <Select value={grade} onChange={(e) => setGrade(e.target.value)}>
-                <option value="">–</option>
-                {Array.from({ length: 11 }, (_, i) => String(i + 1)).map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-                <option value="university">{t("grade_university")}</option>
-              </Select>
-            </Field>
+          <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 sm:grid-cols-2">
+            {/* Exams sit in the same list as subjects: one choice, and the
+                field beside it follows (Sinif, or the exam's own subjects).
+                Exam names are long, so on a phone each gets the full row. */}
+            <div className={exam ? (exam.subjects ? "col-span-2 sm:col-span-1" : "col-span-2") : ""}>
+              <Field label={t("subject")}>
+                <Select value={subject} onChange={(e) => pickSubject(e.target.value)}>
+                  <option value="">{t("subject_optional")}</option>
+                  <optgroup label={t("subjects_group")}>
+                    {SUBJECT_KEYS.map((key) => (
+                      <option key={key} value={t(key)}>
+                        {t(key)}
+                      </option>
+                    ))}
+                    <option value={OTHER}>{t("other_subject")}</option>
+                  </optgroup>
+                  <optgroup label={t("exams_group")}>
+                    {EXAMS.map((e) => (
+                      <option key={e.slug} value={EXAM_PREFIX + e.slug}>
+                        {t(e.key)}
+                      </option>
+                    ))}
+                  </optgroup>
+                </Select>
+                {subject === OTHER && (
+                  <Input
+                    type="text"
+                    value={customSubject}
+                    onChange={(e) => setCustomSubject(e.target.value)}
+                    placeholder={t("subject")}
+                    className="mt-2"
+                  />
+                )}
+              </Field>
+            </div>
+            {exam ? (
+              exam.subjects && (
+                <div className="col-span-2 sm:col-span-1">
+                  <Field label={t("exam_subject")}>
+                    <Select value={examSubject} onChange={(e) => setExamSubject(e.target.value as MessageKey)}>
+                      {exam.subjects.map((key) => (
+                        <option key={key} value={key}>
+                          {t(key)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              )
+            ) : (
+              <Field label={t("grade")}>
+                <Select value={grade} onChange={(e) => setGrade(e.target.value)}>
+                  <option value="">–</option>
+                  {Array.from({ length: 11 }, (_, i) => String(i + 1)).map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                  <option value="university">{t("grade_university")}</option>
+                </Select>
+              </Field>
+            )}
           </div>
 
           <Field label={t("topic_label")} hint={t("topic_hint")}>
@@ -293,12 +528,101 @@ function NewExam() {
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder={t("topic_ph")}
+              placeholder={t(refs.length ? "like_topic_ph" : exam ? (exam.language ? "topic_ph_exam_intl" : "topic_ph_exam_local") : "topic_ph")}
             />
           </Field>
 
+          {/* "Like my earlier test": a quiet link until it is used, then the
+              chosen tests as chips. Hidden for a teacher with no finished
+              test, where it could only lead to an empty list. */}
+          {(refs.length > 0 || (tests?.length ?? 0) > 0) && (
+            <div className="-mt-1 space-y-2">
+              {refs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-ink-secondary">{t("like_label")}:</span>
+                  {refs.map((r) => (
+                    <span
+                      key={r.id}
+                      className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-sm font-medium text-brand-700"
+                    >
+                      <span className="truncate">{r.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => setRefs(refs.filter((x) => x.id !== r.id))}
+                        aria-label={`${t("like_remove")}: ${r.title}`}
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full hover:bg-brand-100"
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {refs.length > 0 && <p className="text-xs text-ink-muted">{t("like_hint")}</p>}
+              {refs.length < MAX_REFS && (tests?.length ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowRefs((s) => !s)}
+                  aria-expanded={showRefs}
+                  className="text-sm font-medium text-brand-600 hover:underline"
+                >
+                  {t("like_add")}
+                </button>
+              )}
+              {showRefs && (
+                <div className="rounded-[var(--radius-control)] border border-line p-2">
+                  {(tests?.length ?? 0) > 6 && (
+                    <div className="relative mb-2">
+                      <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+                      <Input
+                        type="search"
+                        value={refQuery}
+                        onChange={(e) => setRefQuery(e.target.value)}
+                        placeholder={t("like_search")}
+                        className="pl-8"
+                      />
+                    </div>
+                  )}
+                  <div className="max-h-56 space-y-0.5 overflow-y-auto">
+                    {shownTests.map((x) => {
+                      const checked = refs.some((r) => r.id === x.id);
+                      const full = !checked && refs.length >= MAX_REFS;
+                      return (
+                        <label
+                          key={x.id}
+                          className={`flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors ${
+                            full ? "opacity-50" : "hover:bg-surface-subtle"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={full}
+                            onChange={(e) =>
+                              e.target.checked ? addRef(x.id, x.title) : setRefs(refs.filter((r) => r.id !== x.id))
+                            }
+                            className="h-4 w-4 shrink-0 accent-brand-600"
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate text-ink-secondary">{x.title}</span>
+                            <span className="block truncate text-xs text-ink-muted">
+                              {[x.subject, t("bank_n_questions").replace("{n}", String(x.questions_count))]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {refs.length >= MAX_REFS && <p className="mt-1 px-2 text-xs text-ink-muted">{t("like_max")}</p>}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Official curriculum grounding — auto-detected for national curriculum */}
-          {curriculumInfo?.available && (
+          {curriculumInfo?.available && !exam && (
             <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-success/30 bg-success-bg px-3 py-2.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-sm font-medium text-success">
@@ -395,14 +719,14 @@ function NewExam() {
               </Field>
             </div>
             <Field label={t("question_count")}>
-              <Input
-                type="number"
+              <CountInput
                 min={1}
                 max={50}
-                className="w-24"
+                allowEmpty
+                className={`${controlClasses} w-24`}
                 value={total}
-                onChange={(e) => {
-                  setTotal(e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))));
+                onChange={(n) => {
+                  setTotal(n);
                   setCustomCounts(null);
                 }}
               />
@@ -476,56 +800,54 @@ function NewExam() {
               rows={3}
               placeholder={t("instructions_ph")}
             />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("curriculum")}>
-              <Select value={curriculum} onChange={(e) => setCurriculum(e.target.value)}>
-                {CURRICULA.map((c) => (
-                  <option key={c} value={c}>
-                    {c === "Azerbaijani national curriculum" ? t("curriculum_az") : c}
-                  </option>
-                ))}
-                <option value="">{t("curriculum_none")}</option>
-              </Select>
-            </Field>
-            <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
-              <Input
-                type="number"
-                min={1}
-                max={10}
-                value={numVariants}
-                onChange={(e) =>
-                  setNumVariants(
-                    e.target.value === ""
-                      ? ""
-                      : Math.min(10, Math.max(1, Math.floor(Number(e.target.value)))),
-                  )
-                }
-              />
-            </Field>
-          </div>
-
-          <Field label={t("test_language")}>
-            <Select value={langChoice} onChange={(e) => setLangChoice(e.target.value)}>
-              <option value={AUTO}>{t("auto_detect")}</option>
-              {EXAM_LANGUAGES.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {t(l.key)}
-                </option>
-              ))}
-              <option value={OTHER}>{t("other_lang")}</option>
-            </Select>
-            {langChoice === OTHER && (
-              <Input
-                type="text"
-                value={customLang}
-                onChange={(e) => setCustomLang(e.target.value)}
-                placeholder={t("specify_language")}
-                className="mt-2"
-              />
+            {suggested && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-brand-50 px-3 py-2 text-sm text-brand-800">
+                <span className="min-w-0">{t("like_suggest").replace("{title}", suggested.title)}</span>
+                <Button type="button" size="sm" onClick={() => addRef(suggested.id, suggested.title)}>
+                  {t("like_yes")}
+                </Button>
+              </div>
             )}
           </Field>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
+              <CountInput
+                min={1}
+                max={10}
+                allowEmpty
+                className={controlClasses}
+                value={numVariants}
+                onChange={setNumVariants}
+              />
+            </Field>
+            <Field label={t("test_language")}>
+              <Select
+                value={langChoice}
+                onChange={(e) => {
+                  setLangChoice(e.target.value);
+                  setLangFromExam(false);
+                }}
+              >
+                <option value={AUTO}>{t("auto_detect")}</option>
+                {EXAM_LANGUAGES.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {t(l.key)}
+                  </option>
+                ))}
+                <option value={OTHER}>{t("other_lang")}</option>
+              </Select>
+              {langChoice === OTHER && (
+                <Input
+                  type="text"
+                  value={customLang}
+                  onChange={(e) => setCustomLang(e.target.value)}
+                  placeholder={t("specify_language")}
+                  className="mt-2"
+                />
+              )}
+            </Field>
+          </div>
 
           {/* Advanced — progressive disclosure. The header and the panel it
               opens share one border, so the chevron stays attached to the
@@ -549,20 +871,19 @@ function NewExam() {
               <div className="space-y-4 p-3">
                 <div>
                   <label className="block text-sm font-medium text-ink-secondary">{t("type_mix")}</label>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3">
                     {QUESTION_TYPES.map((type) => (
                       <label key={type} title={typeLabel(type)} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
                         <span className="flex min-w-0 items-center gap-1.5 text-ink-secondary">
                           <span className={`h-2 w-2 shrink-0 rounded-full ${TYPE_COLORS[type]}`} />
                           <span className="truncate">{typeLabel(type)}</span>
                         </span>
-                        <input
-                          type="number"
+                        <CountInput
                           min={0}
                           max={50}
                           value={counts[type] ?? 0}
-                          onChange={(e) => setCount(type, Math.floor(Number(e.target.value || 0)))}
-                          className="num-compact w-10 shrink-0 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
+                          onChange={(n) => setCount(type, n === "" ? 0 : n)}
+                          className="w-10 shrink-0 rounded border border-line px-1.5 py-0.5 text-right text-sm outline-none focus:border-brand-500"
                         />
                       </label>
                     ))}
@@ -616,14 +937,13 @@ function NewExam() {
                           <span className="block text-xs text-ink-muted">{t("passage_count_hint")}</span>
                         </label>
                         <span className="flex shrink-0 items-center gap-1 text-sm text-ink-muted">
-                          <input
+                          <CountInput
                             id={passageCountId}
-                            type="number"
                             min={1}
                             max={Math.max(1, effectiveTotal)}
                             value={passageQs}
-                            onChange={(e) => setPassageCount(Math.max(1, Math.floor(Number(e.target.value || 1))))}
-                            className="num-compact w-12 rounded border border-line px-1.5 py-0.5 text-right text-sm text-ink outline-none focus:border-brand-500"
+                            onChange={(n) => setPassageCount(n === "" ? 1 : n)}
+                            className="w-12 rounded border border-line px-1.5 py-0.5 text-right text-sm text-ink outline-none focus:border-brand-500"
                           />
                           <span>/ {effectiveTotal}</span>
                         </span>
@@ -678,18 +998,17 @@ function NewExam() {
                   <label className="block text-sm font-medium text-ink-secondary">
                     {t("bloom_mix")} <span className="font-normal text-ink-muted">({t("bloom_hint")})</span>
                   </label>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3">
                     {BLOOM_LEVELS.map((level) => (
                       <label key={level} title={bloomLabel(level)} className="flex items-center justify-between gap-2 rounded border border-line px-2 py-1.5 text-sm">
                         <span className="min-w-0 truncate text-ink-secondary">{bloomLabel(level)}</span>
                         <span className="flex shrink-0 items-center rounded border border-line pr-1 focus-within:border-brand-500">
-                          <input
-                            type="number"
+                          <CountInput
                             min={0}
                             max={100}
                             value={bloom[level] ?? 0}
-                            onChange={(e) => setBloomPct(level, Math.floor(Number(e.target.value || 0)))}
-                            className="num-compact w-11 rounded bg-transparent py-0.5 pl-0.5 text-right text-sm outline-none"
+                            onChange={(n) => setBloomPct(level, n === "" ? 0 : n)}
+                            className="w-11 rounded bg-transparent py-0.5 pl-0.5 text-right text-sm outline-none"
                           />
                           <span className="text-xs text-ink-muted">%</span>
                         </span>
