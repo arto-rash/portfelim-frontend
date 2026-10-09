@@ -111,7 +111,15 @@ function Login() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">{t("password")}</label>
+          <div className="flex items-baseline justify-between gap-3">
+            <label className="block text-sm font-medium text-slate-700">{t("password")}</label>
+            <Link
+              href={email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password"}
+              className="text-sm font-medium text-brand-600 hover:underline"
+            >
+              {t("forgot_password_link")}
+            </Link>
+          </div>
           <PasswordInput
             required
             value={password}
