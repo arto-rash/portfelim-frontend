@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { figurePictureUrl } from "@/lib/api";
 import { ExploreFigure } from "./ExploreFigure";
+import { loadMap, mapReady } from "@/lib/figures/map";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -16,7 +17,22 @@ import type { Figure } from "@/lib/figures/types";
  * safe to inject.
  */
 export function FigureView({ figure, className = "", interactive = false }: { figure: Figure | null | undefined; className?: string; interactive?: boolean }) {
-  const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure]);
+  // A map draws once its data has arrived (fetched once, then shared by every map on the page).
+  const [loaded, setLoaded] = useState(0);
+  const waiting = figure?.kind === "map" && !mapReady(figure);
+  useEffect(() => {
+    if (figure?.kind !== "map" || mapReady(figure)) return;
+    let live = true;
+    loadMap(figure).then(
+      () => live && setLoaded((n) => n + 1),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [figure]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` redraws a map whose data just arrived
+  const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure, loaded]);
   // A caller's own width wins over the default (two max-widths would race in the CSS).
   const width = className.includes("max-w-") ? "" : "max-w-[480px]";
 
@@ -48,6 +64,8 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
       </figure>
     );
   }
+
+  if (waiting) return <div data-figure="map" aria-busy="true" className={`${width} aspect-[2/1] animate-pulse rounded-lg border border-line bg-slate-50 ${className}`} />;
 
   if (!rendered) return null;
 

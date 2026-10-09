@@ -149,7 +149,36 @@ export type CircuitPart = { type: CircuitPartType; label?: string; open?: boolea
 /** Parts in series with the source, a group of parallel branches, voltmeters across named parts ("" = the source). */
 export type CircuitFigure = { v: 1; kind: "circuit"; main: CircuitPart[]; branches?: CircuitPart[][]; meters?: { across: string; label?: string }[]; alt?: string };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure;
+/**
+ * A map (lib/figures/map.ts). `area` is "world", a named area ("europe",
+ * "caucasus"…) or a country's two-letter code; with detail "regions", a
+ * country is divided into its regions, with "economic" into Azerbaijan's
+ * economic regions. Units (countries or regions) are named
+ * by id: a country's ISO code ("AZ"), a region's ("AZ-SA"; see public/maps).
+ */
+export type MapStyle = "political" | "blank" | "physical";
+export type MapMarker = { lon: number; lat: number; label?: string; kind?: "capital" | "city" | "point" };
+export type MapFigure = {
+  v: 1;
+  kind: "map";
+  area: string;
+  detail?: "countries" | "regions" | "economic";
+  style?: MapStyle;
+  /** Unit names on the map. */
+  names?: boolean;
+  /** Units the teacher coloured. */
+  fills?: { id: string; fill: FillName }[];
+  /** Units marked with a number, for "which is number 3?". */
+  numbered?: { id: string; n: number }[];
+  markers?: MapMarker[];
+  rivers?: boolean;
+  lakes?: boolean;
+  /** The language of the names drawn. */
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

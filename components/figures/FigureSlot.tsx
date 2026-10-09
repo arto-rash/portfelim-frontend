@@ -10,6 +10,7 @@ import { FigureView } from "./FigureView";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
+import { MAP_STARTER, MapEditor } from "./MapEditor";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
 import { SolidEditor } from "./SolidEditor";
@@ -45,7 +46,7 @@ export function FigureSlot({
   /** Smaller, for a figure inside an answer choice. */
   small?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -103,6 +104,18 @@ export function FigureSlot({
             <button
               type="button"
               onClick={() => {
+                // Place names in the teacher's language.
+                onChange({ ...structuredClone(MAP_STARTER), ...(lang !== "az" ? { lang } : {}) });
+                setEditing(true);
+                setChoosing(false);
+              }}
+              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+            >
+              {t("fig_kind_map")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setPicking(true);
                 setChoosing(false);
               }}
@@ -132,6 +145,8 @@ export function FigureSlot({
         <PhysicsEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={onChange} />
+      ) : editing && figure.kind === "map" ? (
+        <MapEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "image" ? (
         <ImagePicker figure={figure} onChange={onChange} />
       ) : (

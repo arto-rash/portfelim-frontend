@@ -1,8 +1,10 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { generalPosition } from "@/lib/figures/construction";
 import { tryCompile } from "@/lib/figures/expr";
 import { paramValues } from "@/lib/figures/graph";
+import { loadMap, setMapSource } from "@/lib/figures/map";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -27,6 +29,13 @@ const SCALE = 2;
 
 /** Bundled fonts (see outputFileTracingIncludes), never the system's: the same glyphs everywhere. */
 const FONT_FILES = ["DejaVuSans.ttf", "DejaVuSans-Oblique.ttf"].map((f) => path.join(process.cwd(), "lib/figures/fonts", f));
+
+/** Map data from disk (see outputFileTracingIncludes), the relief embedded: the rasteriser fetches nothing. */
+const MAPS = path.join(process.cwd(), "public/maps");
+setMapSource({
+  json: async (file) => JSON.parse(await readFile(path.join(MAPS, file), "utf8")),
+  tile: async (file) => `data:image/jpeg;base64,${(await readFile(path.join(MAPS, "relief", file))).toString("base64")}`,
+});
 
 function problem(status: number, message: string) {
   return Response.json({ message }, { status });
@@ -72,6 +81,14 @@ export async function POST(request: Request) {
 
   const reason = invalid(figure);
   if (reason) return problem(422, reason);
+
+  if (figure.kind === "map") {
+    try {
+      await loadMap(figure);
+    } catch {
+      return problem(422, "Unknown map area");
+    }
+  }
 
   const rendered = renderFigure(figure);
   if (!rendered) return problem(422, `Unknown figure kind: ${String((figure as { kind?: unknown }).kind)}`);

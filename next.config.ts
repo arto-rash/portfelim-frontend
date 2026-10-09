@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // The figure PNG route (app/api/figure) rasterises with resvg, a native
-  // module, and reads its fonts from disk: keep the module out of the bundle
-  // and the fonts in the deployment.
+  // module, and reads its fonts and map data from disk: keep the module out
+  // of the bundle and the files in the deployment.
   serverExternalPackages: ["@resvg/resvg-js"],
   outputFileTracingIncludes: {
-    "/api/figure": ["./lib/figures/fonts/**/*"],
+    "/api/figure": ["./lib/figures/fonts/**/*", "./public/maps/**/*"],
   },
   async redirects() {
     return [
