@@ -2101,7 +2101,7 @@ const az: Partial<Messages> = {
   my_jobs_empty: "Hələ vakansiya yerləşdirməmisiniz.",
   new_job: "Yeni vakansiya",
   edit_job: "Vakansiyanı redaktə et",
-  publish_job: "Dərc et",
+  publish_job: "Yayımla",
   job_title_label: "Vəzifə adı",
   job_subject: "Fənn",
   job_description: "Təsvir",
@@ -2943,7 +2943,7 @@ const az: Partial<Messages> = {
   lp_role_teachers_text:
     "Profiliniz – sizin CV-nizdir: təcrübə, sertifikatlar və fənlər platformadakı hər işəgötürənə görünür.",
   lp_role_teachers_cta: "Profil yaradın",
-  lp_role_teachers_p1: "CV, təcrübə və sertifikatlarla peşəkar profil dərc edin",
+  lp_role_teachers_p1: "CV, təcrübə və sertifikatlarla peşəkar profil yaradın",
   lp_role_teachers_p2: "Vakansiyalara bir kliklə müraciət edin və hamısını izləyin",
   lp_role_teachers_p3: "Dərsləri ağıllı təqvimdə planlayın, AI imtahanları dəqiqələrə yaradın",
   lp_role_orgs_title: "Məktəblər və qurumlar üçün",

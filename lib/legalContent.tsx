@@ -164,7 +164,7 @@ export const privacyDoc: LegalDocContent = {
           ul: [
             {
               en: `**Teachers** create accounts, generate and store educational content, manage classes and students, publish a public profile, and apply to jobs.`,
-              az: `**Müəllimlər** hesab yaradır, tədris məzmunu hazırlayır və saxlayır, sinifləri və şagirdləri idarə edir, açıq profil dərc edir və vakansiyalara müraciət edir.`,
+              az: `**Müəllimlər** hesab yaradır, tədris məzmunu hazırlayır və saxlayır, sinifləri və şagirdləri idarə edir, açıq profil yaradır və vakansiyalara müraciət edir.`,
               ru: `**Учителя** создают аккаунты, создают и хранят учебные материалы, управляют классами и учениками, публикуют публичный профиль и откликаются на вакансии.`,
             },
             {
@@ -293,7 +293,7 @@ export const privacyDoc: LegalDocContent = {
             },
             {
               en: `Publish teacher profiles in the directory and operate the job board and applications, where you choose to use those features.`,
-              az: `Bu funksiyalardan istifadə etməyi seçdiyiniz halda müəllim profillərini kataloqda dərc etmək və vakansiya lövhəsi ilə müraciətləri işlətmək.`,
+              az: `Bu funksiyalardan istifadə etməyi seçdiyiniz halda müəllim profillərini kataloqda göstərmək və vakansiya lövhəsi ilə müraciətləri işlətmək.`,
               ru: `публиковать профили учителей в каталоге и обеспечивать работу доски вакансий и заявок, если вы решите пользоваться этими функциями;`,
             },
             {
@@ -340,7 +340,7 @@ export const privacyDoc: LegalDocContent = {
         {
           p: {
             en: `Where the law requires a legal basis for processing, we rely on: your **consent** (which you can withdraw at any time, for example by publishing or unpublishing your profile, or by closing your account); the **performance of a contract** with you (providing the service you sign up for); our **legitimate interests** in operating, securing, and improving the platform; and **compliance with legal obligations** (such as accounting and tax record-keeping). Under Azerbaijani law, processing of personal data is generally based on the consent of the data subject, which you give by creating an account and using the relevant features.`,
-            az: `Qanun emal üçün hüquqi əsas tələb etdikdə biz aşağıdakılara istinad edirik: **razılığınız** (istənilən vaxt geri götürə bilərsiniz, məsələn, profilinizi dərc etməklə və ya dərcdən çıxarmaqla, yaxud hesabınızı bağlamaqla); sizinlə **müqavilənin icrası** (qeydiyyatdan keçdiyiniz xidmətin göstərilməsi); platformanı işlətmək, qorumaq və təkmilləşdirmək üzrə **qanuni maraqlarımız**; və **hüquqi öhdəliklərə əməl** (məsələn, mühasibat və vergi uçotu). Azərbaycan qanunvericiliyinə görə, fərdi məlumatların emalı bir qayda olaraq subyektin razılığına əsaslanır və siz bu razılığı hesab yaratmaqla və müvafiq funksiyalardan istifadə etməklə verirsiniz.`,
+            az: `Qanun emal üçün hüquqi əsas tələb etdikdə biz aşağıdakılara istinad edirik: **razılığınız** (istənilən vaxt geri götürə bilərsiniz, məsələn, profilinizi açmaqla və ya gizlətməklə, yaxud hesabınızı bağlamaqla); sizinlə **müqavilənin icrası** (qeydiyyatdan keçdiyiniz xidmətin göstərilməsi); platformanı işlətmək, qorumaq və təkmilləşdirmək üzrə **qanuni maraqlarımız**; və **hüquqi öhdəliklərə əməl** (məsələn, mühasibat və vergi uçotu). Azərbaycan qanunvericiliyinə görə, fərdi məlumatların emalı bir qayda olaraq subyektin razılığına əsaslanır və siz bu razılığı hesab yaratmaqla və müvafiq funksiyalardan istifadə etməklə verirsiniz.`,
             ru: `Когда закон требует правового основания для обработки, мы опираемся на: ваше **согласие** (которое вы можете отозвать в любое время – например, опубликовав или сняв с публикации свой профиль либо закрыв аккаунт); **исполнение договора** с вами (предоставление сервиса, на который вы зарегистрировались); наши **законные интересы** в работе, защите и улучшении платформы; и **соблюдение юридических обязанностей** (например, ведение бухгалтерского и налогового учёта). Согласно законодательству Азербайджана, обработка персональных данных, как правило, основывается на согласии субъекта данных, которое вы даёте, создавая аккаунт и пользуясь соответствующими функциями.`,
           },
         },
@@ -451,7 +451,7 @@ export const privacyDoc: LegalDocContent = {
         {
           p: {
             en: `Some information is public by design. A teacher profile you publish (including your name, headline, subjects, location, and photo) appears in the public teacher directory; job posts are public; and quizzes shared by link can be opened by anyone with the link. Please share only what you are comfortable making public, and do not include others' personal data without their permission.`,
-            az: `Bəzi məlumatlar dizayn gərəyi açıqdır. Dərc etdiyiniz müəllim profili (adınız, başlıq, fənlər, məkan və şəkil daxil olmaqla) açıq müəllim kataloqunda görünür; vakansiya elanları açıqdır; keçidlə paylaşılan testləri isə keçidə malik hər kəs aça bilər. Xahiş edirik yalnız açıq etməkdə rahat olduğunuz məlumatları paylaşın və başqalarının şəxsi məlumatlarını icazələri olmadan daxil etməyin.`,
+            az: `Bəzi məlumatlar dizayn gərəyi açıqdır. Açdığınız müəllim profili (adınız, başlıq, fənlər, məkan və şəkil daxil olmaqla) açıq müəllim kataloqunda görünür; vakansiya elanları açıqdır; keçidlə paylaşılan testləri isə keçidə malik hər kəs aça bilər. Xahiş edirik yalnız açıq etməkdə rahat olduğunuz məlumatları paylaşın və başqalarının şəxsi məlumatlarını icazələri olmadan daxil etməyin.`,
             ru: `Часть информации является общедоступной по устройству сервиса. Публикуемый вами профиль учителя (включая имя, заголовок, предметы, местоположение и фото) отображается в публичном каталоге учителей; объявления о вакансиях общедоступны; а тесты, которыми поделились по ссылке, может открыть любой, у кого есть ссылка. Пожалуйста, публикуйте только то, что готовы сделать общедоступным, и не включайте персональные данные других людей без их разрешения.`,
           },
         },
@@ -711,7 +711,7 @@ export const termsDoc: LegalDocContent = {
         {
           p: {
             en: `${B} helps teachers, students, and organizations work together. Depending on your role, features may include generating editable exams and homework from your material, AI-assisted grading, storing and sharing materials, managing classes, rosters, and a calendar, publishing a public teacher profile, running an organization and its library, and a job board for posting and applying to teaching positions. We may add, change, or remove features over time.`,
-            az: `${B} müəllimlərə, şagirdlərə və qurumlara birlikdə işləməyə kömək edir. Rolunuzdan asılı olaraq funksiyalara aşağıdakılar daxil ola bilər: materialınızdan redaktə edilə bilən imtahan və ev tapşırıqları yaratmaq, AI köməyi ilə qiymətləndirmə, materialları saxlamaq və paylaşmaq, sinifləri, şagird siyahılarını və təqvimi idarə etmək, açıq müəllim profili dərc etmək, qurumu və onun kitabxanasını idarə etmək və müəllim vakansiyalarını yerləşdirmək və onlara müraciət etmək üçün vakansiya lövhəsi. Zamanla funksiyalar əlavə edə, dəyişdirə və ya silə bilərik.`,
+            az: `${B} müəllimlərə, şagirdlərə və qurumlara birlikdə işləməyə kömək edir. Rolunuzdan asılı olaraq funksiyalara aşağıdakılar daxil ola bilər: materialınızdan redaktə edilə bilən imtahan və ev tapşırıqları yaratmaq, AI köməyi ilə qiymətləndirmə, materialları saxlamaq və paylaşmaq, sinifləri, şagird siyahılarını və təqvimi idarə etmək, açıq müəllim profili yaratmaq, qurumu və onun kitabxanasını idarə etmək və müəllim vakansiyalarını yerləşdirmək və onlara müraciət etmək üçün vakansiya lövhəsi. Zamanla funksiyalar əlavə edə, dəyişdirə və ya silə bilərik.`,
             ru: `${B} помогает учителям, ученикам и организациям работать вместе. В зависимости от вашей роли функции могут включать создание редактируемых экзаменов и домашних заданий из ваших материалов, проверку с помощью ИИ, хранение и совместное использование материалов, управление классами, списками учеников и календарём, публикацию публичного профиля учителя, ведение организации и её библиотеки, а также доску вакансий для размещения и отклика на преподавательские вакансии. Со временем мы можем добавлять, изменять или удалять функции.`,
           },
         },
@@ -760,7 +760,7 @@ export const termsDoc: LegalDocContent = {
         {
           p: {
             en: `You grant us a limited, non-exclusive license to host, store, process, display, and transmit your Content only as needed to operate and provide the Service to you and to the people you share it with (for example, storing files with our providers, sending material to our AI provider to generate questions, and showing a profile you publish in the directory).`,
-            az: `Məzmununuzu yalnız Xidməti işlətmək və onu sizə və paylaşdığınız şəxslərə təqdim etmək üçün lazım olduğu qədər yerləşdirmək, saxlamaq, emal etmək, göstərmək və ötürmək üçün bizə məhdud, qeyri-müstəsna lisenziya verirsiniz (məsələn, faylları provayderlərimizdə saxlamaq, sualları yaratmaq üçün materialı AI provayderimizə göndərmək və dərc etdiyiniz profili kataloqda göstərmək).`,
+            az: `Məzmununuzu yalnız Xidməti işlətmək və onu sizə və paylaşdığınız şəxslərə təqdim etmək üçün lazım olduğu qədər yerləşdirmək, saxlamaq, emal etmək, göstərmək və ötürmək üçün bizə məhdud, qeyri-müstəsna lisenziya verirsiniz (məsələn, faylları provayderlərimizdə saxlamaq, sualları yaratmaq üçün materialı AI provayderimizə göndərmək və açdığınız profili kataloqda göstərmək).`,
             ru: `Вы предоставляете нам ограниченную неисключительную лицензию на размещение, хранение, обработку, отображение и передачу вашего Контента только в объёме, необходимом для работы и предоставления Сервиса вам и тем, с кем вы делитесь (например, для хранения файлов у наших поставщиков, отправки материалов нашему поставщику ИИ для генерации вопросов и отображения публикуемого вами профиля в каталоге).`,
           },
         },
@@ -878,7 +878,7 @@ export const termsDoc: LegalDocContent = {
         {
           p: {
             en: `If you publish a teacher profile, it appears in the public directory and can be seen by anyone. Keep your profile accurate and appropriate. We may organize, rank, or feature profiles, including through premium placement; premium placement affects visibility only and does not guarantee jobs, students, or any other result.`,
-            az: `Müəllim profili dərc etsəniz, o, açıq kataloqda görünür və hər kəs tərəfindən görülə bilər. Profilinizi dəqiq və uyğun saxlayın. Profilləri, o cümlədən premium yerləşdirmə vasitəsilə təşkil edə, sıralaya və ya önə çıxara bilərik; premium yerləşdirmə yalnız görünürlüyə təsir edir və iş, şagird və ya hər hansı digər nəticəyə zəmanət vermir.`,
+            az: `Müəllim profilinizi açsanız, o, açıq kataloqda görünür və hər kəs tərəfindən görülə bilər. Profilinizi dəqiq və uyğun saxlayın. Profilləri, o cümlədən premium yerləşdirmə vasitəsilə təşkil edə, sıralaya və ya önə çıxara bilərik; premium yerləşdirmə yalnız görünürlüyə təsir edir və iş, şagird və ya hər hansı digər nəticəyə zəmanət vermir.`,
             ru: `Если вы публикуете профиль учителя, он появляется в публичном каталоге и доступен для просмотра любому. Поддерживайте профиль точным и корректным. Мы можем упорядочивать, ранжировать или выделять профили, в том числе через премиум-размещение; премиум-размещение влияет только на видимость и не гарантирует работу, учеников или иной результат.`,
           },
         },
