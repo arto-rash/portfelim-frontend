@@ -376,6 +376,42 @@ export type Quiz = {
 export const FAIR_PLAY = ["shuffle_options", "shuffle_questions", "one_attempt", "fullscreen"] as const;
 export type FairPlayKey = (typeof FAIR_PLAY)[number];
 
+export type QuestionStats = {
+  id: number;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  options: string[] | null;
+  points: number;
+  skill: string | null;
+  answered: number;
+  blank: number;
+  /** Share of the points earned, %; null until anyone's answer counts (open questions wait for grading). */
+  correct: number | null;
+  /** How many chose each option (choice questions). */
+  choices: number[] | null;
+  correct_index: number | null;
+  /** The wrong option most students fell for, if a real share did. */
+  trap: number | null;
+  discrimination: number | null;
+  flags: ("hard" | "easy" | "suspicious")[];
+};
+
+export type QuizAnalysis = {
+  summary: {
+    submitted: number;
+    started: number;
+    average: number | null;
+    median: number | null;
+    highest: number | null;
+    lowest: number | null;
+    median_seconds: number | null;
+    distribution: number[];
+  };
+  variants: { question_set_id: number; variant_number: number; submissions: number; average: number | null; questions: QuestionStats[] }[];
+  skills: { skill: string; correct: number; questions: number }[];
+};
+
 /** What the quiz page noticed during an attempt: a sign for the teacher, reported by the browser. */
 export type Integrity = {
   leaves: number;
@@ -1327,6 +1363,9 @@ export const api = {
 
   quizResults: (id: number) => request<Quiz>(`/quizzes/${id}`),
 
+  /** The class's numbers, question by question (backend QuizAnalysis). */
+  quizAnalysis: (id: number) => request<QuizAnalysis>(`/quizzes/${id}/analysis`),
+
   quizSubmission: (quizId: number, submissionId: number) =>
     request<SubmissionDetail>(`/quizzes/${quizId}/submissions/${submissionId}`),
 
@@ -1941,6 +1980,11 @@ async function downloadFromUrl(path: string, filename: string, errLabel: string)
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** A quiz's results as an Excel file. */
+export function downloadQuizExcel(id: number, filename: string) {
+  return downloadFromUrl(`/quizzes/${id}/export`, filename, "Excel");
 }
 
 export function downloadExport(

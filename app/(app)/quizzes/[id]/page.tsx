@@ -4,7 +4,8 @@ import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, type Integrity, type Quiz, type SubmissionDetail } from "@/lib/api";
+import { api, downloadQuizExcel, type Integrity, type Quiz, type QuizAnalysis, type SubmissionDetail } from "@/lib/api";
+import { QuizAnalysisView } from "@/components/results/QuizAnalysisView";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
@@ -49,6 +50,23 @@ function Results() {
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [details, setDetails] = useState<Record<number, SubmissionDetail | "loading">>({});
+  const [tab, setTab] = useState<"students" | "analysis">("students");
+  const [analysis, setAnalysis] = useState<QuizAnalysis | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function showAnalysis() {
+    setTab("analysis");
+    setAnalysis(await api.quizAnalysis(id).catch(() => null));
+  }
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      await downloadQuizExcel(id, `${(quiz?.title ?? "quiz").replace(/[\\/:*?"<>|]+/g, " ").trim()} — ${t("results_file")}.xlsx`);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -174,13 +192,41 @@ function Results() {
             {subs.length} {t("submissions")}
           </p>
         </div>
-        <button
-          onClick={load}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          {t("refresh")}
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            onClick={exportExcel}
+            disabled={exporting || subs.length === 0}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {exporting ? "…" : t("export_excel")}
+          </button>
+          <button
+            onClick={() => (load(), tab === "analysis" && showAnalysis())}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            {t("refresh")}
+          </button>
+        </div>
       </div>
+
+      <div className="mt-5 flex gap-1 border-b border-slate-200 text-sm" role="tablist">
+        {(["students", "analysis"] as const).map((k) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => (k === "analysis" ? showAnalysis() : setTab("students"))}
+            className={`-mb-px border-b-2 px-3 py-2 font-medium ${tab === k ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+          >
+            {t(k === "students" ? "tab_students" : "tab_analysis")}
+          </button>
+        ))}
+      </div>
+
+      {tab === "analysis" ? (
+        analysis ? <QuizAnalysisView data={analysis} /> : <SkeletonRows />
+      ) : (
+      <>
 
       {(quiz.writing?.length ?? 0) > 0 && (
         <div className="mt-5 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm">
@@ -337,6 +383,9 @@ function Results() {
             );
           })}
         </ul>
+      )}
+
+      </>
       )}
 
       <p className="mt-4 text-xs text-slate-400">{t("results_note")}</p>
