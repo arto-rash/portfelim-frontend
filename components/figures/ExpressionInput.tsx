@@ -50,6 +50,7 @@ export function ExpressionInput({
   invalid = false,
   placeholder,
   compact = false,
+  className,
 }: {
   /** The engine's form, e.g. "x^2-4x+3". */
   value: string;
@@ -58,6 +59,8 @@ export function ExpressionInput({
   placeholder?: string;
   /** A small field without the button row — for a curve's name. */
   compact?: boolean;
+  /** The wrapper's width and place in its row, instead of the default. */
+  className?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const field = useRef<Field | null>(null);
@@ -125,7 +128,7 @@ export function ExpressionInput({
   }
 
   return (
-    <div className={compact ? "w-40 shrink-0" : "min-w-0 flex-1"}>
+    <div className={className ?? (compact ? "w-40 shrink-0" : "min-w-0 flex-1")}>
       <div
         ref={host}
         data-expression-input

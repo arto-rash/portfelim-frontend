@@ -37,7 +37,7 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
   // A caller's own width wins over the default (two max-widths would race in the CSS).
   const width = className.includes("max-w-") ? "" : "max-w-[480px]";
 
-  // A picture: our copy, at most as wide as a graph, with the credit its license asks for.
+  // A picture: our copy, at most as wide as a graph, with its small credit (the site it came from, or author · license).
   if (figure?.kind === "image") {
     const credit = [figure.credit?.author, figure.credit?.license].filter(Boolean).join(" · ");
     return (

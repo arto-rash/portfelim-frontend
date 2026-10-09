@@ -8,17 +8,21 @@ import type { ImageFigure } from "@/lib/figures/types";
 import { FigureView } from "./FigureView";
 
 /**
- * Choosing a picture: the teacher's own file, or one of the openly-licensed
- * images a search finds (Openverse, Wikimedia Commons). Either way it is
- * copied to our storage before it is used; the license's credit comes along.
+ * Choosing a picture: the teacher's own file, or one a web image search
+ * finds. Either way it is copied to our storage before it is used; a found
+ * picture keeps the site it came from as a small credit.
  */
 export function ImagePicker({ figure, onChange }: { figure: ImageFigure | null; onChange: (next: ImageFigure) => void }) {
   const { t } = useI18n();
   const fileInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(figure?.query ?? "");
   const [results, setResults] = useState<Awaited<ReturnType<typeof api.searchFigurePictures>> | null>(null);
+  // Previews some sites refuse to show: their cards are taken away.
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const shown = results?.filter((r) => !broken.has(r.id)) ?? null;
 
   const fail = (err: unknown) => setError(err instanceof ApiError ? err.message : t("fig_picture_failed"));
 
@@ -43,6 +47,7 @@ export function ImagePicker({ figure, onChange }: { figure: ImageFigure | null; 
     setBusy("search");
     try {
       setResults(await api.searchFigurePictures(query.trim()));
+      setBroken(new Set());
     } catch (err) {
       fail(err);
     } finally {
@@ -106,26 +111,32 @@ export function ImagePicker({ figure, onChange }: { figure: ImageFigure | null; 
       <p className="text-xs text-slate-400">{t("fig_picture_hint")}</p>
       {error && <p className="text-xs text-red-600">{error}</p>}
 
-      {results && results.length === 0 && <p className="text-sm text-slate-500">{t("fig_picture_none")}</p>}
-      {results && results.length > 0 && (
+      {shown && shown.length === 0 && <p className="text-sm text-slate-500">{t("fig_picture_none")}</p>}
+      {shown && shown.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {results.map((r) => (
+          {shown.map((r) => (
             <button
               key={r.id}
               type="button"
               onClick={() => void choose(r.id)}
               disabled={busy !== null}
-              title={[r.title, r.credit.author, r.credit.license].filter(Boolean).join(" · ")}
+              title={[r.title, r.credit.author].filter(Boolean).join(" · ")}
               className="group relative aspect-square overflow-hidden rounded border border-slate-200 bg-white hover:border-brand-500 disabled:opacity-60"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- third-party previews, shown only while choosing */}
-              <img src={r.preview} alt={r.title} loading="lazy" className="h-full w-full object-contain" />
+              <img
+                src={r.preview}
+                alt={r.title}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setBroken((prev) => new Set(prev).add(r.id))}
+                className="h-full w-full object-contain"
+              />
               {busy === r.id && (
                 <span className="absolute inset-0 grid place-items-center bg-white/70">
                   <Loader2 size={18} className="animate-spin text-brand-600" />
                 </span>
               )}
-              <span className="absolute inset-x-0 bottom-0 truncate bg-white/85 px-1 text-[10px] text-slate-500">{r.credit.license}</span>
             </button>
           ))}
         </div>

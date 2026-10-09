@@ -20,11 +20,12 @@ import xml from "highlight.js/lib/languages/xml";
 // field — $…$ maths, ^{} / _{} and the LaTeX repairs would all mangle it — and
 // put back as highlighted HTML (hljs-* classes, coloured in globals.css).
 
-const GRAMMARS = { bash, cpp, csharp, css, delphi, go, java, javascript, kotlin, php, python, ruby, sql, typescript, xml };
+/** The grammars exams use; the editor (components/RichField) colours with the same set. */
+export const GRAMMARS = { bash, cpp, csharp, css, delphi, go, java, javascript, kotlin, php, python, ruby, sql, typescript, xml };
 for (const [name, grammar] of Object.entries(GRAMMARS)) hljs.registerLanguage(name, grammar);
 
 /** The names a fence may give a language, as exams write them. */
-const ALIASES: Record<string, keyof typeof GRAMMARS> = {
+export const ALIASES: Record<string, keyof typeof GRAMMARS> = {
   python: "python", py: "python", python3: "python",
   javascript: "javascript", js: "javascript", jsx: "javascript",
   typescript: "typescript", ts: "typescript",
@@ -38,6 +39,37 @@ const ALIASES: Record<string, keyof typeof GRAMMARS> = {
   php: "php",
   go: "go", kotlin: "kotlin", ruby: "ruby", pascal: "delphi", delphi: "delphi",
 };
+
+/**
+ * A block with no language is guessed among the languages schools teach, in
+ * this order on a tie. CSS, Go, Kotlin… are left out: on short school code
+ * (a C++ main, a Pascal begin…end) they won the guess with the wrong colours.
+ * Mirrored in backend CodeMarkup::AUTO.
+ */
+export const AUTO_LANGUAGES: (keyof typeof GRAMMARS)[] = ["python", "cpp", "java", "csharp", "delphi", "javascript", "sql", "xml", "php", "bash"];
+
+/** The weakest guess still coloured: a few keywords are enough inside a code block. */
+export const AUTO_MIN_RELEVANCE = 2;
+
+/** The editor's language choice for a code block, in the order a teacher looks for it. */
+export const CODE_LANGUAGES: { value: string; label: string }[] = [
+  { value: "python", label: "Python" },
+  { value: "cpp", label: "C++" },
+  { value: "c", label: "C" },
+  { value: "java", label: "Java" },
+  { value: "csharp", label: "C#" },
+  { value: "delphi", label: "Pascal" },
+  { value: "javascript", label: "JavaScript" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "sql", label: "SQL" },
+  { value: "xml", label: "HTML" },
+  { value: "css", label: "CSS" },
+  { value: "php", label: "PHP" },
+  { value: "bash", label: "Bash" },
+  { value: "go", label: "Go" },
+  { value: "kotlin", label: "Kotlin" },
+  { value: "ruby", label: "Ruby" },
+];
 
 /** Fence languages that mean "not code": a model wrapping its whole answer. */
 const WRAPPERS = new Set(["", "json", "text", "txt", "markdown", "md", "latex", "tex", "math"]);
@@ -113,9 +145,9 @@ export function highlightCode(code: string, lang: string | null): string {
 
   try {
     if (language) return hljs.highlight(code, { language, ignoreIllegals: true }).value;
-    const auto = hljs.highlightAuto(code, Object.keys(GRAMMARS));
-    // A weak guess colours prose-like snippets at random; plain is better.
-    return auto.relevance >= 5 ? auto.value : escapeHtml(code);
+    const auto = hljs.highlightAuto(code, AUTO_LANGUAGES);
+    // No keyword at all (prose, a lone number) stays plain.
+    return auto.relevance >= AUTO_MIN_RELEVANCE ? auto.value : escapeHtml(code);
   } catch {
     return escapeHtml(code);
   }

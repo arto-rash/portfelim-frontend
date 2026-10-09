@@ -1,4 +1,5 @@
-import { tryCompile, type Fn } from "./expr";
+import type { Fn } from "./expr";
+import { resolveCurves } from "./curves";
 import type { GraphFigure, GraphView, Rendered } from "./types";
 import { FILLS, FONT, curveLook, GRID, INK, LabelPlacer, MUTED, fillOf, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
@@ -27,9 +28,8 @@ export const paramStep = (p: { min: number; max: number }) => 10 ** Math.floor(M
 export const paramValues = (spec: GraphFigure): Record<string, number> => Object.fromEntries((spec.params ?? []).map((p) => [p.name, p.value]));
 
 export function compiled(spec: GraphFigure): { fn: Fn; index: number }[] {
-  const params = paramValues(spec);
-  return (spec.functions ?? [])
-    .map((f, index) => ({ fn: tryCompile(f.expr, params).fn, index }))
+  return resolveCurves(spec)
+    .map((c, index) => ({ fn: c.fn, index }))
     .filter((c): c is { fn: Fn; index: number } => c.fn !== null);
 }
 
@@ -101,6 +101,8 @@ export function autoView(spec: GraphFigure, width = GRAPH_SIZE.width, height = G
   for (let i = 0; i < fns.length; i++) {
     for (let j = i + 1; j < fns.length; j++) {
       const diff: Fn = (x) => fns[i](x) - fns[j](x);
+      // The same curve twice (∫ y1 drawn over y1) meets itself everywhere: nothing to mark.
+      if ([-3.7, -1.1, 0.3, 1.9, 4.6].every((x) => Math.abs(diff(x)) < 1e-9 || !Number.isFinite(diff(x)))) continue;
       const cross = landmarks(diff).filter((x) => Math.abs(diff(x)) < 1e-6);
       own[i].push(...cross);
       own[j].push(...cross);

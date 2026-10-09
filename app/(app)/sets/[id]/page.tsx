@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, RotateCcw, Sparkles } from "lucide-react";
 import {
   api,
   ApiError,
@@ -116,6 +116,7 @@ function Editor() {
   const id = Number(params.id);
   const { t } = useI18n();
   const confirm = useConfirm();
+  const router = useRouter();
   const { refresh } = useAuth();
 
   const [set, setSet] = useState<QuestionSet | null>(null);
@@ -424,6 +425,35 @@ function Editor() {
     }
   }
 
+  // Unsaved edits are not lost by accident: a reload or a closed tab gets the
+  // browser's own warning, a link inside the app asks to save first.
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onClick = async (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const save = await confirm({ title: t("unsaved_title"), message: t("unsaved_message"), confirmLabel: t("unsaved_save_leave") });
+      if (save && (await saveRef.current())) router.push(url.pathname + url.search + url.hash);
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty, confirm, router, t]);
+
   async function handleDownload(kind: "test" | "answers", fmt: "pdf" | "docx") {
     if (dirty) {
       const ok = await handleSave();
@@ -496,6 +526,20 @@ function Editor() {
           </span>
         </Link>
         <div className="flex items-center gap-2">
+          {/* A new test modelled on this one. A plain link, so the
+              unsaved-changes guard asks first like any way out. On a phone the
+              row has room for the icon only; its name is the tooltip. */}
+          {set?.status === "completed" && (
+            <Link
+              href={`/new?like=${set.id}${set.purpose === "homework" ? "&purpose=homework" : ""}`}
+              title={t("like_make")}
+              aria-label={t("like_make")}
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle sm:px-3"
+            >
+              <CopyPlus size={14} className="text-ink-muted" />
+              <span className="hidden sm:inline">{t("like_make")}</span>
+            </Link>
+          )}
           <DownloadMenu label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
           <DownloadMenu
             label={t("download_answers")}

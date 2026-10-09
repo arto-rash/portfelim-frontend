@@ -542,3 +542,14 @@ math-field::part(menu-toggle) {
   outline: 2px solid var(--color-brand-500, #6366f1);
   outline-offset: 2px;
 }
+
+/* iPhone Safari zooms the whole page in when a field with text under 16px is
+   tapped, and leaves it zoomed — the page then looks cut off and crowded.
+   On phones every typed-in field is 16px, so it never does. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
