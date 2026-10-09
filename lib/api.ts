@@ -367,6 +367,8 @@ export type Quiz = {
   duration_minutes?: number | null;
   submissions_count?: number;
   submissions?: QuizSubmission[];
+  /** Papers checked from photos (/check): never open online. */
+  photo?: boolean;
   /** Started, not handed in yet, time not up (results only). */
   writing?: { id: number; student_name: string; started_at: string }[];
   created_at: string;
@@ -550,6 +552,51 @@ export type PublicQuestion = {
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
 export type QuizAnswerValue = number | string | number[];
+
+/** One question of a photographed paper, as read and graded. */
+export type PaperItem = {
+  n: number;
+  qid?: number;
+  type: QuestionType | "unknown";
+  question: string;
+  /** Letters the question offers (choice questions of the teacher's own test). */
+  options?: string[];
+  student_answer: string;
+  correct_answer: string;
+  earned: number;
+  max: number;
+  /** How sure the reading is, 0–1. */
+  confidence: number;
+  /** "key": graded by the test's answer key; "ai": by the AI's own judgement. */
+  by: "key" | "ai";
+  note?: string;
+};
+
+export type PhotoPaper = {
+  id: number;
+  student_name: string | null;
+  status: "reading" | "ready" | "failed";
+  pages: number;
+  items: PaperItem[];
+  score: number | null;
+  max_score: number | null;
+  /** Questions read with little certainty — worth a look. */
+  unsure: number;
+  error: string | null;
+  created_at: string;
+};
+
+export type PhotoCheck = {
+  id: number;
+  title: string;
+  question_set_id: number | null;
+  quiz_id: number | null;
+  /** Graded by the test's answer key (a Jabish test), or by the AI's own answers. */
+  by_key: boolean;
+  /** Credits per page (0 while free). */
+  per_page: number;
+  papers: PhotoPaper[];
+};
 
 /** A question in the bank, with the test it lives in. */
 export type BankQuestion = Question & {
@@ -1307,6 +1354,22 @@ export const api = {
 
   getSet: (id: number) => request<QuestionSet>(`/question-sets/${id}`),
 
+  // ---- Photo check ----
+  photoChecks: () => request<{ id: number; title: string; question_set_id: number | null; papers_count: number; created_at: string }[]>("/photo-checks"),
+  startPhotoCheck: (data: { question_set_id?: number; title?: string }) => request<PhotoCheck>("/photo-checks", { method: "POST", body: data }),
+  photoCheck: (id: number) => request<PhotoCheck>(`/photo-checks/${id}`),
+  /** One student's pages; read in the background (poll photoCheck). */
+  addPhotoPaper: (id: number, pages: Blob[], name?: string) => {
+    const form = new FormData();
+    pages.forEach((p, i) => form.append("pages[]", p, `page-${i + 1}.jpg`));
+    if (name) form.append("name", name);
+    return request<PhotoPaper>(`/photo-checks/${id}/papers`, { method: "POST", formData: form });
+  },
+  updatePhotoPaper: (id: number, paperId: number, data: { student_name?: string | null; items?: { n: number; student_answer?: string; earned?: number }[] }) =>
+    request<PhotoPaper>(`/photo-checks/${id}/papers/${paperId}`, { method: "PATCH", body: data }),
+  retryPhotoPaper: (id: number, paperId: number) => request<PhotoPaper>(`/photo-checks/${id}/papers/${paperId}/retry`, { method: "POST" }),
+  deletePhotoPaper: (id: number, paperId: number) => request<{ message: string }>(`/photo-checks/${id}/papers/${paperId}`, { method: "DELETE" }),
+
   // ---- Question bank ----
   questionBank: (f: BankFilters) => {
     const q = new URLSearchParams();
@@ -2013,6 +2076,14 @@ async function downloadFromUrl(path: string, filename: string, errLabel: string)
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** A page of a photographed paper, for the teacher to look at: an object URL. */
+export async function photoPage(checkId: number, paperId: number, page: number): Promise<string> {
+  const token = getToken();
+  const res = await fetch(`${API_URL}/photo-checks/${checkId}/papers/${paperId}/pages/${page}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError("Could not load the page", res.status);
+  return URL.createObjectURL(await res.blob());
 }
 
 /** A quiz's results as an Excel file. */

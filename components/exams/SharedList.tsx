@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Link2, Users } from "lucide-react";
+import { Camera, Clock, Link2, Users } from "lucide-react";
 import { api, type Quiz } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -66,7 +66,11 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
             </Link>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
               <span className="flex items-center gap-1">
-                {FEATURES.classes && q.classroom ? (
+                {q.photo ? (
+                  <>
+                    <Camera size={11} /> {t("check_title")}
+                  </>
+                ) : FEATURES.classes && q.classroom ? (
                   <>
                     <Users size={11} /> {q.classroom.name}
                   </>
@@ -76,7 +80,7 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
                   </>
                 )}
               </span>
-              {q.password_required && (
+              {q.password_required && !q.photo && (
                 <span>
                   {t("password")}: <span className="font-mono font-semibold tracking-wider">{q.code}</span>
                 </span>
@@ -91,9 +95,11 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
               </span>
             </p>
           </div>
-          <button onClick={() => toggle(q)}>
-            <StatusBadge q={q} />
-          </button>
+          {!q.photo && (
+            <button onClick={() => toggle(q)}>
+              <StatusBadge q={q} />
+            </button>
+          )}
           <Link href={`/quizzes/${q.id}`} className="text-sm font-medium text-brand-600 hover:underline">
             {t("results")}
           </Link>

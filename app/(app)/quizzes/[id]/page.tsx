@@ -192,7 +192,13 @@ function Results() {
             {subs.length} {t("submissions")}
           </p>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <Link
+            href={`/check?group=${quiz.group_id}`}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            {t("check_results_link")}
+          </Link>
           <button
             onClick={exportExcel}
             disabled={exporting || subs.length === 0}

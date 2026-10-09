@@ -3,6 +3,7 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  Camera,
   ClipboardCheck,
   FileText,
   FolderOpen,
@@ -166,6 +167,7 @@ export function navFor(user: User): NavConfig {
         items: [
           { labelKey: "nav_exams", href: "/exams", icon: FileText },
           { labelKey: "nav_homework", href: "/homework", icon: ClipboardCheck },
+          { labelKey: "nav_check", href: "/check", icon: Camera },
           { labelKey: "nav_bank", href: "/bank", icon: Library },
           // Resources (uploads) live as a tab inside Materials — no separate item.
           { labelKey: "nav_materials", href: "/materials", icon: FolderOpen },
