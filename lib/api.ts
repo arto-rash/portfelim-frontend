@@ -1,4 +1,5 @@
 import type { Figure, ImageFigure } from "./figures/types";
+import type { Interpretation } from "./oneBox";
 import { readStoredLang } from "@/lib/langStorage";
 import { saveBlob } from "@/lib/download";
 
@@ -1415,6 +1416,10 @@ export const api = {
       method: "POST",
       formData,
     }),
+
+  /** The new-exam page's sentence read into the form's fields (see lib/oneBox.ts). */
+  interpretExam: (text: string, locale: string, purpose: "exam" | "homework") =>
+    request<Interpretation>("/question-sets/interpret", { method: "POST", body: { text, locale, purpose } }),
 
   curriculumLookup: (subject: string, grade: number, curriculum: string) =>
     request<CurriculumLookup>(
