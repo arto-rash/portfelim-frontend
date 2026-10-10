@@ -204,6 +204,14 @@ export type QuestionMeta = {
   difficulty?: Difficulty;
   skill?: string;
   accept?: string[];
+  /** The answer check after generation: the key was confirmed by running the code. */
+  verified?: "run";
+  /** …and corrected to what the code really prints. */
+  key_fixed?: boolean;
+  /** The AI solved it again and confidently disagrees with the key: the teacher decides. */
+  check_key?: boolean;
+  /** The AI's answer, in words, shown with the check_key note. */
+  key_suggestion?: string;
 };
 
 export type Question = {

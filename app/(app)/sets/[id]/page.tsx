@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
 import {
   api,
   ApiError,
@@ -111,6 +111,14 @@ function toApi(q: EditQ): Question {
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+/** The meta without the answer check's flag: the teacher has decided. */
+function settled(meta: QuestionMeta): QuestionMeta {
+  const rest = { ...meta };
+  delete rest.check_key;
+  delete rest.key_suggestion;
+  return rest;
+}
+
 function Editor() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -188,7 +196,21 @@ function Editor() {
   }, [set?.status, id, t, refresh]);
 
   function patchQuestion(i: number, patch: Partial<EditQ>) {
-    setQuestions((prev) => prev.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
+    setQuestions((prev) =>
+      prev.map((q, idx) => {
+        if (idx !== i) return q;
+        // Changing the answer settles a key the AI flagged.
+        const answerChanged =
+          "correctIndex" in patch || "answer" in patch || "pairs" in patch || (q.type === "ordering" && "options" in patch);
+        return { ...q, ...patch, ...(answerChanged && q.meta.check_key ? { meta: settled(q.meta) } : {}) };
+      }),
+    );
+    setDirty(true);
+  }
+
+  /** The teacher checked a flagged key and keeps it. */
+  function confirmKey(i: number) {
+    setQuestions((prev) => prev.map((q, idx) => (idx === i ? { ...q, meta: settled(q.meta) } : q)));
     setDirty(true);
   }
 
@@ -854,6 +876,30 @@ function Editor() {
                     placeholder="Expected answer / marking guidance"
                     className="mt-1"
                   />
+                </div>
+              )}
+
+              {/* The answer check solved it again and got another answer. */}
+              {q.meta.check_key && (
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+                  <p className="flex items-start gap-2">
+                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+                    <span>
+                      {t("key_check_note")}
+                      {q.meta.key_suggestion && (
+                        <>
+                          {" "}
+                          {t("key_check_suggestion")} <Markup source={q.meta.key_suggestion} className="font-medium" />
+                        </>
+                      )}
+                    </span>
+                  </p>
+                  <button
+                    onClick={() => confirmKey(i)}
+                    className="mt-2 min-h-9 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+                  >
+                    {t("key_check_ok")}
+                  </button>
                 </div>
               )}
 
