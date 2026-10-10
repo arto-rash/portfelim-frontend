@@ -5,6 +5,8 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { QuestionStats, QuizAnalysis } from "@/lib/api";
 import { Content } from "@/components/Content";
+import { CodeLanguage } from "@/components/CodeLanguage";
+import { codeLanguageAt } from "@/lib/codeLanguage";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
 /**
@@ -112,7 +114,9 @@ export function QuizAnalysisView({ data }: { data: QuizAnalysis }) {
               {variants.length > 1 && <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{`${t("an_variant")} ${v.variant_number}`}</div>}
               {shown.length === 0 && <p className="text-xs text-slate-500">{t("an_none_flagged")}</p>}
               {shown.map((q) => (
-                <QuestionCard key={q.id} q={q} n={v.questions.indexOf(q) + 1} setId={v.question_set_id} />
+                <CodeLanguage key={q.id} lang={codeLanguageAt(v.questions, v.questions.indexOf(q))}>
+                  <QuestionCard q={q} n={v.questions.indexOf(q) + 1} setId={v.question_set_id} />
+                </CodeLanguage>
               ))}
             </div>
           );

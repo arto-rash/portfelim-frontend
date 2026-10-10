@@ -1,5 +1,6 @@
 import type { Figure, ImageFigure } from "./figures/types";
 import { readStoredLang } from "@/lib/langStorage";
+import { saveBlob } from "@/lib/download";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
@@ -204,6 +205,14 @@ export type QuestionMeta = {
   difficulty?: Difficulty;
   skill?: string;
   accept?: string[];
+  /** The answer check after generation: the key was confirmed by running the code. */
+  verified?: "run";
+  /** …and corrected to what the code really prints. */
+  key_fixed?: boolean;
+  /** The AI solved it again and confidently disagrees with the key: the teacher decides. */
+  check_key?: boolean;
+  /** The AI's answer, in words, shown with the check_key note. */
+  key_suggestion?: string;
 };
 
 export type Question = {
@@ -2076,15 +2085,8 @@ async function downloadFromUrl(path: string, filename: string, errLabel: string)
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) throw new ApiError(`Could not download ${errLabel}`, res.status);
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  // Phones get the Share sheet (Save to Files, WhatsApp…); desktops a download.
+  await saveBlob(await res.blob(), filename);
 }
 
 /** A page of a photographed paper, for the teacher to look at: an object URL. */

@@ -9,6 +9,8 @@ import { QuizAnalysisView } from "@/components/results/QuizAnalysisView";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
+import { CodeLanguage } from "@/components/CodeLanguage";
+import { codeLanguageAt } from "@/lib/codeLanguage";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { RequireRole } from "@/components/RequireRole";
@@ -311,7 +313,8 @@ function Results() {
                           </div>
                         )}
                         {detail.questions.map((q, i) => (
-                          <div key={q.id} className="rounded-lg border border-slate-200 bg-white p-3">
+                          <CodeLanguage key={q.id} lang={codeLanguageAt(detail.questions, i)}>
+                          <div className="rounded-lg border border-slate-200 bg-white p-3">
                             <div className="text-sm font-medium text-slate-800">
                               <span className="mr-2 text-slate-400">{i + 1}.</span>
                               <Content source={q.prompt} />
@@ -375,6 +378,7 @@ function Results() {
                               </p>
                             )}
                           </div>
+                          </CodeLanguage>
                         ))}
                         <div className="text-right">
                           <button onClick={() => removeAttempt(s.id)} className="text-xs text-slate-400 hover:text-red-600">
