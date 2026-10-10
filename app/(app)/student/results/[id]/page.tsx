@@ -9,6 +9,8 @@ import { api, ApiError, type StudentSubmissionDetail } from "@/lib/api";
 import { RequireRole } from "@/components/RequireRole";
 import { AnswerReview } from "@/components/AnswerReview";
 import { Content } from "@/components/Content";
+import { CodeLanguage } from "@/components/CodeLanguage";
+import { codeLanguageAt } from "@/lib/codeLanguage";
 import { useI18n } from "@/lib/i18n";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 
@@ -56,7 +58,8 @@ function ResultDetail() {
 
       <div className="mt-6 space-y-4">
         {detail.questions.map((q, qi) => (
-          <div key={q.id} className="rounded-xl border border-line bg-surface p-5">
+          <CodeLanguage key={q.id} lang={codeLanguageAt(detail.questions, qi)}>
+          <div className="rounded-xl border border-line bg-surface p-5">
             <div className="flex items-start justify-between gap-2">
               <div className="font-medium text-ink">
                 <span className="mr-2 rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-secondary">
@@ -114,6 +117,7 @@ function ResultDetail() {
               </div>
             )}
           </div>
+          </CodeLanguage>
         ))}
       </div>
     </div>

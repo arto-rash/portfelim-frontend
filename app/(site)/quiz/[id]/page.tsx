@@ -9,6 +9,7 @@ import { ChevronRight, Clock } from "lucide-react";
 import { api, ApiError, type Integrity, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { deviceId, enterFullscreen, loadAttempt, saveAttempt, useIntegrity } from "@/lib/quizIntegrity";
 import { Content } from "@/components/Content";
+import { CodeLanguage, useCodeLanguages } from "@/components/CodeLanguage";
 import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuth } from "@/lib/auth";
@@ -47,6 +48,8 @@ export default function StudentQuizPage() {
   }, [user]);
   const [token, setToken] = useState("");
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
+  // Inline code coloured as in the editor: the server sends each question's language (code_lang).
+  const codeLangs = useCodeLanguages(questions);
   const [answers, setAnswers] = useState<Record<number, QuizAnswerValue>>({});
   const [result, setResult] = useState<{ score?: number; max_score?: number; submitted?: boolean } | null>(null);
   const [alreadyDone, setAlreadyDone] = useState<string | null>(null);
@@ -306,7 +309,8 @@ export default function StudentQuizPage() {
             onContextMenu={(e) => e.preventDefault()}
           >
             {questions.map((q, qi) => (
-              <div key={q.id}>
+              <CodeLanguage key={q.id} lang={codeLangs[qi]}>
+              <div>
                 {/* Shared reading passage — shown once per consecutive group */}
                 {q.passage && q.passage !== questions[qi - 1]?.passage && (
                   <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
@@ -440,6 +444,7 @@ export default function StudentQuizPage() {
                   )}
                 </div>
               </div>
+              </CodeLanguage>
             ))}
           </div>
 

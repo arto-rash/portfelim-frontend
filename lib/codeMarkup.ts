@@ -113,15 +113,15 @@ export function restoreRaw(text: string, slots: CodeSlot[]): string {
   return slots.length === 0 ? text : text.replace(/\u0000C(\d+)\u0000/g, (_m, i: string) => slots[Number(i)]?.raw ?? "");
 }
 
-/** Put the code back, rendered. */
-export function restoreCode(html: string, slots: CodeSlot[]): string {
+/** Put the code back, rendered; inline code in `inlineLang` (the question's language, lib/codeLanguage). */
+export function restoreCode(html: string, slots: CodeSlot[], inlineLang: string | null = null): string {
   if (slots.length === 0) return html;
 
   return html.replace(/\u0000C(\d+)\u0000/g, (_m, i: string) => {
     const slot = slots[Number(i)];
     if (!slot) return "";
 
-    return slot.block ? codeBlockHtml(slot.code, slot.lang) : inlineCodeHtml(slot.code);
+    return slot.block ? codeBlockHtml(slot.code, slot.lang) : inlineCodeHtml(slot.code, inlineLang);
   });
 }
 
@@ -134,8 +134,12 @@ export function codeBlockHtml(code: string, lang: string | null): string {
   return `<pre class="fa-code"><code class="hljs">${highlightCode(code, lang)}</code></pre>`;
 }
 
-export function inlineCodeHtml(code: string): string {
-  return `<code>${escapeHtml(code)}</code>`;
+/**
+ * Inline code, coloured only in a language it was given: a snippet like
+ * `x = 5` is too short to guess, so without one it stays plain.
+ */
+export function inlineCodeHtml(code: string, lang: string | null = null): string {
+  return `<code>${editorLanguage(lang) ? highlightCode(code, lang) : escapeHtml(code)}</code>`;
 }
 
 /** Escaped code with hljs-* spans; plain escaped text when the language is unknown. */
@@ -153,7 +157,17 @@ export function highlightCode(code: string, lang: string | null): string {
   }
 }
 
+/** The language a code block with none is coloured as (the guess highlightCode makes), or null. */
+export function guessLanguage(code: string): keyof typeof GRAMMARS | null {
+  try {
+    const auto = hljs.highlightAuto(code.replace(/\t/g, "    ").replace(/[\r\n]+$/, ""), AUTO_LANGUAGES);
+    return auto.relevance >= AUTO_MIN_RELEVANCE ? ((auto.language as keyof typeof GRAMMARS | undefined) ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The editor's language for a fence name, or null — it keeps the canonical name. */
-export function editorLanguage(lang: string | null): string | null {
+export function editorLanguage(lang: string | null): keyof typeof GRAMMARS | null {
   return ALIASES[(lang ?? "").trim().toLowerCase()] ?? null;
 }

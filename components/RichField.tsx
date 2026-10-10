@@ -36,7 +36,8 @@ import {
 } from "lucide-react";
 import { MathInline } from "./editor/mathExtension";
 import { PICTURE_WIDTHS, PictureInline } from "./editor/pictureExtension";
-import { CodeBlock } from "./editor/codeExtension";
+import { CodeBlock, InlineCodeColours, setInlineCodeLanguage } from "./editor/codeExtension";
+import { useCodeLanguage } from "./CodeLanguage";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
@@ -104,6 +105,7 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
       // exports highlight by; the editor colours them as they are typed.
       StarterKit.configure({ heading: false, codeBlock: false }),
       CodeBlock,
+      InlineCodeColours,
       Underline,
       Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { rel: "noopener noreferrer" } }),
       Superscript,
@@ -144,6 +146,13 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
       editor.commands.setContent(incoming, false);
     }
   }, [value, editor]);
+
+  // Inline code takes the question's language (components/CodeLanguage), live:
+  // a code block added anywhere in the question recolours every field of it.
+  const codeLang = useCodeLanguage();
+  useEffect(() => {
+    if (editor) setInlineCodeLanguage(editor, codeLang);
+  }, [editor, codeLang]);
 
   // The editor reads these through refs: always the latest callback, setting and upload.
   useEffect(() => {

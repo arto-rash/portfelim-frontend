@@ -8,6 +8,8 @@ import { api, ApiError, type BankQuestion, type BankTest, type QuestionSet } fro
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireRole } from "@/components/RequireRole";
 import { Content } from "@/components/Content";
+import { CodeLanguage } from "@/components/CodeLanguage";
+import { codeLanguageAt, questionCodeLanguage } from "@/lib/codeLanguage";
 import { FigureView } from "@/components/figures/FigureView";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
@@ -171,8 +173,11 @@ function Bank() {
             <>
               <p className="mb-2 text-xs text-ink-muted">{t("bank_found").replace("{n}", String(found.total))}</p>
               <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                {/* Found one by one, away from their test: each question's own code language. */}
                 {found.items.map((q) => (
-                  <QuestionRow key={q.id} q={q} picked={picked.has(q.id)} onToggle={() => toggle(q)} from={q.question_set.title} />
+                  <CodeLanguage key={q.id} lang={questionCodeLanguage(q)}>
+                    <QuestionRow q={q} picked={picked.has(q.id)} onToggle={() => toggle(q)} from={q.question_set.title} />
+                  </CodeLanguage>
                 ))}
               </ul>
             </>
@@ -209,7 +214,9 @@ function Bank() {
           {[...picked.values()].map((q) => (
             <li key={q.id} className="flex items-start gap-2 py-2 text-sm">
               <div className="line-clamp-2 min-w-0 flex-1 text-ink">
-                <Content source={q.prompt} />
+                <CodeLanguage lang={questionCodeLanguage(q)}>
+                  <Content source={q.prompt} />
+                </CodeLanguage>
               </div>
               <button type="button" onClick={() => toggle(q)} aria-label={t("bank_remove")} className="shrink-0 p-1 text-ink-muted hover:text-danger">
                 <X size={16} />
@@ -277,7 +284,9 @@ function TestGroup({ variants, picked, onToggle, onPickAll }: { variants: BankTe
                 </div>
                 <ul className="divide-y divide-line">
                   {questions.map((q, i) => (
-                    <QuestionRow key={q.id} q={q} n={i + 1} picked={picked.has(q.id)} onToggle={() => onToggle(q)} />
+                    <CodeLanguage key={q.id} lang={codeLanguageAt(questions, i)}>
+                      <QuestionRow q={q} n={i + 1} picked={picked.has(q.id)} onToggle={() => onToggle(q)} />
+                    </CodeLanguage>
                   ))}
                 </ul>
               </div>

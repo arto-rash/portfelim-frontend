@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { DownloadSheet } from "@/components/DownloadSheet";
 import { MotionProvider } from "@/components/ui/motion";
 import { AnalyticsMount } from "@/components/analytics/AnalyticsMount";
 import { CookieConsent } from "@/components/analytics/CookieConsent";
@@ -87,6 +88,7 @@ export default function RootLayout({
                 {children}
                 {/* Above the mobile tab bar, like the WhatsApp button. */}
                 <CookieConsent className="bottom-24 lg:bottom-5" />
+                <DownloadSheet />
               </AuthProvider>
             </ConfirmProvider>
           </MotionProvider>

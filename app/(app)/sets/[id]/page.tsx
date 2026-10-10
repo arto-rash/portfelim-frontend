@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { Markup } from "@/components/Markup";
+import { CodeLanguage, useCodeLanguages } from "@/components/CodeLanguage";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { OrderingItemsEditor } from "@/components/OrderingItemsEditor";
 import { RetryButton } from "@/components/RetryButton";
@@ -131,6 +132,8 @@ function Editor() {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("");
   const [questions, setQuestions] = useState<EditQ[]>([]);
+  // The language each question's inline code is coloured in, recomputed as it is typed.
+  const codeLangs = useCodeLanguages(questions);
   /** Questions whose choices were opened up for figures (one quiet link per question, not one per choice). */
   const [figureChoices, setFigureChoices] = useState<Set<number>>(new Set());
   const [dirty, setDirty] = useState(false);
@@ -650,7 +653,8 @@ function Editor() {
       <div className="mt-5 space-y-4">
         {questions.map((q, i) => {
           return (
-            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5">
+            <CodeLanguage key={i} lang={codeLangs[i]}>
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
@@ -976,6 +980,7 @@ function Editor() {
                 </select>
               </div>
             </div>
+            </CodeLanguage>
           );
         })}
       </div>
