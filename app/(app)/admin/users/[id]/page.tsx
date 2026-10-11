@@ -410,9 +410,12 @@ function ProfileEditor({
         <Field label={t("admin_user_premium_until")} htmlFor="pf-premium" error={fieldError("premium_until")}>
           <Input id="pf-premium" type="date" value={draft.premium_until} onChange={(e) => set("premium_until", e.target.value)} />
         </Field>
-        <Field label={t("admin_user_listing_until")} htmlFor="pf-listing" error={fieldError("listing_until")}>
-          <Input id="pf-listing" type="date" value={draft.listing_until} onChange={(e) => set("listing_until", e.target.value)} />
-        </Field>
+        {/* Listing is free and never runs out; an end date only exists once it is paid. */}
+        {profile.listing_until && (
+          <Field label={t("admin_user_listing_until")} htmlFor="pf-listing" error={fieldError("listing_until")}>
+            <Input id="pf-listing" type="date" value={draft.listing_until} onChange={(e) => set("listing_until", e.target.value)} />
+          </Field>
+        )}
         {CONTACTS.map(({ key, label }) => (
           <Field key={key} label={t(label as "contact_phone")} htmlFor={`pf-${key}`} error={fieldError(key)}>
             <Input id={`pf-${key}`} value={draft[key]} onChange={(e) => set(key, e.target.value)} />
@@ -801,7 +804,7 @@ function AdminUserDetailPage() {
                 {[profile.city, profile.district].filter(Boolean).join(" · ")}
               </Row>
               <Row label={t("admin_user_premium_until")}>{date(profile.premium_until)}</Row>
-              <Row label={t("admin_user_listing_until")}>{date(profile.listing_until)}</Row>
+              {profile.listing_until && <Row label={t("admin_user_listing_until")}>{date(profile.listing_until)}</Row>}
               <Row label={t("subjects")}>
                 {profile.subjects.length > 0 ? <Tags items={profile.subjects} /> : null}
               </Row>

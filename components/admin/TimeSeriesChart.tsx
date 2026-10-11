@@ -72,6 +72,16 @@ export function TimeSeriesChart({
     // The wrapper only exists once loading is over: observe it then.
   }, [loading]);
 
+  // On a phone the chosen day stays until a tap outside the chart.
+  useEffect(() => {
+    if (hover === null) return;
+    const away = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && wrap.current && !wrap.current.contains(e.target as Node)) setHover(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [hover]);
+
   if (loading) return <Skeleton className="h-[260px] w-full rounded-xl" />;
 
   const n = data.length;
@@ -127,8 +137,16 @@ export function TimeSeriesChart({
         role="img"
         aria-label={`${labels.pageviews}, ${labels.visitors}`}
         className="block overflow-visible"
+        // A finger drags sideways along the chart (the page still scrolls up
+        // and down), and the value it lands on stays after the finger lifts —
+        // a phone has no hover. A mouse clears it on leaving, as before; a
+        // tap elsewhere clears it on a phone.
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={onMove}
         onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") setHover(null);
+        }}
       >
         {/* Gridlines and y labels */}
         {Array.from({ length: gridSteps + 1 }, (_, k) => {
