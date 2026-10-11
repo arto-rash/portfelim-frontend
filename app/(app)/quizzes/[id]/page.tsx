@@ -372,10 +372,11 @@ function Results() {
                               </div>
                             )}
 
+                            {/* A div, not a <p>: an explanation may hold code, lists and tables. */}
                             {q.explanation && (
-                              <p className="mt-2 text-xs italic text-slate-500">
+                              <div className="mt-2 text-xs italic text-slate-500 [&_pre]:not-italic [&_table]:not-italic">
                                 <Content source={q.explanation} />
-                              </p>
+                              </div>
                             )}
                           </div>
                           </CodeLanguage>

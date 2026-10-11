@@ -192,3 +192,50 @@ test("measures read as written on paper", () => {
   const svg = renderConstruction({ v: 1, kind: "construction", objects: [{ id: "A", type: "point", x: 0, y: 0 }, { id: "B", type: "point", x: 3, y: 4 }, { id: "AB", type: "segment", refs: ["A", "B"], style: { measure: true } }] }).svg;
   assert.ok(svg.includes(">5</text>"), "the length is written on the segment");
 });
+
+test("an altitude of an obtuse triangle: the side is extended to the foot, the square sits between them", () => {
+  // C beyond B: the foot of the altitude from C lands past B on line AB.
+  const objects: ConstructionObject[] = [
+    { id: "A", type: "point", x: 0, y: 0 },
+    { id: "B", type: "point", x: 6, y: 0 },
+    { id: "C", type: "point", x: 9, y: 4 },
+    { id: "AB", type: "segment", refs: ["A", "B"] },
+    { id: "BC", type: "segment", refs: ["B", "C"] },
+    { id: "CA", type: "segment", refs: ["C", "A"] },
+    ...cevianObjects("altitude", "C", "AB", [
+      { id: "A", type: "point", x: 0, y: 0 },
+      { id: "B", type: "point", x: 6, y: 0 },
+      { id: "C", type: "point", x: 9, y: 4 },
+      { id: "AB", type: "segment", refs: ["A", "B"] },
+    ]),
+  ];
+  const svg = renderConstruction({ v: 1, kind: "construction", objects }).svg;
+  const dashed = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"[^>]*stroke-dasharray/g)];
+  assert.equal(dashed.length, 1, "one dashed extension from B to the foot");
+  const marks = /<path d="([^"]+)" fill="none" stroke="#1f2937" stroke-width="1.3"\/>/.exec(svg)![1];
+  const pts = marks.replace(/^M/, "").split("L").map((p) => p.split(" ").map(Number));
+  const [ex0, , ex1] = [Number(dashed[0][1]), 0, Number(dashed[0][3])];
+  // The square's far corner lies over the extension (between B and the foot), never past the foot.
+  assert.ok(pts[1][0] > Math.min(ex0, ex1) - 0.5 && pts[1][0] < Math.max(ex0, ex1));
+  // Small: its side at most 12 px.
+  assert.ok(Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) <= 12.01);
+});
+
+test("an altitude whose foot is inside its side gets no extension", () => {
+  const base: ConstructionObject[] = [...ABC, { id: "AB", type: "segment", refs: ["A", "B"] }];
+  const svg = renderConstruction({ v: 1, kind: "construction", objects: [...base, ...cevianObjects("altitude", "C", "AB", base)] }).svg;
+  assert.equal([...svg.matchAll(/stroke-dasharray/g)].length, 0);
+});
+
+test("a height drawn to a foot gets its right angle even when the model left the mark out", () => {
+  const objects: ConstructionObject[] = [
+    ...ABC,
+    { id: "AB", type: "segment", refs: ["A", "B"] },
+    { id: "H", type: "foot", refs: ["C", "AB"], style: { hidden: true } },
+    { id: "CH", type: "segment", refs: ["C", "H"] },
+  ];
+  const svg = renderConstruction({ v: 1, kind: "construction", objects }).svg;
+  const marks = /<path d="([^"]+)" fill="none" stroke="#1f2937" stroke-width="1.3"\/>/.exec(svg);
+  assert.ok(marks, "a right angle's square is drawn at the foot");
+  assert.equal(marks![1].split("L").length, 3);
+});

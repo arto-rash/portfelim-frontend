@@ -253,6 +253,13 @@ export type CurriculumLookup = {
   sample_topics?: string[];
 };
 
+/** Where a set being made has got to: plan the questions, write them, find pictures, check the answers. */
+export type SetProgress = {
+  stage: "plan" | "write" | "pictures" | "check";
+  done: number;
+  total: number;
+};
+
 export type QuestionSet = {
   id: number;
   group_id: string | null;
@@ -280,6 +287,10 @@ export type QuestionSet = {
   credits_spent: number;
   model_used?: string | null;
   questions_count?: number;
+  /** In the list: how many of each type the set has (only the non-zero ones). */
+  type_counts?: Partial<Record<QuestionType, number>> | null;
+  /** While the set is being made: the step it is on and how far it has got. Null when not known. */
+  progress?: SetProgress | null;
   questions?: Question[];
   created_at: string;
 };
@@ -1435,9 +1446,21 @@ export const api = {
   retrySet: (id: number) =>
     request<QuestionSet>(`/question-sets/${id}/retry`, { method: "POST" }),
 
-  /** Rewrite a finished exam from one instruction; the set returns to "processing". */
-  refineSet: (id: number, instruction: string) =>
-    request<QuestionSet>(`/question-sets/${id}/refine`, { method: "POST", body: { instruction } }),
+  /**
+   * Rewrite a finished exam from one instruction; the set returns to "processing".
+   * An instruction asking for new variants ("ещё вариант") leaves the exam as it
+   * is and answers with the new variants instead. With onlyVariants, an edit is
+   * answered {kind: "edit"} and not started, so the page can confirm it first.
+   */
+  refineSet: (id: number, instruction: string, onlyVariants = false) =>
+    request<QuestionSet | { group_id: string; variants: QuestionSet[] } | { kind: "edit" }>(`/question-sets/${id}/refine`, {
+      method: "POST",
+      body: onlyVariants ? { instruction, only_variants: true } : { instruction },
+    }),
+
+  /** One or more new parallel variants of a finished exam, in its group. */
+  newVariant: (id: number, count = 1) =>
+    request<{ group_id: string; variants: QuestionSet[] }>(`/question-sets/${id}/variant`, { method: "POST", body: { count } }),
 
   /** Put back the questions as they were before the last refine. One step only. */
   undoRefine: (id: number) =>

@@ -12,6 +12,7 @@ import { formulaText, readFormula, typeFormula, withArea, withoutArea } from "@/
 import { resolveCurves, withoutFunction } from "@/lib/figures/curves";
 import { GRAPH_SIZE, autoView, graphLayout, paramStep, renderGraph } from "@/lib/figures/graph";
 import type { GraphFigure, GraphView } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * Editing a function graph, directly on the picture: drag the paper to move
@@ -53,8 +54,7 @@ const COLOR_ORDER = ["blue", "red", "green", "purple", "orange"] as const;
 const LINE_ORDER = ["solid", "dashed", "dotted", "dashed", "dashed"] as const;
 const lineFallback = (i: number) => ({ line: LINE_ORDER[i % LINE_ORDER.length], color: COLOR_ORDER[i % COLOR_ORDER.length] });
 
-const input =
-  "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = `w-full ${controlCompactClasses}`;
 
 /** Coordinates as a teacher would type them: one decimal at most. */
 const snap = (v: number) => Math.round(v * 10) / 10;

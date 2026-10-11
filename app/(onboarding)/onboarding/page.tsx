@@ -1,5 +1,6 @@
 "use client";
 
+import { inOptionOrder } from "@/lib/optionOrder";
 import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -131,7 +132,7 @@ function Wizard() {
         setHeadline(prof.headline ?? "");
         setBio(prof.bio ?? "");
         setSubjects(prof.subjects ?? []);
-        setGrades(prof.grades ?? []);
+        setGrades(prof.grades ?? []); // the server returns them in school order
         setLanguages(prof.languages ?? []);
         setDayparts(prof.dayparts ?? []);
         setPrograms(prof.programs ?? []);
@@ -380,7 +381,7 @@ function Wizard() {
                   options={taxonomy?.grades ?? []}
                   selected={grades}
                   onToggle={(slug) =>
-                    setGrades((p) => (p.includes(slug) ? p.filter((g) => g !== slug) : [...p, slug]))
+                    setGrades((p) => inOptionOrder(p.includes(slug) ? p.filter((g) => g !== slug) : [...p, slug], taxonomy?.grades))
                   }
                 />
               </Field>

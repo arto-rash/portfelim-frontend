@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, FileText } from "lucide-react";
-import { api, downloadGroupZip, type QuestionSet } from "@/lib/api";
+import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
@@ -15,6 +15,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { StaggerItem, StaggerList } from "@/components/ui/motion";
 import { FEATURES } from "@/lib/features";
+import { QUESTION_TYPES } from "@/lib/blueprint";
+import { progressFraction } from "@/lib/oneBox";
 
 // The API stores the generation language as an English name; show the
 // native name regardless of UI language (standard for language labels).
@@ -63,6 +65,14 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
   }, [load]);
 
   const groups = useMemo(() => groupSets(sets), [sets]);
+
+  /** "12 qapalı · 3 açıq · 5 doğru/yanlış": every type the set has, in the one-box's words. */
+  const typeLine = (set: QuestionSet) => {
+    const counts: Partial<Record<QuestionType, number>> = set.type_counts ?? { mcq: set.num_mcq, open: set.num_open };
+    return QUESTION_TYPES.filter((type) => (counts[type] ?? 0) > 0)
+      .map((type) => `${counts[type]} ${t(`nb_t_${type}` as MessageKey)}`)
+      .join(" · ");
+  };
   const anyProcessing = useMemo(() => sets.some((s) => s.status === "processing"), [sets]);
 
   // Poll while anything is still generating; refresh credits when it settles.
@@ -119,6 +129,8 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         const anyReady = g.variants.some((v) => v.status === "completed");
         const ready = g.variants.find((v) => v.status === "completed");
         const processing = g.variants.some((v) => v.status === "processing");
+        // The variant being made right now, with how far it has got.
+        const making = g.variants.find((v) => v.status === "processing" && v.progress);
 
         return (
           <StaggerItem key={g.key}>
@@ -131,11 +143,31 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                   </Badge>
                 )}
               </div>
+              {making?.progress && making.progress.stage !== "plan" && (
+                <div className="mt-2">
+                  <p className="text-xs font-medium tabular-nums text-ink-secondary">
+                    {multi ? `${t("variants").charAt(0).toUpperCase()}${t("variants").slice(1)} ${making.variant_number} · ` : ""}
+                    {making.progress.stage === "write"
+                      ? t("nb_prog_written")
+                          .replace("{done}", String(making.progress.done))
+                          .replace("{total}", String(making.progress.total))
+                      : t(making.progress.stage === "pictures" ? "nb_prog_pictures" : "nb_prog_checking")}
+                  </p>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-subtle">
+                    <div
+                      className="h-full rounded-full bg-brand-600 transition-[width] duration-700 ease-out"
+                      style={{ width: `${Math.round(progressFraction(making.progress) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
               <p className="mt-1 text-sm text-ink-muted">
                 {multi ? `${g.variants.length} ${t("variants")} · ` : ""}
                 {LANGUAGE_NATIVE[first.language] ?? first.language} ·{" "}
                 {first.questions_count ?? first.num_mcq + first.num_open} {t("questions")}
               </p>
+
+              {multi && typeLine(ready ?? first) && <p className="mt-1 text-xs text-ink-muted">{typeLine(ready ?? first)}</p>}
 
               {multi ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -171,8 +203,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 </div>
               ) : (
                 <p className="mt-1 text-xs text-ink-muted">
-                  {first.num_mcq} {t("qt_mcq")} · {first.num_open} {t("qt_open")}
-                  {FEATURES.credits ? ` · ${first.credits_spent} ${t("credits")}` : ""}
+                  {[typeLine(first), FEATURES.credits ? `${first.credits_spent} ${t("credits")}` : ""].filter(Boolean).join(" · ")}
                 </p>
               )}
 

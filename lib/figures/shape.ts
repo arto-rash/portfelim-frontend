@@ -1,5 +1,5 @@
 import type { PlaneShape, Rendered, ShapeFigure } from "./types";
-import { type Anchor, fillOf, FONT, INK, LabelPlacer, MUTED, near, prettyLabel, r2, svgDocument } from "./svg";
+import { type Anchor, fillOf, FONT, INK, LabelPlacer, MUTED, near, prettyLabel, r2, rightMarkPath, svgDocument } from "./svg";
 
 /**
  * Plane figures as geometry textbooks draw them: the shape built from its
@@ -242,6 +242,43 @@ function rightCorner(fig: ShapeFigure): number {
   return k >= 0 && k < 3 ? k : 2;
 }
 
+/**
+ * The height `show.height` draws: from C of a triangle (D of a parallelogram
+ * or trapezoid) to the line of the first side, AB; in a right triangle from
+ * the right angle to the hypotenuse. `base` are the corners of the side it
+ * falls on, `t` where its foot falls along it (0 at base[0], 1 at base[1]).
+ * When the foot is a corner (`corner`), the height is a side (`side`: a right
+ * triangle's leg) and no second line is drawn; when it falls outside the
+ * side (an obtuse triangle), the side is extended from the `near` corner to
+ * the foot. Works on figure units or pixels.
+ */
+export type ShapeHeight = { top: number; base: [number, number]; foot: P; t: number; side: number | null; corner: number | null; near: number | null };
+export function shapeHeight(fig: ShapeFigure, pts: P[]): ShapeHeight | null {
+  if (!fig.show?.height) return null;
+  let top: number;
+  let base: [number, number];
+  if (fig.shape === "right_triangle") {
+    const k = rightCorner(fig);
+    [top, base] = [k, [(k + 1) % 3, (k + 2) % 3]];
+  } else if (fig.shape === "triangle" || fig.shape === "parallelogram" || fig.shape === "trapezoid") {
+    [top, base] = [fig.shape === "triangle" ? 2 : 3, [0, 1]];
+  } else return null;
+  if (pts.length <= Math.max(top, ...base)) return null;
+  const [a, b, c] = [pts[base[0]], pts[base[1]], pts[top]];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const l2 = dx * dx + dy * dy;
+  if (!l2) return null;
+  const t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / l2;
+  const foot: P = [a[0] + t * dx, a[1] + t * dy];
+  // Within 1.5% of a corner the foot is that corner: the height runs along the side from it to the top.
+  const TOL = 0.015;
+  const corner = Math.abs(t) < TOL ? base[0] : Math.abs(t - 1) < TOL ? base[1] : null;
+  const n = pts.length;
+  const side = corner === null ? null : (corner + 1) % n === top ? corner : (top + 1) % n === corner ? top : null;
+  const near = side !== null || corner !== null ? null : t < 0 ? base[0] : t > 1 ? base[1] : null;
+  return { top, base, foot, t, side, corner: side === null ? null : corner, near };
+}
+
 const angleAt = (prev: P, at: P, next: P) => {
   const a1 = Math.atan2(prev[1] - at[1], prev[0] - at[0]);
   const a2 = Math.atan2(next[1] - at[1], next[0] - at[0]);
@@ -321,6 +358,10 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
 
   parts.push(`<path d="M${P.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z" fill="${fillOf(fig.fill, "#eef2ff")}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
 
+  // The height, worked out first: when it runs along a side, that corner gets the right angle's square.
+  const hl = shapeHeight(fig, P);
+  const heightCorner = hl?.corner ?? -1;
+
   // Angles: the small square of a right angle, an arc for a named one.
   const marks: string[] = [];
   P.forEach((at, i) => {
@@ -328,7 +369,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     const next = P[(i + 1) % n];
     const deg = angleAt(prev, at, next);
     const text = fig.angles?.[i];
-    const right = Math.abs(deg - 90) < 0.6 && (fig.shape === "right_triangle" || (text !== undefined && /90/.test(text)));
+    const right = (Math.abs(deg - 90) < 0.6 && (fig.shape === "right_triangle" || (text !== undefined && /90/.test(text)))) || i === heightCorner;
     const u = (q: P): P => {
       const l = Math.hypot(q[0] - at[0], q[1] - at[1]) || 1;
       return [(q[0] - at[0]) / l, (q[1] - at[1]) / l];
@@ -336,8 +377,7 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     const [ux, uy] = u(prev);
     const [vx, vy] = u(next);
     if (right) {
-      const s = 13;
-      marks.push(`M${r2(at[0] + ux * s)} ${r2(at[1] + uy * s)}L${r2(at[0] + (ux + vx) * s)} ${r2(at[1] + (uy + vy) * s)}L${r2(at[0] + vx * s)} ${r2(at[1] + vy * s)}`);
+      marks.push(rightMarkPath(at, prev, next));
     } else if (text) {
       const rr = 20;
       const sweep = ux * vy - uy * vx > 0 ? 1 : 0;
@@ -360,20 +400,30 @@ export function renderShape(fig: ShapeFigure, width = SHAPE_SIZE.width, height =
     lines.push(`M${r2(P[0][0])} ${r2(P[0][1])}L${r2(P[2][0])} ${r2(P[2][1])}`);
     if (extra) texts.push(placeLabel((P[0][0] + P[2][0]) / 2 + 8, (P[0][1] + P[2][1]) / 2 - 6, prettyLabel(extra), { size: 14, italic: italic(extra) }));
   }
-  if (fig.show?.height && (fig.shape === "parallelogram" || fig.shape === "trapezoid" || fig.shape === "triangle")) {
-    // From the top-left corner (or C of a triangle) straight down to the base.
-    const top = fig.shape === "triangle" ? P[2] : P[3];
-    const foot: P = [top[0], P[0][1]];
+  if (hl && hl.side === null && hl.corner === null) {
+    // From C (D of a four-sided figure) square to the base line. A foot past
+    // the base (an obtuse triangle) gets the base extended to it, dashed,
+    // and the right angle sits between that extension and the height.
+    const top = P[hl.top];
+    const foot = hl.foot;
     dashed.push(`M${r2(top[0])} ${r2(top[1])}L${r2(foot[0])} ${r2(foot[1])}`);
-    lines.push(`M${r2(foot[0] + 10)} ${r2(foot[1])}l0 -10l-10 0`);
-    if (extra) texts.push(placeLabel(top[0] + 7, (top[1] + foot[1]) / 2 + 4, prettyLabel(extra), { size: 14, italic: italic(extra) }));
+    const along = P[hl.near ?? (hl.t < 0.5 ? hl.base[1] : hl.base[0])];
+    if (hl.near !== null) dashed.push(`M${r2(along[0])} ${r2(along[1])}L${r2(foot[0])} ${r2(foot[1])}`);
+    lines.push(rightMarkPath(foot, top, along));
+    if (extra) {
+      // Beside the height's middle, where there is room: toward the longer part
+      // of the base inside the triangle, outside it past an obtuse corner.
+      const right = hl.near !== null ? along[0] <= foot[0] : along[0] >= foot[0];
+      texts.push(placeLabel((top[0] + foot[0]) / 2 + (right ? 7 : -7), (top[1] + foot[1]) / 2 + 4, prettyLabel(extra), { anchor: right ? "start" : "end", size: 14, italic: italic(extra) }));
+    }
   }
   if (lines.length) parts.push(`<path d="${lines.join("")}" stroke="${INK}" stroke-width="1.3" fill="none"/>`);
   if (dashed.length) parts.push(`<path d="${dashed.join("")}" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="5 4" fill="none"/>`);
 
   // Side labels beside their middles, outside the shape.
   P.forEach((p, i) => {
-    const text = fig.sides?.[i];
+    // A height along a side is written on that side, unless the side has its own label.
+    const text = fig.sides?.[i] || (hl?.side === i ? extra : undefined);
     if (!text) return;
     const q = P[(i + 1) % n];
     const m: P = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];

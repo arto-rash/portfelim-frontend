@@ -30,6 +30,7 @@ import {
   type QuestionSet,
   type QuestionType,
   type Resource,
+  type SetProgress,
 } from "@/lib/api";
 import { BLOOM_LEVELS, QUESTION_TYPES, proposeBalance, totalOf } from "@/lib/blueprint";
 import { useAuth } from "@/lib/auth";
@@ -45,18 +46,25 @@ import {
   defaultLanguage,
   fallbackRead,
   gradeLabel,
+  figureTick,
+  hintTicks,
   layered,
   mentionedTest,
   norm,
+  liveStage,
+  progressFraction,
   progressStage,
   recentTopics,
+  secondsLeft,
   resizeMix,
   rotatingIndex,
   totalOfMix,
+  withStarter,
   type Interpretation,
   type Mix,
 } from "@/lib/oneBox";
 import { RequireRole } from "@/components/RequireRole";
+import { BoxHint } from "@/components/exams/BoxHint";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chips } from "@/components/ui/Chips";
@@ -113,11 +121,21 @@ type Fields = {
   langChoice: string;
   customLang: string;
   instructions: string;
+  /** How many variants; the total is per variant. */
+  variants: number | "";
 };
 
 type Ref = { id: number; title: string };
 type Sheet = "subject" | "grade" | "count" | "difficulty" | "purpose" | "lang" | "variants" | "attach" | "materials" | "tests";
-type Job = { id: number; started: number; questions: number; status: "processing" | "failed" | "completed"; error?: string | null };
+type Job = {
+  id: number;
+  started: number;
+  questions: number;
+  status: "processing" | "failed" | "completed";
+  error?: string | null;
+  /** What the server says it is doing; absent on older backends, then the timer guesses. */
+  progress?: SetProgress | null;
+};
 
 function NewExam() {
   const router = useRouter();
@@ -166,7 +184,6 @@ function NewExam() {
   // Null = the model balances by its own judgment; a number is the teacher's
   // chosen share of PRACTICAL questions (0 = fully theoretical).
   const [practicePct, setPracticePct] = useState<number | null>(null);
-  const [numVariants, setNumVariants] = useState<number | "">(1);
   const [curriculumInfo, setCurriculumInfo] = useState<CurriculumLookup | null>(null);
   const [useCurriculum, setUseCurriculum] = useState(true);
 
@@ -306,7 +323,7 @@ function NewExam() {
       data = {
         understood: false, subject: null, exam: null, exam_subject: null, grade: null, topic: null, total: null,
         counts: null, difficulty: null, assessment_type: null, purpose: null, language: null, sentence_language: null,
-        reference_set_ids: named ? [named.id] : [], references: named ? [{ id: named.id, title: named.title }] : [],
+        variants: null, reference_set_ids: named ? [named.id] : [], references: named ? [{ id: named.id, title: named.title }] : [],
         instructions: null, needs: null,
       };
     }
@@ -314,7 +331,8 @@ function NewExam() {
 
     const readFields: Partial<Fields> = data
       ? {
-          subject: data.exam ? EXAM_PREFIX + data.exam : data.subject ? t(data.subject as MessageKey) : undefined,
+          subject: data.exam ? EXAM_PREFIX + data.exam : data.course ? OTHER : data.subject ? t(data.subject as MessageKey) : undefined,
+          customSubject: !data.exam && data.course ? data.course : undefined,
           examSubject: data.exam && data.exam_subject ? (data.exam_subject as MessageKey) : undefined,
           grade: data.grade ?? undefined,
           topic: data.topic ?? fallback?.topic,
@@ -324,6 +342,7 @@ function NewExam() {
           difficulty: data.difficulty ?? undefined,
           assessType: data.assessment_type ?? undefined,
           langChoice: data.language ?? undefined,
+          variants: data.variants ?? undefined,
         }
       : {};
 
@@ -340,7 +359,7 @@ function NewExam() {
       assessType: purpose === "homework" ? "homework" : "formative",
       difficulty: "medium",
       total: purpose === "homework" ? 8 : 12,
-      counts: null, bloom: null, langChoice: AUTO, customLang: "", instructions: "",
+      counts: null, bloom: null, langChoice: AUTO, customLang: "", instructions: "", variants: 1,
     };
     const f = layered(defaults, baseFields, readFields, manual);
 
@@ -379,6 +398,7 @@ function NewExam() {
     return {
       ...f, exam, examSubject, subjectValue, subjectKey, langChoice, customLang, language, counts, bloom,
       effectiveTotal, mixSet, refs, purpose, needs, hasSomething, understood: !!data?.understood,
+      variantCount: f.variants === "" ? 1 : f.variants, data,
     };
   }
 
@@ -434,10 +454,15 @@ function NewExam() {
           } else if (s.status === "failed") {
             setJob((j) => (j ? { ...j, status: "failed", error: s.error_message } : j));
             refresh();
+          } else if (s.progress) {
+            const progress = s.progress;
+            setJob((j) =>
+              j && j.status === "processing" && JSON.stringify(j.progress) !== JSON.stringify(progress) ? { ...j, progress } : j,
+            );
           }
         })
         .catch(() => {});
-    }, 3000);
+    }, 2000);
     return () => clearInterval(timer);
   }, [job, refresh, router]);
 
@@ -511,7 +536,7 @@ function NewExam() {
         return;
       }
 
-      const variants = numVariants === "" ? 1 : numVariants;
+      const variants = s.variantCount;
       const passageQs = Math.max(1, Math.min(passageCount, s.effectiveTotal || 1));
       const fd = new FormData();
       // No topic beside a model test: named after it, "(yeni)" once.
@@ -603,7 +628,7 @@ function NewExam() {
   const mixLabel = QUESTION_TYPES.filter((type) => (counts[type] ?? 0) > 0)
     .map((type) => `${counts[type]} ${t(`nb_t_${type}` as MessageKey)}`)
     .join(" + ");
-  const variants = numVariants === "" ? 1 : numVariants;
+  const variants = d.variantCount;
   const cost = Math.max(1, effectiveTotal) * variants;
   // Nothing is charged during the free-usage period, so nothing can be short.
   const notEnough = FEATURES.credits && (user?.credits ?? 0) < cost;
@@ -829,7 +854,21 @@ function NewExam() {
 
   // ── Progress view ─────────────────────────────────────────────────────
   if (job) {
-    const stage = job.status === "completed" ? 3 : progressStage(Math.max(0, tick - job.started), job.questions);
+    // The server's real progress when it reports one; otherwise the timer guesses the step.
+    const live = job.status === "processing" ? (job.progress ?? null) : null;
+    const elapsedMs = Math.max(0, tick - job.started);
+    const stage = job.status === "completed" ? 3 : live ? liveStage(live) : progressStage(elapsedMs, job.questions);
+    const fraction = job.status === "completed" ? 1 : live ? progressFraction(live) : null;
+    const left = live ? secondsLeft(live, elapsedMs) : null;
+    const detail = !live
+      ? null
+      : live.stage === "write" && live.total > 0
+        ? t("nb_prog_written").replace("{done}", String(live.done)).replace("{total}", String(live.total))
+        : live.stage === "pictures"
+          ? t("nb_prog_pictures")
+          : live.stage === "check"
+            ? t("nb_prog_checking")
+            : t("nb_prog_planning");
     return (
       <FadeIn className="mx-auto max-w-xl px-4 py-10">
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
@@ -874,8 +913,33 @@ function NewExam() {
                 );
               })}
             </ol>
+            {fraction !== null && (
+              <div className="mt-6">
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(fraction * 100)}
+                  aria-valuetext={detail ?? undefined}
+                  className="h-2.5 overflow-hidden rounded-full bg-surface-subtle"
+                >
+                  <div
+                    className="h-full rounded-full bg-brand-600 transition-[width] duration-700 ease-out"
+                    style={{ width: `${Math.round(fraction * 100)}%` }}
+                  />
+                </div>
+                {live && (
+                  <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                    <span className="font-medium text-ink">{detail}</span>
+                    <span className="tabular-nums text-ink-muted">
+                      {left !== null ? t("nb_prog_left").replace("{s}", String(left)) : t("nb_prog_usual")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
             <p className="mt-5 text-sm text-ink-muted">
-              {job.status === "completed" ? t("nb_progress_ready") : t("nb_progress_note")}
+              {job.status === "completed" ? t("nb_progress_ready") : live ? t("nb_prog_leave") : t("nb_progress_note")}
             </p>
           </Card>
         )}
@@ -904,7 +968,13 @@ function NewExam() {
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
         {t(urlPurpose === "homework" ? "nb_title_hw" : "nb_title")}
       </h1>
-      <p className="mt-1 text-sm text-ink-muted">{t("nb_sub")}</p>
+      {/* What to tell the AI: ticks as the sentence is read; a tap adds a starter. */}
+      <BoxHint
+        ticks={hintTicks(d.data, refs.length > 0)}
+        figure={figureTick(d.data)}
+        hasText={clean !== ""}
+        onAdd={(starter) => fill(withStarter(text, starter))}
+      />
 
       <form id="new-exam-form" onSubmit={generate} className="mt-4">
         {/* ① The box */}
@@ -1045,6 +1115,7 @@ function NewExam() {
                 ? chip([t(exam.key), d.examSubject ? t(d.examSubject) : ""].filter(Boolean).join(" · "), () => setSheet("subject"), { key: "subject" })
                 : chip(subjectValue || t("nb_add_subject"), () => setSheet("subject"), { muted: !subjectValue, key: "subject" })}
               {!exam &&
+                !(d.subject === OTHER && !d.grade) &&
                 chip(d.grade ? gradeLabel(lang, d.grade, t("grade_university")) : t("nb_add_grade"), () => setSheet("grade"), {
                   muted: !d.grade,
                   key: "grade",
@@ -1055,7 +1126,10 @@ function NewExam() {
               {d.assessType !== defaultAssess && chip(t(`ap_${d.assessType}` as MessageKey), () => setSheet("purpose"), { key: "purpose" })}
               {chip(languageLabel(d.langChoice), () => setSheet("lang"), { key: "lang" })}
               {refs.map((r) => chip(t("nb_like_chip").replace("{title}", r.title), () => setSheet("tests"), { key: `ref-${r.id}` }))}
-              {variants > 1 && chip(t("nb_n_variants").replace("{n}", String(variants)), () => setSheet("variants"), { key: "variants" })}
+              {variants > 1 &&
+                chip(t("nb_variants_each").replace("{n}", String(variants)).replace("{q}", String(effectiveTotal)), () => setSheet("variants"), {
+                  key: "variants",
+                })}
             </div>
             <p className="mt-1.5 text-xs text-ink-muted">{t("nb_chip_hint")}</p>
           </div>
@@ -1264,7 +1338,7 @@ function NewExam() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label={t("num_variants")} hint={variants > 1 ? t("num_variants_hint") : undefined}>
-                  <CountInput min={1} max={10} allowEmpty className={`${controlClasses} text-base sm:text-sm`} value={numVariants} onChange={setNumVariants} />
+                  <CountInput min={1} max={10} allowEmpty className={`${controlClasses} text-base sm:text-sm`} value={d.variants} onChange={(v) => set({ variants: v })} />
                 </Field>
                 <Field label={t("test_language")}>{languageControl}</Field>
               </div>
@@ -1513,7 +1587,7 @@ function NewExam() {
       </Modal>
 
       <Modal open={sheet === "variants"} onClose={() => setSheet(null)} title={t("num_variants")} sheet>
-        <CountInput min={1} max={10} allowEmpty className={`${controlClasses} w-28 text-center text-xl font-semibold`} value={numVariants} onChange={setNumVariants} />
+        <CountInput min={1} max={10} allowEmpty className={`${controlClasses} w-28 text-center text-xl font-semibold`} value={d.variants} onChange={(v) => set({ variants: v })} />
         <p className="mt-1 text-xs text-ink-muted">{t("num_variants_hint")}</p>
         <SheetDone label={t("nb_done")} onClick={() => setSheet(null)} />
       </Modal>

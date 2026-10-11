@@ -25,3 +25,20 @@ for (const { input, objects } of fixtures) {
     assert.deepEqual(built, objects.map(normal));
   });
 }
+
+test("two forces the same way on one body are drawn side by side, labels apart", async () => {
+  const { renderConstruction } = await import("./construction");
+  const fig = buildScene({ scene: "floor", body_label: "m", forces: [{ label: "F_1", direction: "right" }, { label: "F_2", direction: "right" }, { label: "mg", direction: "down" }] });
+  const { svg } = renderConstruction(fig);
+  // Force shafts: the thick strokes.
+  const shafts = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)" stroke="#1f2937" stroke-width="2.4"/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(shafts.length, 3);
+  const right = shafts.filter(([ax, , bx]) => bx - ax > 10);
+  assert.equal(right.length, 2);
+  // Parallel, at least 12 px apart, never on the same line.
+  assert.ok(Math.abs(right[0][1] - right[1][1]) >= 12);
+  // The two names do not sit on top of each other.
+  const names = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*fill="#1f2937">F/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(names.length, 2);
+  assert.ok(Math.abs(names[0][1] - names[1][1]) >= 12 || Math.abs(names[0][0] - names[1][0]) >= 20);
+});

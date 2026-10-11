@@ -1,4 +1,4 @@
-import type { AssessmentType, BankTest, Difficulty, QuestionType } from "./api";
+import type { AssessmentType, BankTest, Difficulty, QuestionType, SetProgress } from "./api";
 import type { MessageKey } from "./i18n";
 
 /**
@@ -62,10 +62,14 @@ export type Mix = Partial<Record<QuestionType, number>>;
 export type Interpretation = {
   understood: boolean;
   subject: string | null;
+  /** A course that is not a school subject ("Python", "Excel"): no grade, no curriculum. */
+  course?: string | null;
   exam: string | null;
   exam_subject: string | null;
   grade: string | null;
   topic: string | null;
+  /** How many variants, when the sentence names more than one; total is per variant. */
+  variants: number | null;
   total: number | null;
   counts: Mix | null;
   difficulty: Difficulty | null;
@@ -77,7 +81,14 @@ export type Interpretation = {
   references: { id: number; title: string }[];
   instructions: string | null;
   needs: string | null;
+  /** The figure item the hint card offers for this subject or topic; null where drawings don't help. */
+  figure_hint?: FigureHint | null;
+  /** The sentence already asks for figures ("şəkillərlə", "xəritə ilə"). */
+  figures_asked?: boolean;
 };
+
+export const FIGURE_HINTS = ["picture", "map", "figures", "graphs"] as const;
+export type FigureHint = (typeof FIGURE_HINTS)[number];
 
 /** For matching what a teacher typed to a title: case, ə/e, ı/i and punctuation aside. */
 export function norm(s: string): string {
@@ -234,6 +245,44 @@ export function progressStage(elapsedMs: number, questions: number): 0 | 1 | 2 {
   return elapsedMs < 6000 + writing ? 1 : 2;
 }
 
+/** The same three steps, from what the server says it is doing (pictures belong to writing). */
+export function liveStage(p: SetProgress): 0 | 1 | 2 {
+  return p.stage === "plan" ? 0 : p.stage === "check" ? 2 : 1;
+}
+
+/**
+ * How much of the whole job is done, 0–1, for the bar. The shares follow
+ * measured times for a 20-question test (plan ≈ 5 s, writing ≈ 10 s,
+ * checking ≈ 13 s); pictures, when there are any, sit between.
+ */
+export function progressFraction(p: SetProgress): number {
+  const part = p.total > 0 ? Math.min(1, Math.max(0, p.done / p.total)) : 0;
+  switch (p.stage) {
+    case "plan":
+      return 0.05;
+    case "write":
+      return 0.15 + 0.4 * part;
+    case "pictures":
+      return 0.55 + 0.1 * part;
+    case "check":
+      return 0.65 + 0.33 * part;
+  }
+  return 0;
+}
+
+/**
+ * Seconds left, from the real speed so far: the time spent divided by the
+ * share done. Null until some questions are written — before that there is
+ * no honest speed to go on. Rounded up to 5 s.
+ */
+export function secondsLeft(p: SetProgress, elapsedMs: number): number | null {
+  if (p.stage === "plan" || (p.stage === "write" && p.done === 0)) return null;
+  const f = progressFraction(p);
+  if (f <= 0 || elapsedMs <= 0) return null;
+  const left = (elapsedMs / 1000) * ((1 - f) / f);
+  return Math.max(5, Math.ceil(left / 5) * 5);
+}
+
 /** Placeholder examples rotate every few seconds while the box is empty. */
 export function rotatingIndex(elapsedMs: number, count: number, everyMs = 3500): number {
   return count > 0 ? Math.floor(elapsedMs / everyMs) % count : 0;
@@ -256,4 +305,44 @@ export function layered<T extends object>(defaults: T, base: Partial<T>, read: P
     if (v !== undefined) (out as Record<string, unknown>)[k] = v;
   }
   return out;
+}
+
+/** The hint card's checklist: what to tell the AI, in the order a teacher thinks of it. */
+export const HINT_ITEMS = ["subject", "topic", "count", "variants", "difficulty", "lang"] as const;
+export type HintItem = (typeof HINT_ITEMS)[number];
+
+/**
+ * Which hint items the sentence already covers, from the interpreter's reading
+ * (never guessed on this side). A model test or an exam counts as a topic.
+ * Items with defaults (variants, difficulty, language) are only ticked when
+ * said; unticked is neutral, never an error.
+ */
+export function hintTicks(data: Interpretation | null, hasModelTest = false): Record<HintItem, boolean> {
+  const said = !!data?.understood;
+  return {
+    subject: said && (!!data?.exam || !!data?.course || (!!data?.subject && !!data?.grade)),
+    topic: hasModelTest || (said && (!!data?.topic || !!data?.exam || (data?.reference_set_ids.length ?? 0) > 0)),
+    count: said && (!!data?.total || !!data?.counts),
+    variants: said && (data?.variants ?? 0) > 1,
+    difficulty: said && !!data?.difficulty,
+    lang: said && !!data?.language,
+  };
+}
+
+/**
+ * The hint card's figure item: which one fits the subject or topic read
+ * ("Şəkillər olsun" for biology, "Xəritə olsun" for geography…) and whether
+ * the sentence already asks for it. Null hides the item (Python, fractions).
+ */
+export function figureTick(data: Interpretation | null): { kind: FigureHint; asked: boolean } | null {
+  const kind = data?.understood ? data.figure_hint : null;
+  if (!kind || !(FIGURE_HINTS as readonly string[]).includes(kind)) return null;
+  return { kind, asked: !!data?.figures_asked };
+}
+
+/** The box's text with a starter phrase added after a comma ("…, 2 variant"). */
+export function withStarter(text: string, starter: string): string {
+  const head = text.replace(/\s+$/, "");
+  if (!head) return starter;
+  return /[,.;:]$/.test(head) ? `${head} ${starter}` : `${head}, ${starter}`;
 }

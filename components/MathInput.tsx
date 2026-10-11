@@ -1,62 +1,43 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createMathField, focusAtEnd, hideKeyboard, type MathFieldEl } from "./editor/mathField";
 
-type Props = { value: string; onChange: (latex: string) => void };
-
-type Field = HTMLElement & { value: string };
+type Props = { value: string; onChange: (latex: string) => void; onSubmit?: () => void };
 
 /**
  * Visual math editor (MathLive) — teachers type naturally: "/" makes a fraction,
  * "^" a power, "sqrt" a root, etc. The underlying value is LaTeX (stored + rendered
- * elsewhere with KaTeX). Loaded client-side only.
+ * elsewhere with KaTeX). Loaded client-side only. Made like a formula edited in
+ * the text (editor/mathField): on a phone the math keyboard opens, Return inserts.
  */
-export function MathInput({ value, onChange }: Props) {
+export function MathInput({ value, onChange, onSubmit }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const fieldRef = useRef<Field | null>(null);
+  const fieldRef = useRef<MathFieldEl | null>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  const onSubmitRef = useRef(onSubmit);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onSubmitRef.current = onSubmit;
+  });
   const initial = useRef(value);
 
   useEffect(() => {
     let active = true;
-    import("mathlive").then((mod) => {
+    createMathField(initial.current, {
+      onCommit: () => onSubmitRef.current?.(),
+      style: { width: "100%", fontSize: "1.4rem", padding: "6px 8px" },
+    }).then((mf) => {
       if (!active || !containerRef.current) return;
-      const MFE = (mod as { MathfieldElement?: { fontsDirectory: string | null; soundsDirectory: string | null } })
-        .MathfieldElement;
-      if (MFE) {
-        MFE.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive/dist/fonts/";
-        MFE.soundsDirectory = null;
-      }
-      const mf = document.createElement("math-field") as Field;
-      mf.value = initial.current;
-      mf.style.width = "100%";
-      mf.style.fontSize = "1.4rem";
-      mf.style.padding = "6px 8px";
-      // Remove MathLive's grey "containing group" box and darken-on-select look.
-      mf.style.setProperty("--contains-highlight-background-color", "transparent");
-      mf.style.setProperty("--selection-background-color", "var(--brand-100)");
-      // Drop MathLive's (untranslated) right-click/hamburger menu.
-      try {
-        (mf as unknown as { menuItems: unknown[] }).menuItems = [];
-      } catch {
-        /* noop */
-      }
       mf.addEventListener("input", () => onChangeRef.current(mf.value));
       containerRef.current.replaceChildren(mf);
       fieldRef.current = mf;
-      requestAnimationFrame(() => {
-        mf.focus();
-        // Place the caret at the end instead of selecting the whole expression.
-        try {
-          (mf as unknown as { executeCommand?: (cmd: string) => void }).executeCommand?.("moveToMathfieldEnd");
-        } catch {
-          /* noop */
-        }
-      });
+      focusAtEnd(mf);
     });
     return () => {
       active = false;
+      // The math keyboard belongs to this field: it goes when the dialog does.
+      hideKeyboard();
     };
   }, []);
 

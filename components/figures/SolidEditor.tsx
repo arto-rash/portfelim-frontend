@@ -6,6 +6,7 @@ import { FillPicker } from "./FillPicker";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_DIMS, DEFAULT_VIEW, SOLID_SIZE, renderSolid } from "@/lib/figures/solid";
 import type { SolidFigure, SolidShape } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * Editing a 3D solid: turn it by dragging, size it with sliders, name its
@@ -46,8 +47,7 @@ const LABELS: Record<SolidShape, LabelKey[]> = {
 };
 const ROUND: SolidShape[] = ["cylinder", "cone", "frustum", "sphere", "hemisphere"];
 
-const input =
-  "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = `w-full ${controlCompactClasses}`;
 
 export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChange: (next: SolidFigure) => void }) {
   const { t } = useI18n();

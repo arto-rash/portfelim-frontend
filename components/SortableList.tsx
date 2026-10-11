@@ -136,7 +136,7 @@ function SortableRow({
         }}
         aria-label={handleLabel(position, total)}
         style={{ touchAction: "none" }}
-        className="shrink-0 cursor-grab touch-none rounded px-1 py-2 text-slate-300 hover:text-slate-600 focus-visible:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:cursor-grabbing"
+        className="flex h-11 shrink-0 cursor-grab touch-none items-center rounded px-1 text-slate-300 hover:text-slate-600 focus-visible:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:cursor-grabbing"
       >
         <GripVertical size={16} />
       </button>

@@ -4,6 +4,9 @@ import "katex/dist/katex.min.css";
 import { memo, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
+import Placeholder from "@tiptap/extension-placeholder";
+import { Fragment, Slice, type Node as PmNode, type Schema } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
@@ -44,10 +47,27 @@ import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
 import { useI18n } from "@/lib/i18n";
 
+/**
+ * The one text field of the question editor, in two sizes:
+ *
+ * - Block (default): the question, the reading passage, the model answer and
+ *   the explanation — formulas, code blocks (coloured), inline code, lists,
+ *   tables, pictures (with `pictures`), bold/italic/sup/sub.
+ * - Line (`compact`): choices, matching sides, ordering items, a fill-in's
+ *   answers — formulas, inline code, bold/italic/sup/sub, one paragraph.
+ *   Lists, code blocks, tables and quotes cannot get in: their shortcuts do
+ *   nothing, Enter is a line break, and pasted blocks become lines.
+ *
+ * The toolbar shows only while the field is being edited, right under it,
+ * so the field never moves and nothing above it is covered; on a phone it is
+ * one row that scrolls sideways, with finger-sized buttons.
+ */
 type Props = {
   value: string;
   onChange: (value: string) => void;
+  /** Block size only: the empty field is this many lines tall. */
   rows?: number;
+  /** Shown in the empty field, and its accessible name. */
   placeholder?: string;
   className?: string;
   compact?: boolean;
@@ -75,7 +95,58 @@ const ListEscape = Extension.create({
   },
 });
 
-function RichFieldInner({ value, onChange, className, compact, pictures = false }: Props) {
+/** Pasted or dropped blocks (paragraphs, lists, code, tables) as lines of one paragraph. */
+function asOneLine(slice: Slice, schema: Schema): Slice {
+  const only = slice.content.childCount === 1 ? slice.content.firstChild : null;
+  if (!slice.content.firstChild?.isBlock || only?.type.name === "paragraph") return slice;
+
+  const inline: PmNode[] = [];
+  const lineBreak = () => {
+    if (inline.length) inline.push(schema.nodes.hardBreak.create());
+  };
+  slice.content.descendants((node) => {
+    if (node.type.name === "codeBlock") {
+      // Each line of the code as inline code.
+      for (const line of node.textContent.split("\n")) {
+        lineBreak();
+        if (line) inline.push(schema.text(line, [schema.marks.code.create()]));
+      }
+      return false;
+    }
+    if (node.isTextblock) {
+      lineBreak();
+      node.forEach((child) => void inline.push(child));
+      return false;
+    }
+    return true;
+  });
+
+  return inline.length ? new Slice(Fragment.from(schema.nodes.paragraph.create(null, inline)), 1, 1) : Slice.empty;
+}
+
+// The line size: one paragraph. The schema is the block size's (so a choice
+// saved with a code block in it still opens whole), but nothing makes a block.
+const LineOnly = Extension.create({
+  name: "lineOnly",
+  priority: 1000,
+  addKeyboardShortcuts() {
+    const nothing = () => true;
+    return {
+      Enter: () => this.editor.commands.setHardBreak(),
+      "Mod-Enter": () => this.editor.commands.setHardBreak(),
+      "Mod-Shift-7": nothing, // numbered list
+      "Mod-Shift-8": nothing, // bullet list
+      "Mod-Shift-b": nothing, // quote
+      "Mod-Alt-c": nothing, // code block
+      Tab: nothing,
+    };
+  },
+  addProseMirrorPlugins() {
+    return [new Plugin({ props: { transformPasted: (slice, view) => asOneLine(slice, view.state.schema) } })];
+  },
+});
+
+function RichFieldInner({ value, onChange, className, compact = false, pictures = false, placeholder = "", rows }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
@@ -92,6 +163,7 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
   // Keep onChange in a ref so the editor always calls the latest one without the
   // component depending on its identity — lets us memo away sibling re-renders.
   const onChangeRef = useRef(onChange);
+  const placeholderRef = useRef(placeholder);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -117,9 +189,17 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
       MathInline,
       PictureInline,
       ListEscape,
+      Placeholder.configure({ placeholder: () => placeholderRef.current }),
+      ...(compact ? [LineOnly] : []),
     ],
     // A picture pasted or dropped in is uploaded to our store and placed where it lands.
     editorProps: {
+      attributes: {
+        class: compact ? "rich-line" : "rich-block",
+        ...(placeholder ? { "aria-label": placeholder } : {}),
+        // A block field is as tall as the lines it is for, before anything is typed.
+        ...(!compact && rows ? { style: `min-height: calc(${rows} * 1.6em + 1rem)` } : {}),
+      },
       handlePaste: (_view, event) => {
         const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
         if (!file || !picturesRef.current) return false;
@@ -158,6 +238,11 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
   useEffect(() => {
     onChangeRef.current = onChange;
     picturesRef.current = pictures;
+    if (placeholderRef.current !== placeholder) {
+      placeholderRef.current = placeholder;
+      // The placeholder is drawn by a decoration: redraw it in the new words.
+      if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+    }
     uploadRef.current = (file, at) => void uploadPicture(file, at);
   });
 
@@ -208,123 +293,130 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
     setLink({ open: false, url: "" });
   }
 
+  const keep = (ev: React.MouseEvent) => ev.preventDefault();
+  const tableActive = !compact && e.isActive("table");
+  const codeBlockActive = !compact && e.isActive("codeBlock");
+  const pictureActive = e.isActive("pictureInline");
+
   return (
     <div
       className={className}
       onFocus={() => setFocused(true)}
       onBlur={(ev) => {
-        if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setFocused(false);
+        if (!ev.currentTarget.contains(ev.relatedTarget as Node)) {
+          setFocused(false);
+          setTableGrid(false);
+        }
       }}
     >
-      {focused && (
-        <>
-      {/* preventDefault on mousedown keeps the editor focused when a toolbar
-          button is clicked (so the toolbar doesn't vanish mid-click). */}
-      <div
-        className="mb-1 flex flex-wrap items-center gap-0.5"
-        onMouseDown={(ev) => ev.preventDefault()}
-      >
-        <Btn active={e.isActive("bold")} onClick={() => e.chain().focus().toggleBold().run()} title={t("tt_bold")}>
-          <Bold size={15} />
-        </Btn>
-        <Btn active={e.isActive("italic")} onClick={() => e.chain().focus().toggleItalic().run()} title={t("tt_italic")}>
-          <Italic size={15} />
-        </Btn>
-        <Btn
-          active={e.isActive("superscript")}
-          onClick={() => e.chain().focus().toggleSuperscript().run()}
-          title={t("tt_sup")}
-        >
-          <SupIcon size={15} />
-        </Btn>
-        <Btn
-          active={e.isActive("subscript")}
-          onClick={() => e.chain().focus().toggleSubscript().run()}
-          title={t("tt_sub")}
-        >
-          <SubIcon size={15} />
-        </Btn>
+      <div className="flex min-w-0 flex-col">
+        {focused && (
+          // Opens under the field (order-last): the field itself never moves,
+          // and nothing above it — the previous option, a label — gets covered.
+          // Reversed, so the main row sits right under the field and its extra
+          // rows (table, code language, picture size) follow.
+          // preventDefault on mousedown keeps the editor focused when a button
+          // is pressed (so the toolbar doesn't vanish mid-click).
+          <div className="order-last mt-1 flex min-w-0 flex-col-reverse items-start gap-1">
+            {tableGrid && (
+              <TableGridPicker
+                onPick={(r, c) => {
+                  e.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
+                  setTableGrid(false);
+                }}
+                onClose={() => setTableGrid(false)}
+              />
+            )}
+            {tableActive && <TableControls editor={e} t={t} />}
+            {codeBlockActive && <CodeLanguage editor={e} t={t} />}
+            {pictureActive && (
+              <div className={SUB_ROW} onMouseDown={keep}>
+                {(Object.entries(PICTURE_WIDTHS) as [keyof typeof PICTURE_WIDTHS, number][]).map(([size, width]) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => e.chain().focus().updateAttributes("pictureInline", { width }).run()}
+                    className={`${SUB_BTN} border ${e.getAttributes("pictureInline").width === width ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white"}`}
+                  >
+                    {t(`pic_size_${size}` as "pic_size_s")}
+                  </button>
+                ))}
+                <button type="button" onClick={() => e.chain().focus().deleteSelection().run()} className={`${SUB_BTN} text-slate-500 hover:text-red-600`}>
+                  <Trash2 size={14} /> {t("fig_remove")}
+                </button>
+              </div>
+            )}
 
-        {!compact && (
-          <>
-            <Sep />
-            <Btn
-              active={e.isActive("underline")}
-              onClick={() => e.chain().focus().toggleUnderline().run()}
-              title={t("tt_underline")}
+            <div
+              role="toolbar"
+              aria-label={t("editor_toolbar")}
+              className="flex w-max max-w-full items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-lg border border-slate-200 bg-white p-0.5 shadow-md [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden"
+              onMouseDown={keep}
             >
-              <UnderlineIcon size={15} />
-            </Btn>
-            <Btn
-              active={e.isActive("strike")}
-              onClick={() => e.chain().focus().toggleStrike().run()}
-              title={t("tt_strike")}
-            >
-              <Strikethrough size={15} />
-            </Btn>
-            <Btn active={e.isActive("code")} onClick={() => e.chain().focus().toggleCode().run()} title={t("tt_code")}>
-              <Code size={15} />
-            </Btn>
-            <Btn
-              active={e.isActive("codeBlock")}
-              onClick={() => e.chain().focus().toggleCodeBlock().run()}
-              title={t("tt_code_block")}
-            >
-              <SquareCode size={15} />
-            </Btn>
-            <Sep />
-            <Btn
-              active={e.isActive("bulletList")}
-              onClick={() => e.chain().focus().toggleBulletList().run()}
-              title={t("tt_bullet")}
-            >
-              <List size={15} />
-            </Btn>
-            <Btn
-              active={e.isActive("orderedList")}
-              onClick={() => e.chain().focus().toggleOrderedList().run()}
-              title={t("tt_ordered")}
-            >
-              <ListOrdered size={15} />
-            </Btn>
-            <Btn
-              active={e.isActive("blockquote")}
-              onClick={() => e.chain().focus().toggleBlockquote().run()}
-              title={t("tt_quote")}
-            >
-              <Quote size={15} />
-            </Btn>
-            <Sep />
-            <div className="relative">
-              <Btn active={e.isActive("table")} onClick={() => setTableGrid((v) => !v)} title={t("tt_table")}>
-                <TableIcon size={15} />
+              {/* Formula (and picture) first: on a phone the row scrolls, and these are what fields need most. */}
+              <Btn active={e.isActive("mathInline")} onClick={openEquation} title={t("tt_equation")}>
+                <Sigma size={16} />
               </Btn>
-              {tableGrid && (
-                <TableGridPicker
-                  onPick={(r, c) => {
-                    e.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
-                    setTableGrid(false);
-                  }}
-                  onClose={() => setTableGrid(false)}
-                />
+              {pictures && (
+                <Btn active={pictureActive} onClick={() => pictureInput.current?.click()} title={t("tt_picture")}>
+                  {picture.busy ? <Loader2 size={16} className="animate-spin" /> : <ImageIcon size={16} />}
+                </Btn>
+              )}
+              <Sep />
+              <Btn active={e.isActive("bold")} onClick={() => e.chain().focus().toggleBold().run()} title={t("tt_bold")}>
+                <Bold size={16} />
+              </Btn>
+              <Btn active={e.isActive("italic")} onClick={() => e.chain().focus().toggleItalic().run()} title={t("tt_italic")}>
+                <Italic size={16} />
+              </Btn>
+              <Btn active={e.isActive("superscript")} onClick={() => e.chain().focus().toggleSuperscript().run()} title={t("tt_sup")}>
+                <SupIcon size={16} />
+              </Btn>
+              <Btn active={e.isActive("subscript")} onClick={() => e.chain().focus().toggleSubscript().run()} title={t("tt_sub")}>
+                <SubIcon size={16} />
+              </Btn>
+              <Btn active={e.isActive("code")} onClick={() => e.chain().focus().toggleCode().run()} title={t("tt_code")}>
+                <Code size={16} />
+              </Btn>
+
+              {!compact && (
+                <>
+                  <Btn active={e.isActive("codeBlock")} onClick={() => e.chain().focus().toggleCodeBlock().run()} title={t("tt_code_block")}>
+                    <SquareCode size={16} />
+                  </Btn>
+                  <Sep />
+                  <Btn active={e.isActive("underline")} onClick={() => e.chain().focus().toggleUnderline().run()} title={t("tt_underline")}>
+                    <UnderlineIcon size={16} />
+                  </Btn>
+                  <Btn active={e.isActive("strike")} onClick={() => e.chain().focus().toggleStrike().run()} title={t("tt_strike")}>
+                    <Strikethrough size={16} />
+                  </Btn>
+                  <Sep />
+                  <Btn active={e.isActive("bulletList")} onClick={() => e.chain().focus().toggleBulletList().run()} title={t("tt_bullet")}>
+                    <List size={16} />
+                  </Btn>
+                  <Btn active={e.isActive("orderedList")} onClick={() => e.chain().focus().toggleOrderedList().run()} title={t("tt_ordered")}>
+                    <ListOrdered size={16} />
+                  </Btn>
+                  <Btn active={e.isActive("blockquote")} onClick={() => e.chain().focus().toggleBlockquote().run()} title={t("tt_quote")}>
+                    <Quote size={16} />
+                  </Btn>
+                  <Sep />
+                  <span data-table-toggle className="contents">
+                    <Btn active={e.isActive("table") || tableGrid} onClick={() => setTableGrid((v) => !v)} title={t("tt_table")}>
+                      <TableIcon size={16} />
+                    </Btn>
+                  </span>
+                  <Btn active={e.isActive("link")} onClick={openLink} title={t("tt_link")}>
+                    <Link2 size={16} />
+                  </Btn>
+                  <Btn onClick={() => e.chain().focus().setHorizontalRule().run()} title={t("tt_divider")}>
+                    <Minus size={16} />
+                  </Btn>
+                </>
               )}
             </div>
-            <Btn active={e.isActive("link")} onClick={openLink} title={t("tt_link")}>
-              <Link2 size={15} />
-            </Btn>
-            <Btn onClick={() => e.chain().focus().setHorizontalRule().run()} title={t("tt_divider")}>
-              <Minus size={15} />
-            </Btn>
-          </>
-        )}
-        <Sep />
-        <Btn active={e.isActive("mathInline")} onClick={openEquation} title={t("tt_equation")}>
-          <Sigma size={15} />
-        </Btn>
-        {pictures && (
-          <Btn active={e.isActive("pictureInline")} onClick={() => pictureInput.current?.click()} title={t("tt_picture")}>
-            {picture.busy ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />}
-          </Btn>
+          </div>
         )}
         <input
           ref={pictureInput}
@@ -337,32 +429,10 @@ function RichFieldInner({ value, onChange, className, compact, pictures = false 
             if (file) void uploadPicture(file);
           }}
         />
-      </div>
 
-      {e.isActive("table") && <TableControls editor={e} t={t} />}
-      {e.isActive("codeBlock") && <CodeLanguage editor={e} t={t} />}
-      {e.isActive("pictureInline") && (
-        <div className="mb-1 flex flex-wrap items-center gap-1 text-xs text-slate-600" onMouseDown={(ev) => ev.preventDefault()}>
-          {(Object.entries(PICTURE_WIDTHS) as [keyof typeof PICTURE_WIDTHS, number][]).map(([size, width]) => (
-            <button
-              key={size}
-              type="button"
-              onClick={() => e.chain().focus().updateAttributes("pictureInline", { width }).run()}
-              className={`rounded border px-2 py-0.5 ${e.getAttributes("pictureInline").width === width ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white hover:border-slate-300"}`}
-            >
-              {t(`pic_size_${size}` as "pic_size_s")}
-            </button>
-          ))}
-          <button type="button" onClick={() => e.chain().focus().deleteSelection().run()} className="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-500 hover:text-red-600">
-            <Trash2 size={13} /> {t("fig_remove")}
-          </button>
+        <div className="rounded-[var(--radius-control)] border border-line-strong bg-surface transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+          <EditorContent editor={editor} />
         </div>
-      )}
-        </>
-      )}
-
-      <div className="rounded-lg border border-slate-200 focus-within:border-brand-500">
-        <EditorContent editor={editor} />
       </div>
       {picture.error && (
         <p className="mt-1 text-xs text-red-600" role="alert">
@@ -400,8 +470,13 @@ export const RichField = memo(
     a.compact === b.compact &&
     a.pictures === b.pictures &&
     a.className === b.className &&
-    a.placeholder === b.placeholder,
+    a.placeholder === b.placeholder &&
+    a.rows === b.rows,
 );
+
+// Finger-sized (44px) on a phone, the compact 32px on a computer.
+const SUB_ROW = "flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs text-slate-600 shadow-md";
+const SUB_BTN = "inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-xs font-medium hover:bg-white md:min-h-8 md:px-2";
 
 function Btn({
   children,
@@ -418,8 +493,10 @@ function Btn({
     <button
       type="button"
       title={title}
+      aria-label={title}
+      aria-pressed={active}
       onClick={onClick}
-      className={`grid h-7 w-7 place-items-center rounded ${
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-md md:h-8 md:w-8 ${
         active ? "bg-brand-100 text-brand-700" : "text-slate-600 hover:bg-slate-100"
       }`}
     >
@@ -429,7 +506,7 @@ function Btn({
 }
 
 function Sep() {
-  return <span className="mx-0.5 h-5 w-px bg-slate-200" />;
+  return <span className="mx-0.5 h-6 w-px shrink-0 bg-slate-200 md:h-5" aria-hidden />;
 }
 
 function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) => void; onClose: () => void }) {
@@ -438,18 +515,18 @@ function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) =
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function onDoc(ev: MouseEvent) {
-      if (ref.current && !ref.current.contains(ev.target as Node)) onClose();
+      const target = ev.target as Element | null;
+      // The table button toggles it itself.
+      if (target?.closest?.("[data-table-toggle]")) return;
+      if (ref.current && !ref.current.contains(target as Node)) onClose();
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [onClose]);
   return (
-    <div
-      ref={ref}
-      className="absolute left-0 z-50 mt-1 rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
-      style={{ width: "max-content" }}
-    >
-      <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(8, 1rem)" }}>
+    <div ref={ref} className="rounded-lg border border-slate-200 bg-white p-2 shadow-lg" onMouseDown={(ev) => ev.preventDefault()}>
+      {/* Cells big enough for a finger on a phone. */}
+      <div className="grid grid-cols-[repeat(8,1.75rem)] gap-1 md:grid-cols-[repeat(8,1rem)]">
         {Array.from({ length: N * N }).map((_, i) => {
           const r = Math.floor(i / N) + 1;
           const c = (i % N) + 1;
@@ -458,9 +535,10 @@ function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) =
             <button
               key={i}
               type="button"
+              aria-label={`${r} × ${c}`}
               onMouseEnter={() => setHover({ r, c })}
               onClick={() => onPick(r, c)}
-              className={`h-4 w-4 rounded-[2px] border ${
+              className={`h-7 w-7 rounded-[3px] border md:h-4 md:w-4 md:rounded-[2px] ${
                 on ? "border-brand-500 bg-brand-300" : "border-slate-200 bg-white"
               }`}
             />
@@ -476,30 +554,22 @@ function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) =
 
 function TableControls({ editor, t }: { editor: Editor; t: (k: never) => string }) {
   const tt = t as unknown as (k: string) => string;
-  const item = "flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-white";
   return (
-    <div
-      className="mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
-      onMouseDown={(ev) => ev.preventDefault()}
-    >
-      <button type="button" className={item} onClick={() => editor.chain().focus().addRowAfter().run()}>
-        <Plus size={13} /> {tt("tbl_row")}
+    <div className={SUB_ROW} onMouseDown={(ev) => ev.preventDefault()}>
+      <button type="button" className={SUB_BTN} onClick={() => editor.chain().focus().addRowAfter().run()}>
+        <Plus size={14} /> {tt("tbl_row")}
       </button>
-      <button type="button" className={item} onClick={() => editor.chain().focus().addColumnAfter().run()}>
-        <Plus size={13} /> {tt("tbl_col")}
+      <button type="button" className={SUB_BTN} onClick={() => editor.chain().focus().addColumnAfter().run()}>
+        <Plus size={14} /> {tt("tbl_col")}
       </button>
-      <button type="button" className={item} onClick={() => editor.chain().focus().deleteRow().run()}>
-        <Minus size={13} /> {tt("tbl_row")}
+      <button type="button" className={SUB_BTN} onClick={() => editor.chain().focus().deleteRow().run()}>
+        <Minus size={14} /> {tt("tbl_row")}
       </button>
-      <button type="button" className={item} onClick={() => editor.chain().focus().deleteColumn().run()}>
-        <Minus size={13} /> {tt("tbl_col")}
+      <button type="button" className={SUB_BTN} onClick={() => editor.chain().focus().deleteColumn().run()}>
+        <Minus size={14} /> {tt("tbl_col")}
       </button>
-      <button
-        type="button"
-        className={`${item} text-red-600 hover:bg-white`}
-        onClick={() => editor.chain().focus().deleteTable().run()}
-      >
-        <Trash2 size={13} /> {tt("tbl_delete")}
+      <button type="button" className={`${SUB_BTN} text-red-600`} onClick={() => editor.chain().focus().deleteTable().run()}>
+        <Trash2 size={14} /> {tt("tbl_delete")}
       </button>
     </div>
   );
@@ -512,12 +582,12 @@ function CodeLanguage({ editor, t }: { editor: Editor; t: (k: never) => string }
   // An older or AI-written name (py, c++) shows as its language.
   const value = CODE_LANGUAGES.some((l) => l.value === lang) ? lang : (ALIASES[lang] ?? "");
   return (
-    <label className="mb-1 flex items-center gap-1.5 text-xs text-slate-600">
+    <label className={`${SUB_ROW} gap-1.5 px-2`}>
       {tt("tt_code_lang")}:
       <select
         value={value}
         onChange={(ev) => editor.chain().focus().updateAttributes("codeBlock", { language: ev.target.value || null }).run()}
-        className="rounded border border-slate-200 bg-white px-1.5 py-1 text-sm text-slate-700 outline-none focus:border-brand-500"
+        className="min-h-11 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500 md:min-h-8"
       >
         <option value="">{tt("code_lang_auto")}</option>
         {CODE_LANGUAGES.map((l) => (
@@ -549,7 +619,7 @@ function EquationModal({
       <h3 className="text-sm font-semibold text-slate-800">{editing ? t("eq_edit") : t("eq_insert")}</h3>
       <p className="mt-1 text-xs text-slate-500">{t("eq_hint")}</p>
       <div className="mt-3">
-        <MathInput value={latex} onChange={onChange} />
+        <MathInput value={latex} onChange={onChange} onSubmit={onSubmit} />
       </div>
       <ModalButtons onClose={onClose} onSubmit={onSubmit} submitLabel={editing ? t("update_btn") : t("insert_btn")} cancel={t("cancel")} />
     </Modal>
@@ -586,7 +656,8 @@ function LinkModal({
 
 function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+    // Near the top on a phone: the math keyboard takes the bottom of the screen.
+    <div className="fixed inset-0 z-50 grid items-start justify-items-center bg-black/40 p-4 pt-[8vh] sm:items-center sm:pt-4" onClick={onClose}>
       <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl" onClick={(ev) => ev.stopPropagation()}>
         {children}
       </div>
@@ -607,12 +678,12 @@ function ModalButtons({
 }) {
   return (
     <div className="mt-4 flex justify-end gap-2">
-      <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
+      <button onClick={onClose} className="min-h-11 rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 md:min-h-0">
         {cancel}
       </button>
       <button
         onClick={onSubmit}
-        className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
+        className="min-h-11 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 md:min-h-0"
       >
         {submitLabel}
       </button>

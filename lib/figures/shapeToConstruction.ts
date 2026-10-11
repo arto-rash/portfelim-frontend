@@ -1,4 +1,4 @@
-import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, repairShape, shapePoints } from "./shape";
+import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, repairShape, shapeHeight, shapePoints } from "./shape";
 import type { ConstructionFigure, ConstructionObject, PlaneShape, ShapeFigure } from "./types";
 
 /**
@@ -72,6 +72,28 @@ export function shapeObjects(fig: ShapeFigure, cx: number, cy: number, existing:
       return Math.abs(dot) < 1e-6;
     });
     if (k >= 0) objects.push({ id: `rm_${names[k]}`, type: "right_mark", refs: [names[(k + pts.length - 1) % pts.length], names[k], names[(k + 1) % pts.length]] });
+  }
+
+  // A drawn height: a dashed segment from the top corner to its foot H on AB
+  // (the base extended to H when it falls outside), with its right angle;
+  // when the height is a side (a right angle at A or B), that side is it.
+  const h = shapeHeight(fig, pts);
+  if (h) {
+    const extra = fig.sides?.[pts.length];
+    const [b0, b1] = h.base;
+    if (h.side !== null && h.corner !== null) {
+      const side = objects.find((o) => o.type === "segment" && o.refs?.[0] === names[h.side!]);
+      if (side && !side.label && extra) side.label = extra;
+      objects.push({ id: `rm_${names[h.corner]}`, type: "right_mark", refs: [names[h.corner === b0 ? b1 : b0], names[h.corner], names[h.top]] });
+    } else if (h.corner === null) {
+      const [foot] = freeNames(["H"], new Set([...used, ...objects.map((o) => o.id)]));
+      const base = objects.find((o) => o.type === "segment" && o.refs?.[0] === names[b0] && o.refs?.[1] === names[b1])!;
+      objects.push(
+        { id: foot, type: "foot", refs: [names[h.top], base.id] },
+        { id: `h_${foot}`, type: "segment", refs: [names[h.top], foot], style: { dashed: true }, ...(extra ? { label: extra } : {}) },
+        { id: `rm_${foot}`, type: "right_mark", refs: [names[h.top], foot, names[h.near ?? (h.t < 0.5 ? b1 : b0)]] },
+      );
+    }
   }
 
   return objects;
