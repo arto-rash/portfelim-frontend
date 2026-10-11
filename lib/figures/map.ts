@@ -435,6 +435,28 @@ function aroundOf(fig: MapFigure, zoom: MapZoom): [string, string] | [string] | 
   return [file, file === "world.json" ? "water.json" : file.replace("views/", "water/")];
 }
 
+/**
+ * Whether the frame shows ground past the box its area's data was cut to (inset as boxPath
+ * insets it). It can at full view too: a conic map's upper corners reach far further east and
+ * west than its middle (Europe's showed Russia ending in a straight cut, open sea beyond).
+ */
+function frameLeavesBox(projection: GeoProjection, width: number, height: number, bbox: number[] | undefined): boolean {
+  if (!bbox) return false;
+  const [w0, s0, e0, n0] = bbox;
+  const [iw, ih] = [(e0 - w0) * 0.015, (n0 - s0) * 0.015];
+  const mid = (w0 + e0) / 2;
+  const unwrap = (lon: number) => mid + ((((lon - mid + 540) % 360) + 360) % 360) - 180;
+  for (let i = 0; i <= 16; i++) {
+    for (const p of [[(width * i) / 16, 0], [(width * i) / 16, height], [0, (height * i) / 16], [width, (height * i) / 16]] as [number, number][]) {
+      const ll = projection.invert?.(p);
+      if (!ll || !Number.isFinite(ll[0]) || !Number.isFinite(ll[1])) continue;
+      const lon = unwrap(ll[0]);
+      if (lon < w0 + iw || lon > e0 - iw || ll[1] < s0 + ih || ll[1] > n0 - ih) return true;
+    }
+  }
+  return false;
+}
+
 function boxPath(projection: GeoProjection, bbox: number[] | undefined): string {
   if (!bbox) return "";
   const [w0, s0, e0, n0] = bbox;
@@ -541,7 +563,11 @@ export function renderMap(fig: MapFigure, zoomAt?: MapZoom): Rendered | null {
   const projection = projectionOf(fig, zoom);
   const path = geoPath(projection).digits(1);
   // The view reaches past the drawing of the area itself (zoomed out, or moved off it): the world around it too.
-  const around = !unzoomed(zoom) && baseOf(fig) !== "world.json" && (zoom.x < 0 || zoom.y < 0 || zoom.x + width / zoom.k > width || zoom.y + height / zoom.k > height);
+  const around =
+    baseOf(fig) !== "world.json" &&
+    (unzoomed(zoom)
+      ? frameLeavesBox(projection, width, height, (files.get(baseOf(fig)) as Topology | undefined)?.bbox)
+      : zoom.x < 0 || zoom.y < 0 || zoom.x + width / zoom.k > width || zoom.y + height / zoom.k > height);
   // Up close, the detail files once they are in (colours and layout still come from the plain ones).
   const fine = !unzoomed(zoom) && zoom.k >= DETAIL_ZOOM && detailFiles(fig).every((f) => files.has(f));
   const pick = (file: string) => (fine ? detailed(file) : file);

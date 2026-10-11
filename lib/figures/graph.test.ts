@@ -48,3 +48,18 @@ test("the window includes where two curves cross", () => {
   const v = autoView({ v: 1, kind: "graph", functions: [{ expr: "x^2" }, { expr: "3x" }] });
   assert.ok(v.xmax > 3 && v.ymax > 9, JSON.stringify(v));
 });
+
+test("on a window starting at 0 the axis numbers stay inside the picture", () => {
+  // A v–t graph the teacher framed from 0: both axes along the frame's edges.
+  const spec: GraphFigure = { v: 1, kind: "graph", segments: [{ points: [[0, 0], [2, 40], [4, 40], [6, 0]] }], view: { xmin: 0, xmax: 7, ymin: 0, ymax: 50 } };
+  const { svg, width, height } = renderGraph(spec);
+  const texts = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)</g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), anchor: m[3], t: m[4] }));
+  const numbers = texts.filter((t) => /^[\d.,−-]+$/.test(t.t));
+  assert.ok(numbers.some((n) => n.t === "6") && numbers.some((n) => n.t === "40"), "both axes numbered");
+  for (const n of numbers) {
+    // Baselines leave room for the digits below them; an end-anchored number (about 6.5 px a digit) ends right of its start.
+    const left = n.anchor === "end" ? n.x - 6.5 * n.t.length : n.anchor === "middle" ? n.x - 3.3 * n.t.length : n.x;
+    assert.ok(n.y <= height - 3 && left >= 0 && n.x <= width, `${n.t} at ${n.x},${n.y} inside ${width}x${height}`);
+  }
+});
+

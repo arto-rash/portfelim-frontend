@@ -14,6 +14,9 @@ export const GRAPH_SIZE = { width: 480, height: 360 };
 
 const PAD = 14;
 
+/** Extra room for tick numbers on an axis that lies along the frame (x: one line of 11 px text; y: about "100"). */
+const EDGE_NUMBERS = { bottom: 8, left: 18 };
+
 export type GraphLayout = {
   view: GraphView;
   plot: { left: number; top: number; right: number; bottom: number };
@@ -190,7 +193,15 @@ function dataView(spec: GraphFigure): GraphView {
 
 export function graphLayout(spec: GraphFigure, width = GRAPH_SIZE.width, height = GRAPH_SIZE.height): GraphLayout {
   const view = spec.view ?? autoView(spec, width, height);
-  const plot = { left: PAD, top: PAD, right: width - PAD, bottom: height - PAD };
+  // An axis along the frame's edge (a window starting at 0, as a v–t graph's does) keeps its
+  // numbers outside the plot: room for them below the x-axis and left of the y-axis, or they
+  // were cut off at the picture's edge.
+  const plot = {
+    left: view.xmin >= 0 ? PAD + EDGE_NUMBERS.left : PAD,
+    top: PAD,
+    right: width - PAD,
+    bottom: height - PAD - (view.ymin >= 0 ? EDGE_NUMBERS.bottom : 0),
+  };
   const sx = (plot.right - plot.left) / (view.xmax - view.xmin);
   const sy = (plot.bottom - plot.top) / (view.ymax - view.ymin);
 

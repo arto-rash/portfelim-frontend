@@ -187,6 +187,16 @@ test("zoomed out, a country's map shows the world around it, named where there i
   assert.equal(clampZoom(map("world"), { k: 0.2, x: 0, y: 0 }).k, 1);
 });
 
+test("a whole map whose frame shows more than its data draws the world there, not the data's cut edge", async () => {
+  // Europe's conic frame reaches past 58° E at its top corners: Russia stopped there in a straight line, open sea beyond.
+  const europe = map("europe");
+  await loadMap(europe);
+  assert.ok(renderMap(europe)!.svg.includes("clip-rule"), "the world drawn around the area's data");
+  const az = map("AZ");
+  await loadMap(az);
+  assert.ok(!renderMap(az)!.svg.includes("clip-rule"), "a frame inside its data draws nothing more");
+});
+
 test("a saved view round-trips and is where every drawing of the map starts", async () => {
   const fig = map("AZ", { detail: "regions", names: true });
   await loadMap(fig);
