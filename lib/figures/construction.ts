@@ -1,5 +1,5 @@
 import type { ConstructionFigure, ConstructionObject, GraphView, Rendered } from "./types";
-import { FONT, INK, LabelPlacer, MUTED, fillOf, prettyLabel, r2, svgDocument, type Spot } from "./svg";
+import { FONT, INK, LabelPlacer, MUTED, fillOf, prettyLabel, r2, rightMarkPath, svgDocument, type Spot } from "./svg";
 
 /**
  * Olympiad-style constructions: free points, and everything built from them
@@ -525,6 +525,41 @@ export function measureText(m: { kind: "length" | "radius" | "angle"; value: num
   return m.kind === "angle" ? `${n(m.value, 1)}°` : m.kind === "radius" ? `r = ${n(m.value, 2)}` : n(m.value, 2);
 }
 
+/** How far apart, in pixels, parallel forces from one body are drawn. */
+const PARALLEL_GAP = 16;
+
+/**
+ * Vectors that start at the same place and point the same way (two forces
+ * to the right on one body) would be drawn one over the other, their names
+ * piled up at the tip. Each such group is spread across its direction,
+ * PARALLEL_GAP apart and centred on where they start: id => pixel shift.
+ */
+export function parallelShifts(objects: ConstructionObject[], values: Map<string, Value>, px: (p: Pt) => [number, number]): Map<string, [number, number]> {
+  const arrows = objects.flatMap((o) => {
+    const v = values.get(o.id);
+    if (o.type !== "vector" || v?.kind !== "ln") return [];
+    const [ax, ay] = px(v.a);
+    const [bx, by] = px(v.b);
+    const l = Math.hypot(bx - ax, by - ay);
+    return l > EPS ? [{ id: o.id, ax, ay, ux: (bx - ax) / l, uy: (by - ay) / l }] : [];
+  });
+  const out = new Map<string, [number, number]>();
+  const done = new Set<string>();
+  for (const a of arrows) {
+    if (done.has(a.id)) continue;
+    // Same start (within 2 px) and within about 8° of the same direction.
+    const group = arrows.filter((b) => !done.has(b.id) && Math.hypot(b.ax - a.ax, b.ay - a.ay) < 2 && a.ux * b.ux + a.uy * b.uy > 0.99);
+    group.forEach((b) => done.add(b.id));
+    if (group.length < 2) continue;
+    const [nx, ny] = [-a.uy, a.ux];
+    group.forEach((b, k) => {
+      const off = (k - (group.length - 1) / 2) * PARALLEL_GAP;
+      out.set(b.id, [nx * off, ny * off]);
+    });
+  }
+  return out;
+}
+
 export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION_SIZE.width, height = CONSTRUCTION_SIZE.height): Rendered {
   const { values, px, scale } = constructionLayout(fig, width, height);
   const fills: string[] = [];
@@ -581,6 +616,8 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
     return `<path d="${d}" stroke="${INK}" stroke-width="1"/>`;
   };
 
+  const shift = parallelShifts(visible, values, px);
+
   for (const o of visible) {
     const v = values.get(o.id);
     if (!v) continue;
@@ -629,8 +666,10 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         }
       }
     } else if (v.kind === "ln" && o.type !== "segment" && o.type !== "line" && o.type !== "ray" && ["vector", "incline", "ground", "lens", "mirror"].includes(o.type)) {
-      const [ax, ay] = px(v.a);
-      const [bx, by] = px(v.b);
+      // Forces pointing the same way from the same body are drawn side by side, never one over the other.
+      const [sx, sy] = shift.get(o.id) ?? [0, 0];
+      const [ax, ay] = px(v.a).map((c, i) => c + (i ? sy : sx));
+      const [bx, by] = px(v.b).map((c, i) => c + (i ? sy : sx));
       const len = Math.hypot(bx - ax, by - ay) || 1;
       const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
       if (o.type === "vector") {
@@ -680,6 +719,38 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
     }
   }
 
+  // A foot that falls past the end of its segment (the altitude of an obtuse
+  // triangle) gets the segment extended to it, dashed, as textbooks draw it.
+  // A height drawn to a foot without its right angle marked gets the mark:
+  // the perpendicular is how the foot is built, never something to find.
+  for (const o of fig.objects) {
+    const drawnTo = visible.find((x) => x.type === "segment" && x.refs?.includes(o.id) && x.refs?.includes(o.refs?.[0] ?? ""));
+    // A hidden foot counts when the height to it is drawn.
+    if (o.type !== "foot" || (o.style?.hidden && !drawnTo)) continue;
+    const f = values.get(o.id);
+    const line = values.get(o.refs?.[1] ?? "");
+    const from = values.get(o.refs?.[0] ?? "");
+    if (f?.kind !== "pt" || line?.kind !== "ln") continue;
+    const [dx, dy] = [line.b.x - line.a.x, line.b.y - line.a.y];
+    const l2 = dx * dx + dy * dy;
+    if (!l2) continue;
+    const t = ((f.x - line.a.x) * dx + (f.y - line.a.y) * dy) / l2;
+    const [fx, fy] = px(f);
+    const outside = line.extent === "segment" && (t < -0.005 || t > 1.005);
+    if (outside) {
+      const [ex, ey] = px(t < 0 ? line.a : line.b);
+      strokes.push(`<path d="M${r2(ex)} ${r2(ey)}L${r2(fx)} ${r2(fy)}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="6 4"/>`);
+      keepOff(ex, ey, fx, fy);
+    }
+    const marked = visible.some((x) => x.type === "right_mark" && x.refs?.[1] === o.id);
+    if (drawnTo && !marked && from?.kind === "pt") {
+      // Toward the nearer end when the foot is past the side, else along the longer part.
+      const end = outside ? (t < 0 ? line.a : line.b) : t < 0.5 ? line.b : line.a;
+      const square = rightMarkPath([fx, fy], px(from), px(end));
+      if (square) marks.push(square);
+    }
+  }
+
   // Marks: equal ticks across a segment's middle, arcs at an angle, the square of a right angle.
   for (const o of visible) {
     const r = o.refs ?? [];
@@ -710,8 +781,28 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       const [ux, uy] = unit(a);
       const [wx, wy] = unit(b);
       if (o.type === "right_mark") {
-        const s = 11;
-        marks.push(`M${r2(vx + ux * s)} ${r2(vy + uy * s)}L${r2(vx + (ux + wx) * s)} ${r2(vy + (uy + wy) * s)}L${r2(vx + wx * s)} ${r2(vy + wy * s)}`);
+        // Sized to the shorter arm, inside the angle. At a foot that landed on a
+        // ref point (a right angle at B: the foot is B), the arm goes along the
+        // foot's line instead.
+        let [pa, pb] = [px(a), px(b)];
+        const along = (p: [number, number]) => {
+          const base = fig.objects.find((x) => x.id === r[1]);
+          const line = base?.type === "foot" ? values.get(base.refs?.[1] ?? "") : undefined;
+          if (line?.kind !== "ln") return p;
+          const [e0, e1] = [px(line.a), px(line.b)];
+          return Math.hypot(e0[0] - vx, e0[1] - vy) > Math.hypot(e1[0] - vx, e1[1] - vy) ? e0 : e1;
+        };
+        if (Math.hypot(pa[0] - vx, pa[1] - vy) < 1) pa = along(pa);
+        if (Math.hypot(pb[0] - vx, pb[1] - vy) < 1) pb = along(pb);
+        const square = rightMarkPath([vx, vy], pa, pb);
+        marks.push(square);
+        // Names keep off the square.
+        const xy = square.replace(/^M/, "").split("L").map((q) => q.split(" ").map(Number));
+        if (xy.length === 3) {
+          const xs = [vx, ...xy.map((q) => q[0])];
+          const ys = [vy, ...xy.map((q) => q[1])];
+          placer.block({ x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 1 });
+        }
       } else {
         const n = Math.max(1, Math.min(3, Math.round(o.value ?? 1)));
         const sweep = ux * wy - uy * wx > 0 ? 1 : 0;

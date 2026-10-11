@@ -4,29 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import katex from "katex";
-
-type Field = HTMLElement & { value: string; executeCommand?: (cmd: string) => void; menuItems?: unknown[] };
+import { createMathField, focusAtEnd, hideKeyboard, inKeyboard, type MathFieldEl } from "./mathField";
 
 /**
  * A formula in the text. Clicked, it turns into a formula field right where
- * it stands (MathLive, as in the Σ dialog): Enter or a click elsewhere keeps
- * the change, Esc drops it, emptying it removes the formula.
+ * it stands — made exactly like the Σ dialog's (editor/mathField): on a phone
+ * the math keyboard opens by itself. Return or a click elsewhere keeps the
+ * change, Esc drops it, emptying it removes the formula.
  *
  * MathLive's on-screen keyboard lives outside the field and takes focus while
  * it is used; using it is still editing, so only a press outside both the
  * field and the keyboard ends the edit.
  */
-
-/** Inside MathLive's on-screen keyboard (it is added to the page, not the field). */
-const inKeyboard = (el: EventTarget | null) => !!(el as Element | null)?.closest?.(".ML__keyboard");
-
-function hideKeyboard() {
-  try {
-    (window as unknown as { mathVirtualKeyboard?: { hide?: () => void } }).mathVirtualKeyboard?.hide?.();
-  } catch {
-    /* no keyboard */
-  }
-}
 function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos }: NodeViewProps) {
   const latex = (node.attrs.latex as string) || "";
   const [editing, setEditing] = useState(false);
@@ -35,7 +24,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
   useEffect(() => {
     if (!editing) return;
     let active = true;
-    let mf: Field | null = null;
+    let mf: MathFieldEl | null = null;
     let done = false;
     let outside: ((e: PointerEvent) => void) | null = null;
 
@@ -53,34 +42,21 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
       if (typeof pos === "number") editor.chain().focus(keep && value === "" ? pos : pos + node.nodeSize).run();
     };
 
-    import("mathlive").then((mod) => {
+    createMathField(latex, {
+      onCommit: () => finish(true),
+      style: {
+        display: "inline-block",
+        minWidth: "3em",
+        fontSize: "1.05em",
+        padding: "0 4px",
+        border: "1px solid var(--color-brand-500, #6366f1)",
+        borderRadius: "6px",
+      },
+    }).then((field) => {
       if (!active || !host.current) return;
-      const MFE = (mod as { MathfieldElement?: { fontsDirectory: string | null; soundsDirectory: string | null } }).MathfieldElement;
-      if (MFE) {
-        MFE.fontsDirectory = "https://cdn.jsdelivr.net/npm/mathlive/dist/fonts/";
-        MFE.soundsDirectory = null;
-      }
-      mf = document.createElement("math-field") as Field;
-      mf.value = latex;
-      mf.setAttribute("math-virtual-keyboard-policy", "manual");
-      mf.style.display = "inline-block";
-      mf.style.minWidth = "3em";
-      mf.style.fontSize = "1.05em";
-      mf.style.padding = "0 4px";
-      mf.style.border = "1px solid var(--color-brand-500, #6366f1)";
-      mf.style.borderRadius = "6px";
-      mf.style.setProperty("--contains-highlight-background-color", "transparent");
-      mf.style.setProperty("--selection-background-color", "var(--brand-100)");
-      try {
-        mf.menuItems = [];
-      } catch {
-        /* older MathLive */
-      }
+      mf = field;
       mf.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          finish(true);
-        } else if (e.key === "Escape") {
+        if (e.key === "Escape") {
           e.preventDefault();
           finish(false);
         }
@@ -101,14 +77,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
       };
       document.addEventListener("pointerdown", outside, true);
       host.current.replaceChildren(mf);
-      requestAnimationFrame(() => {
-        mf?.focus();
-        try {
-          mf?.executeCommand?.("moveToMathfieldEnd");
-        } catch {
-          /* noop */
-        }
-      });
+      focusAtEnd(mf);
     });
     return () => {
       active = false;

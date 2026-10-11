@@ -120,15 +120,19 @@
    Chrome pins the native select arrow to the right border and ignores
    padding-right, so it ends up flush against the edge with no breathing room.
    appearance:none drops it; the background image is the same lucide chevron
-   the rest of the interface uses, placed where we want it. */
+   the rest of the interface uses, placed where we want it.
+   Every single-choice select gets it, not only ui/Field's: the raw selects in
+   the figure editors and sheets had the arrow cramped against the text. This
+   sits outside Tailwind's layers, so a px-2 on a select can't eat the room. */
+select:not([multiple]):not([size]),
 .select-chevron {
   -webkit-appearance: none;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.875rem center;
+  background-position: right 0.75rem center;
   background-size: 16px 16px;
-  padding-right: 2.5rem;
+  padding-right: 2.25rem;
 }
 
 body {
@@ -173,8 +177,13 @@ img {
 
 /* Tiptap rich editor */
 .ProseMirror {
-  padding: 0.5rem 0.75rem;
+  /* 1px lower than even: a line without descenders otherwise looks high. */
+  padding: calc(0.5rem + 1px) 0.75rem calc(0.5rem - 1px);
   min-height: 2.75rem;
+  /* A one-line field keeps its text in the middle of its min-height. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   outline: none;
   color: #1e293b;
   font-size: 0.95rem;
@@ -182,6 +191,22 @@ img {
 }
 .ProseMirror p {
   margin: 0;
+}
+/* A block field (question, passage, answer, explanation) starts at the top, as text does. */
+.ProseMirror.rich-block {
+  justify-content: flex-start;
+}
+/* The field's toolbar floats above it: focusing scrolls far enough to show both. */
+.ProseMirror {
+  scroll-margin-top: 7rem;
+}
+/* The empty field's hint (TipTap Placeholder). */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-ink-muted, #94a3b8);
 }
 .ProseMirror:focus {
   outline: none;
@@ -551,5 +576,9 @@ math-field::part(menu-toggle) {
   select,
   textarea {
     font-size: 16px !important;
+  }
+  /* The rich text fields too (contenteditable zooms the same way). */
+  .ProseMirror {
+    font-size: 16px;
   }
 }

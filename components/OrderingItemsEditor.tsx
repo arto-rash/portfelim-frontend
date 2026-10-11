@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Markup } from "@/components/Markup";
+import { RichField } from "@/components/RichField";
 import { SortableList } from "@/components/SortableList";
-import { hasMarkup } from "@/lib/examMarkup";
+import { clearedField } from "@/lib/examMarkup";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -55,19 +55,17 @@ export function OrderingItemsEditor({
           const value = items[ids.indexOf(id as number)] ?? "";
           return (
             <>
-              <span className="mt-2 w-5 shrink-0 text-sm font-medium text-slate-400">
+              <span className="flex h-11 w-5 shrink-0 items-center text-sm font-medium text-slate-400">
                 {pos + 1}.
               </span>
-              <div className="min-w-0 flex-1">
-                <input
-                  value={value}
-                  onChange={(e) => onPatch(ids.indexOf(id as number), e.target.value)}
-                  className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
-                />
-                {hasMarkup(value) && (
-                  <Markup source={value} className="mt-1 block px-1 text-sm text-slate-500" />
-                )}
-              </div>
+              {/* The same formula-aware field as the options: math shows rendered, a tap edits it. */}
+              <RichField
+                value={value}
+                onChange={(v) => onPatch(ids.indexOf(id as number), clearedField(v))}
+                compact
+                placeholder={t("order_item_ph").replace("{n}", String(pos + 1))}
+                className="min-w-0 flex-1"
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -75,8 +73,9 @@ export function OrderingItemsEditor({
                   onRemove(at);
                   setIds((prev) => prev.filter((_, j) => j !== at));
                 }}
-                className="mt-2 shrink-0 px-1 text-slate-400 hover:text-red-600"
-                title={t("delete")}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 md:w-9"
+                title={t("remove_item")}
+                aria-label={t("remove_item")}
               >
                 ✕
               </button>
@@ -91,7 +90,7 @@ export function OrderingItemsEditor({
           onAdd();
           setIds((prev) => [...prev, counter.current++]);
         }}
-        className="text-xs font-medium text-brand-600 hover:underline"
+        className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-600 hover:underline md:min-h-8 md:text-xs"
       >
         + {t("add_item")}
       </button>

@@ -6,6 +6,10 @@ import { forwardRef } from "react";
 export const controlClasses =
   "mt-1 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-surface-subtle disabled:text-ink-muted";
 
+/** The same look, sized for small inline controls: figure labels, a question's points. */
+export const controlCompactClasses =
+  "rounded-[var(--radius-control)] border border-line-strong bg-surface px-2 py-1 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+
 export function Field({
   label,
   hint,

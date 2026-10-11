@@ -27,3 +27,19 @@ test("an impossible triangle is placed repaired, a circle as centre and radius",
   assert.equal(circle.objects[1].value, 4);
   assert.equal(circle.objects[1].label, "r");
 });
+
+test("a shape's height comes along: foot, dashed segment with its label, right angle; a height that is a side labels it", () => {
+  const obtuse = shapeObjects({ v: 1, kind: "shape", shape: "triangle", dims: { c: 10, b: Math.hypot(13.5, 6), a: Math.hypot(3.5, 6) }, sides: ["10 m", "", "", "h"], show: { height: true } }, 0, 0);
+  const foot = obtuse.find((o) => o.type === "foot")!;
+  assert.deepEqual(foot.refs, ["C", "AB"]);
+  const h = obtuse.find((o) => o.id === `h_${foot.id}`)!;
+  assert.equal(h.label, "h");
+  assert.equal(h.style?.dashed, true);
+  // The square at the foot opens toward B, the corner the base is extended from.
+  assert.deepEqual(obtuse.find((o) => o.type === "right_mark")!.refs, ["C", foot.id, "B"]);
+
+  const right = shapeObjects({ v: 1, kind: "shape", shape: "triangle", dims: { c: 12, a: 5, b: 13 }, sides: ["12 sm", "", "", "h"], show: { height: true } }, 0, 0);
+  assert.equal(right.find((o) => o.type === "foot"), undefined);
+  assert.equal(right.find((o) => o.id === "BC")!.label, "h");
+  assert.deepEqual(right.find((o) => o.type === "right_mark")!.refs, ["A", "B", "C"]);
+});

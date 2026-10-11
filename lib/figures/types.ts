@@ -195,7 +195,14 @@ export type MapFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure;
+/**
+ * A fraction drawn: a strip ("bar") or a circle cut into `parts` equal parts,
+ * the first `shaded` of them shaded; `wholes` strips or circles side by side
+ * for a fraction above one (lib/figures/fraction.ts).
+ */
+export type FractionFigure = { v: 1; kind: "fraction"; shape: "bar" | "circle"; parts: number; shaded: number; wholes?: number; alt?: string };
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

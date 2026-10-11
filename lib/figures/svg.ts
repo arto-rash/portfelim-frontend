@@ -43,6 +43,24 @@ export function esc(text: string): string {
 /** Rounded to 2 decimals: shorter SVG, no visible difference. */
 export const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** A right angle's square for arms this long (pixels): about 12% of the shorter, 6–12 px — never past a small corner. */
+export const rightMarkSize = (arm: number) => Math.max(6, Math.min(12, arm * 0.12));
+
+/**
+ * The small square of a right angle at `at`, between the segments to `p` and
+ * `q` (pixels): sized to the shorter of them and always inside the angle
+ * they make. "" when either is too short to have a direction.
+ */
+export function rightMarkPath(at: [number, number], p: [number, number], q: [number, number]): string {
+  const lp = Math.hypot(p[0] - at[0], p[1] - at[1]);
+  const lq = Math.hypot(q[0] - at[0], q[1] - at[1]);
+  if (lp < 1 || lq < 1) return "";
+  const s = rightMarkSize(Math.min(lp, lq));
+  const [ux, uy] = [((p[0] - at[0]) / lp) * s, ((p[1] - at[1]) / lp) * s];
+  const [vx, vy] = [((q[0] - at[0]) / lq) * s, ((q[1] - at[1]) / lq) * s];
+  return `M${r2(at[0] + ux)} ${r2(at[1] + uy)}L${r2(at[0] + ux + vx)} ${r2(at[1] + uy + vy)}L${r2(at[0] + vx)} ${r2(at[1] + vy)}`;
+}
+
 const SUP: Record<string, string> = {
   "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "+": "⁺", n: "ⁿ", x: "ˣ",
 };

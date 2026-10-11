@@ -1,6 +1,7 @@
 import { renderChart } from "./chart";
 import { renderCircuit } from "./circuit";
 import { renderConstruction } from "./construction";
+import { renderFraction } from "./fraction";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderShape } from "./shape";
@@ -29,6 +30,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderCircuit(figure);
     case "map":
       return renderMap(figure);
+    case "fraction":
+      return renderFraction(figure);
     default:
       return null;
   }

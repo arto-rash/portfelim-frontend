@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { angleValue, repairShape, shapePoints } from "./shape";
+import { angleValue, renderShape, repairShape, shapeHeight, shapePoints } from "./shape";
+import { rightMarkPath, rightMarkSize } from "./svg";
 import type { ShapeFigure } from "./types";
 
 const angles = (f: ShapeFigure) => {
@@ -48,4 +49,72 @@ test("the editor fixes the others, keeping what was just changed", () => {
   assert.equal(g.angles![0], "60°"); // the third angle keeps a readable 20°
   // A possible pair is never touched.
   assert.deepEqual(repairShape(S("triangle", { angles: ["80°", "85°"] }), { angle: 1 }).angles, ["80°", "85°"]);
+});
+
+
+
+/** The corner points of a right-angle square path "Mx yLx yLx y". */
+const corners = (d: string) => d.replace(/^M/, "").split("L").map((p) => p.trim().split(/\s+/).map(Number));
+const dashedPaths = (svg: string) => [...svg.matchAll(/<path d="([^"]+)"[^>]*stroke-dasharray/g)].map((m) => m[1]);
+
+test("a right angle's square is sized to the shorter arm and sits inside the angle", () => {
+  assert.equal(rightMarkSize(40), 6);
+  assert.equal(rightMarkSize(75), 9);
+  assert.equal(rightMarkSize(400), 12);
+  // A corner at the origin with arms along +x (long) and −y (short, 50 px): 6 px, in the quadrant between them.
+  const [p1, mid, p2] = corners(rightMarkPath([0, 0], [300, 0], [0, -50]));
+  assert.deepEqual(p1, [6, 0]);
+  assert.deepEqual(mid, [6, -6]);
+  assert.deepEqual(p2, [0, -6]);
+  assert.equal(rightMarkPath([0, 0], [0, 0], [0, 10]), "");
+});
+
+test("a height whose foot falls past the base extends the base to it, the square at the foot", () => {
+  // Base AB 10 m, C far right above, beyond B: an obtuse triangle (as in a teacher's screenshot).
+  const fig: ShapeFigure = { ...S("triangle"), dims: { c: 10, b: Math.hypot(13.5, 6), a: Math.hypot(3.5, 6) }, sides: ["10 m", "", "", "h"], show: { height: true } };
+  const h = shapeHeight(fig, shapePoints(fig)!)!;
+  assert.ok(h.t > 1);
+  assert.equal(h.near, 1);
+  assert.equal(h.side, null);
+  const svg = renderShape(fig)!.svg;
+  const dashed = dashedPaths(svg)[0];
+  // Two dashed pieces: the height and the base's extension from B to the foot.
+  assert.equal(dashed.split("M").filter(Boolean).length, 2);
+  // The square sits at the foot, between the extension (toward B, to the left) and the height (up).
+  const solid = [...svg.matchAll(/<path d="(M[^"]+)" stroke="#1f2937" stroke-width="1.3" fill="none"\/>/g)].map((m) => m[1]);
+  const square = solid.find((d) => corners(d).length === 3)!;
+  const [q1, qm, q2] = corners(square);
+  const footX = q1[0] > q2[0] ? q1[0] : q2[0];
+  assert.ok(qm[0] < footX, "the square opens toward B, not into empty space past the foot");
+  assert.ok(Math.hypot(q1[0] - qm[0], q1[1] - qm[1]) <= 12.01);
+});
+
+test("a height inside the base gets a small square on the inner side", () => {
+  const fig: ShapeFigure = { ...S("triangle"), dims: { a: 6, b: 5, c: 7 }, show: { height: true } };
+  const h = shapeHeight(fig, shapePoints(fig)!)!;
+  assert.ok(h.t > 0 && h.t < 1);
+  assert.equal(h.near, null);
+  assert.equal(dashedPaths(renderShape(fig)!.svg)[0].split("M").filter(Boolean).length, 1);
+});
+
+test("a height that is a side is not drawn again: the side carries its label", () => {
+  // C straight above B: BC is the height to AB.
+  const fig: ShapeFigure = { ...S("triangle"), dims: { c: 12, a: 5, b: 13 }, sides: ["12 sm", "", "", "h"], show: { height: true } };
+  const h = shapeHeight(fig, shapePoints(fig)!)!;
+  assert.equal(h.side, 1);
+  const svg = renderShape(fig)!.svg;
+  assert.equal(dashedPaths(svg).length, 0);
+  assert.match(svg, />h</);
+  assert.match(svg, />12 sm</);
+});
+
+test("a right triangle's height goes from the right angle to the hypotenuse", () => {
+  const fig: ShapeFigure = { ...S("right_triangle"), dims: { a: 3, b: 4 }, sides: ["c", "a", "b", "h_c"], angles: ["", "", "90°"], show: { height: true } };
+  const h = shapeHeight(fig, shapePoints(fig)!)!;
+  assert.equal(h.top, 2);
+  assert.deepEqual(h.base, [0, 1]);
+  assert.ok(h.t > 0 && h.t < 1);
+  const svg = renderShape(fig)!.svg;
+  assert.equal(dashedPaths(svg).length, 1);
+  assert.match(svg, /h<tspan|hc|h₍|>h/);
 });

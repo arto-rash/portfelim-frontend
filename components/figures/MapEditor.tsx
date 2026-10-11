@@ -8,6 +8,7 @@ import { MAP_AREAS, MAP_FILLS, REGION_COUNTRIES, REGION_GROUPS, loadCities, load
 import { ZoomableMap } from "./ZoomableMap";
 import type { FillName } from "@/lib/figures/svg";
 import type { MapFigure, MapMarker, MapStyle } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * A map set up the way a geography teacher thinks of it: which part of the
@@ -22,7 +23,7 @@ const STYLES: MapStyle[] = ["political", "blank", "physical"];
 const COLOURS = Object.keys(MAP_FILLS) as Exclude<FillName, "none">[];
 type Tool = "fill" | "number" | "marker";
 
-const input = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = controlCompactClasses;
 const chip = (on: boolean) =>
   `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;
 

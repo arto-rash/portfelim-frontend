@@ -1,5 +1,6 @@
 "use client";
 
+import { inOptionOrder } from "@/lib/optionOrder";
 import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -507,7 +508,7 @@ function PublicProfileEditor() {
               selected={grades}
               onToggle={(slug) =>
                 setGrades((prev) =>
-                  prev.includes(slug) ? prev.filter((g) => g !== slug) : [...prev, slug],
+                  inOptionOrder(prev.includes(slug) ? prev.filter((g) => g !== slug) : [...prev, slug], taxonomy?.grades),
                 )
               }
             />

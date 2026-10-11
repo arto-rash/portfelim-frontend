@@ -22,6 +22,7 @@ export function Modal({
   title,
   size = "md",
   zIndex = 50,
+  sheet = false,
   children,
 }: {
   open: boolean;
@@ -29,6 +30,8 @@ export function Modal({
   title?: string;
   size?: keyof typeof SIZES;
   zIndex?: number;
+  /** On phones, rise from the bottom edge (thumb reach) instead of floating in the middle. */
+  sheet?: boolean;
   children: React.ReactNode;
 }) {
   // Portal to <body> so the fixed overlay is viewport-relative even when a
@@ -60,7 +63,9 @@ export function Modal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 grid place-items-center bg-ink/45 p-4 backdrop-blur-[2px]"
+          className={`fixed inset-0 grid bg-ink/45 backdrop-blur-[2px] ${
+            sheet ? "items-end sm:place-items-center sm:p-4" : "place-items-center p-4"
+          }`}
           style={{ zIndex }}
           onClick={onClose}
         >
@@ -72,7 +77,11 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`max-h-[90vh] w-full ${SIZES[size]} overflow-y-auto rounded-[var(--radius-card)] bg-surface p-6 shadow-modal`}
+            className={`max-h-[90vh] w-full ${SIZES[size]} overflow-y-auto bg-surface shadow-modal ${
+              sheet
+                ? "max-sm:max-w-none rounded-t-[var(--radius-card)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[var(--radius-card)] sm:p-6"
+                : "rounded-[var(--radius-card)] p-6"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             {title && (

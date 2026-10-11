@@ -7,6 +7,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, SHAPE_SIZE, renderShape, repairShape, shapeLayout, shapePoints } from "@/lib/figures/shape";
 import { shapeToConstruction } from "@/lib/figures/shapeToConstruction";
 import type { ConstructionFigure, PlaneShape, ShapeFigure } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * Editing a plane figure: pick the shape, size it with sliders, name its
@@ -43,8 +44,7 @@ const SHOW: Record<PlaneShape, ("height" | "diagonal" | "radius" | "chord" | "di
   polygon: [],
 };
 
-const input =
-  "w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = `w-full ${controlCompactClasses}`;
 
 export function ShapeEditor({ figure, onChange, onConstruction }: { figure: ShapeFigure; onChange: (next: ShapeFigure) => void; onConstruction?: (next: ConstructionFigure) => void }) {
   const { t } = useI18n();

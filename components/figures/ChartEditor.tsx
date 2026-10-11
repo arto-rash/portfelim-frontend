@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { renderChart } from "@/lib/figures/chart";
 import type { ChartFigure } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * A data table typed as a table: groups down the side, measured sets across
@@ -14,7 +15,7 @@ import type { ChartFigure } from "@/lib/figures/types";
 const MAX_CATEGORIES = 12;
 const MAX_SERIES = 4;
 
-const input = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = controlCompactClasses;
 
 /** "4,8" or "4.8"; blank is a gap. */
 const parse = (text: string): number | null => {

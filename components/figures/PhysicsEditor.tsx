@@ -8,6 +8,7 @@ import { snapTip } from "@/lib/figures/constructionGrab";
 import { DIRECTIONS, SCENES, SCENE_DEFAULTS, buildScene, type Force, type ForceDirection, type PhysicsParams } from "@/lib/figures/physicsScene";
 import type { ConstructionFigure, GraphView } from "@/lib/figures/types";
 import { NumberField } from "./NumberField";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * A physics drawing set up the way a teacher thinks of it: which scene (a
@@ -37,7 +38,7 @@ function namedDirection(deg: number, slope: number, incline: boolean): ForceDire
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const input = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = controlCompactClasses;
 
 const chip = (on: boolean) =>
   `rounded-full border px-2.5 py-1 text-xs ${on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;

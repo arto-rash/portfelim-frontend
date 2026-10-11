@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { azOrdinal } from "@/lib/oneBox";
 import {
   api,
   ApiError,
@@ -18,7 +19,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
-import { Textarea } from "@/components/ui/Field";
+import { controlCompactClasses, Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
 import { Markup } from "@/components/Markup";
@@ -26,11 +27,11 @@ import { CodeLanguage, useCodeLanguages } from "@/components/CodeLanguage";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { OrderingItemsEditor } from "@/components/OrderingItemsEditor";
 import { RetryButton } from "@/components/RetryButton";
-import { hasMarkup } from "@/lib/examMarkup";
+import { clearedField, editorHtmlToMarkup } from "@/lib/examMarkup";
 import { FEATURES } from "@/lib/features";
 import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
-import { FigureSlot } from "@/components/figures/FigureSlot";
+import { FIGURE_ADD_BUTTON, FigureSlot } from "@/components/figures/FigureSlot";
 
 type EditQ = {
   /**
@@ -42,6 +43,8 @@ type EditQ = {
   type: QuestionType;
   prompt: string;
   passage: string;
+  /** The passage box is open (it may still be empty while the teacher writes it). */
+  passageOpen: boolean;
   figure: Figure | null;
   options: string[]; // mcq/true_false choices; ordering items (correct order)
   optionFigures: (Figure | null)[]; // aligned with options (mcq/true_false)
@@ -49,7 +52,7 @@ type EditQ = {
   pairs: MatchPair[]; // matching only
   correctIndex: number; // for mcq/true_false
   answer: string; // model answer (open) / expected text (fill_blank)
-  accept: string; // fill_blank alternates, comma-separated in the UI
+  accept: string[]; // fill_blank alternates, one line field each (plain markup, as the answer)
   explanation: string;
   meta: QuestionMeta;
   points: number;
@@ -70,6 +73,7 @@ function toEdit(q: Question): EditQ {
     type: q.type,
     prompt: q.prompt,
     passage: q.passage ?? "",
+    passageOpen: !!q.passage,
     figure: q.figure ?? null,
     options,
     optionFigures: (options as string[]).map((_, i) => q.option_figures?.[i] ?? null),
@@ -77,7 +81,7 @@ function toEdit(q: Question): EditQ {
     pairs,
     correctIndex: Math.max(0, (options as string[]).indexOf(q.answer)),
     answer: q.type === "open" || q.type === "fill_blank" ? q.answer : "",
-    accept: (q.meta?.accept ?? []).join(", "),
+    accept: [...(q.meta?.accept ?? [])],
     explanation: q.explanation ?? "",
     meta: q.meta ?? {},
     points: q.points ?? 1,
@@ -86,10 +90,7 @@ function toEdit(q: Question): EditQ {
 
 function toApi(q: EditQ): Question {
   const isChoice = CHOICE_TYPES.includes(q.type);
-  const accept = q.accept
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const accept = q.accept.map((a) => clearedField(a).trim()).filter(Boolean);
   const meta: QuestionMeta = { ...q.meta };
   if (q.type === "fill_blank" && accept.length) meta.accept = accept;
   else delete meta.accept;
@@ -97,20 +98,24 @@ function toApi(q: EditQ): Question {
   return {
     id: q.id,
     type: q.type,
-    prompt: q.prompt,
-    passage: q.passage.trim() || null,
+    prompt: clearedField(q.prompt),
+    passage: clearedField(q.passage).trim() || null,
     figure: q.figure,
     option_figures: isChoice && q.optionFigures.some(Boolean) ? q.options.map((_, i) => q.optionFigures[i] ?? null) : null,
     answer_figure: q.answerFigure,
-    options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options : [],
-    answer: isChoice ? q.options[q.correctIndex] ?? "" : q.answer,
-    explanation: q.explanation,
+    options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options.map(clearedField) : [],
+    answer: isChoice ? clearedField(q.options[q.correctIndex] ?? "") : q.type === "fill_blank" ? q.answer.trim() : clearedField(q.answer),
+    explanation: clearedField(q.explanation),
     meta,
     points: q.points >= 1 ? q.points : 1,
   };
 }
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+// Finger-sized (44px) on a phone, compact from md up.
+const ICON_BTN = "grid h-11 w-11 shrink-0 place-items-center rounded-lg md:h-8 md:w-8";
+const ADD_BTN = "-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-600 hover:underline md:min-h-8 md:text-xs";
 
 /** The meta without the answer check's flag: the teacher has decided. */
 function settled(meta: QuestionMeta): QuestionMeta {
@@ -144,6 +149,9 @@ function Editor() {
   const [refineText, setRefineText] = useState("");
   const [refining, setRefining] = useState(false);
   const [undoing, setUndoing] = useState(false);
+  // Variants asked for from this page ("+ Yeni variant", or the refine box): being made, with a link each.
+  const [newVariants, setNewVariants] = useState<QuestionSet[]>([]);
+  const [makingVariant, setMakingVariant] = useState(false);
   // Set when this tab asked for the rewrite, so only that tab announces the
   // result — a poll landing after a reload should not claim credit for it.
   const awaitingRefine = useRef(false);
@@ -220,7 +228,7 @@ function Editor() {
   function patchOption(qi: number, oi: number, value: string) {
     setQuestions((prev) =>
       prev.map((q, idx) =>
-        idx === qi ? { ...q, options: q.options.map((o, j) => (j === oi ? value : o)) } : q,
+        idx === qi ? { ...q, options: q.options.map((o, j) => (j === oi ? clearedField(value) : o)) } : q,
       ),
     );
     setDirty(true);
@@ -253,6 +261,7 @@ function Editor() {
       type,
       prompt: "",
       passage: "",
+      passageOpen: false,
       figure: null,
       optionFigures: [],
       answerFigure: null,
@@ -260,7 +269,7 @@ function Editor() {
       pairs: [],
       correctIndex: 0,
       answer: "",
-      accept: "",
+      accept: [],
       explanation: "",
       meta: {},
       points: 1,
@@ -277,7 +286,7 @@ function Editor() {
     setQuestions((prev) =>
       prev.map((q, idx) =>
         idx === qi
-          ? { ...q, pairs: q.pairs.map((p, j) => (j === pi ? { ...p, [side]: value } : p)) }
+          ? { ...q, pairs: q.pairs.map((p, j) => (j === pi ? { ...p, [side]: clearedField(value) } : p)) }
           : q,
       ),
     );
@@ -362,13 +371,30 @@ function Editor() {
       if (!saved) return;
     }
 
-    if (!(await confirmReplace(t("refine_confirm"), t("refine_cta")))) return;
-
     setRefining(true);
     setError(null);
     setNotice(null);
     try {
-      const updated = await api.refineSet(id, instruction);
+      // "Make a second variant" makes a new test beside this one and leaves
+      // this one alone: asked first, so only a real rewrite asks to replace.
+      const first = await api.refineSet(id, instruction, true);
+      if ("variants" in first) {
+        setNewVariants((prev) => [...prev, ...first.variants]);
+        setRefineText("");
+        refresh();
+        return;
+      }
+      if (!(await confirmReplace(t("refine_confirm"), t("refine_cta")))) return;
+
+      const answer = await api.refineSet(id, instruction);
+      if ("variants" in answer) {
+        setNewVariants((prev) => [...prev, ...answer.variants]);
+        setRefineText("");
+        refresh();
+        return;
+      }
+      if (!("id" in answer)) return;
+      const updated = answer;
       setSet(updated);
       setRefineText("");
 
@@ -395,6 +421,21 @@ function Editor() {
       setError(err instanceof ApiError ? err.message : t("refine_failed"));
     } finally {
       setRefining(false);
+    }
+  }
+
+  async function handleNewVariant() {
+    setMakingVariant(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.newVariant(id);
+      setNewVariants((prev) => [...prev, ...res.variants]);
+      refresh();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("refine_failed"));
+    } finally {
+      setMakingVariant(false);
     }
   }
 
@@ -550,7 +591,7 @@ function Editor() {
             <ChevronLeft size={15} /> {t("back_to_exams")}
           </span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {/* A new test modelled on this one. A plain link, so the
               unsaved-changes guard asks first like any way out. On a phone the
               row has room for the icon only; its name is the tooltip. */}
@@ -564,6 +605,20 @@ function Editor() {
               <CopyPlus size={14} className="text-ink-muted" />
               <span className="hidden sm:inline">{t("like_make")}</span>
             </Link>
+          )}
+          {/* Another variant of this same test for other students; this one stays as it is. */}
+          {set?.status === "completed" && (
+            <button
+              type="button"
+              onClick={handleNewVariant}
+              disabled={makingVariant}
+              title={t("new_variant_hint")}
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle disabled:opacity-50 sm:px-3"
+            >
+              {makingVariant && <Loader2 size={14} className="animate-spin text-ink-muted" />}
+              <span className="sm:hidden">{t("new_variant_short")}</span>
+              <span className="hidden sm:inline">{t("new_variant")}</span>
+            </button>
           )}
           <DownloadMenu label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
           <DownloadMenu
@@ -621,6 +676,25 @@ function Editor() {
           aria-label={t("refine_title")}
         />
 
+        {newVariants.length > 0 && (
+          <div className="mt-2 space-y-1.5 rounded-[var(--radius-control)] border border-brand-200 bg-surface px-3 py-2" aria-live="polite">
+            {newVariants.map((v) => (
+              <div key={v.id} className="flex items-center gap-2 text-sm text-ink">
+                <Loader2 size={14} className="shrink-0 animate-spin text-brand-600" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  {t("variant_preparing")
+                    .replace("{nth}", azOrdinal(v.variant_number))
+                    .replace("{n}", String(v.variant_number))}
+                </span>
+                <Link href={`/sets/${v.id}`} className="shrink-0 font-medium text-brand-700 hover:underline">
+                  {t("variant_open")}
+                </Link>
+              </div>
+            ))}
+            <p className="text-xs text-ink-muted">{t("variant_this_stays")}</p>
+          </div>
+        )}
+
         <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           {set.refine_instruction && (
             <span className="mr-auto min-w-0 truncate text-xs text-ink-muted">
@@ -664,46 +738,51 @@ function Editor() {
                     {typeLabel(q.type)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-slate-400">
-                  <button onClick={() => move(i, -1)} className="px-1 hover:text-slate-700" title="Move up">
-                    <ChevronUp size={16} />
+                <div className="-my-2 -mr-2 flex items-center text-slate-400 md:my-0 md:mr-0 md:gap-1">
+                  <button onClick={() => move(i, -1)} className={`${ICON_BTN} hover:bg-slate-100 hover:text-slate-700`} title={t("q_move_up")} aria-label={t("q_move_up")}>
+                    <ChevronUp size={18} />
                   </button>
-                  <button onClick={() => move(i, 1)} className="px-1 hover:text-slate-700" title="Move down">
-                    <ChevronDown size={16} />
+                  <button onClick={() => move(i, 1)} className={`${ICON_BTN} hover:bg-slate-100 hover:text-slate-700`} title={t("q_move_down")} aria-label={t("q_move_down")}>
+                    <ChevronDown size={18} />
                   </button>
                   <button
                     onClick={() => removeQuestion(i)}
-                    className="px-1 hover:text-red-600"
-                    title="Delete question"
+                    className={`${ICON_BTN} hover:bg-red-50 hover:text-red-600`}
+                    title={t("q_delete")}
+                    aria-label={t("q_delete")}
                   >
-                    ✕
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              {q.passage !== "" ? (
+              {q.passageOpen ? (
                 <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold text-slate-500">{t("passage_label")}</label>
+                    <span className="block text-xs font-semibold text-slate-500">{t("passage_label")}</span>
                     <button
-                      onClick={() => patchQuestion(i, { passage: "" })}
-                      className="text-xs text-slate-400 hover:text-red-600"
+                      onClick={() => patchQuestion(i, { passage: "", passageOpen: false })}
+                      className="-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-slate-500 hover:text-red-600 md:min-h-8"
                     >
                       ✕ {t("remove_passage")}
                     </button>
                   </div>
-                  <textarea
+                  {/* The same field as the question: a formula shows as a formula, not as $…$ code. */}
+                  <RichField
+                    pictures
                     value={q.passage}
-                    onChange={(e) => patchQuestion(i, { passage: e.target.value })}
+                    onChange={(v) => patchQuestion(i, { passage: clearedField(v) })}
                     rows={4}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-500"
+                    placeholder={t("passage_ph")}
+                    className="mt-1"
                   />
                 </div>
               ) : (
                 <div className="mb-2 flex flex-wrap gap-x-4">
+                  {/* Opens empty (or with the passage of the question before, which it most likely shares). */}
                   <button
-                    onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage || t("passage_ph") })}
-                    className="text-xs text-slate-400 hover:text-brand-600"
+                    onClick={() => patchQuestion(i, { passage: questions[i - 1]?.passage ?? "", passageOpen: true })}
+                    className="-ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-slate-500 hover:text-brand-600 md:min-h-8 md:text-xs"
                   >
                     + {t("add_passage")}
                   </button>
@@ -713,9 +792,9 @@ function Editor() {
               <RichField
                 pictures
                 value={q.prompt}
-                onChange={(v) => patchQuestion(i, { prompt: v })}
+                onChange={(v) => patchQuestion(i, { prompt: clearedField(v) })}
                 rows={2}
-                placeholder="Question text"
+                placeholder={t("prompt_ph")}
               />
 
               {/* The figure under the prompt, where students see it. */}
@@ -728,24 +807,30 @@ function Editor() {
               {(q.type === "mcq" || q.type === "true_false") && (
                 <div className="mt-3 space-y-2">
                   {q.options.map((opt, oi) => (
-                    // Bottom-aligned, with the controls in a box one input-line
-                    // tall: they stay centred on the field whether or not its
-                    // toolbar (shown above it while editing) is open.
-                    <div key={oi} className={`flex gap-2 ${q.optionFigures[oi] ? "items-start" : "items-end"}`}>
+                    // Top-aligned, with the controls in a box one input-line tall:
+                    // they stay centred on the field whether or not its toolbar
+                    // (shown under it while editing) is open.
+                    <div key={oi} className="flex items-start gap-2">
                       <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2">
                         <input
                           type="radio"
                           name={`correct-${i}`}
                           checked={q.correctIndex === oi}
                           onChange={() => patchQuestion(i, { correctIndex: oi })}
-                          title="Mark as correct answer"
+                          title={t("mark_correct")}
+                          aria-label={t("mark_correct")}
                           className="h-4 w-4 accent-emerald-600"
                         />
                         <span className="w-5 text-sm font-medium text-slate-400">{LETTERS[oi] ?? oi + 1}</span>
                       </label>
                       {/* Tint only — padding here made the correct answer smaller than the rest. */}
-                      <div className={`flex-1 rounded-lg ${q.correctIndex === oi ? "bg-emerald-50/60" : ""}`}>
-                        <RichField value={opt} onChange={(v) => patchOption(i, oi, v)} compact />
+                      <div className={`min-w-0 flex-1 rounded-lg ${q.correctIndex === oi ? "bg-emerald-50/60" : ""}`}>
+                        <RichField
+                          value={opt}
+                          onChange={(v) => patchOption(i, oi, v)}
+                          compact
+                          placeholder={t("option_ph").replace("{l}", LETTERS[oi] ?? String(oi + 1))}
+                        />
                         {/* A choice can be a figure: "which graph shows y = x²?" */}
                         {FEATURES.figures && (figureChoices.has(i) || q.optionFigures.some(Boolean)) && (
                           <FigureSlot
@@ -762,29 +847,27 @@ function Editor() {
                       {q.type === "mcq" && (
                         <button
                           onClick={() => removeOption(i, oi)}
-                          className="flex h-11 shrink-0 items-center px-1 text-slate-400 hover:text-red-600"
-                          title="Remove option"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 md:w-8"
+                          title={t("remove_option")}
+                          aria-label={t("remove_option")}
                         >
                           ✕
                         </button>
                       )}
                     </div>
                   ))}
-                  <div className="flex flex-wrap gap-x-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     {q.type === "mcq" && (
-                      <button
-                        onClick={() => addOption(i)}
-                        className="text-xs font-medium text-brand-600 hover:underline"
-                      >
+                      <button onClick={() => addOption(i)} className={ADD_BTN}>
                         + {t("add_option")}
                       </button>
                     )}
                     {FEATURES.figures && !figureChoices.has(i) && !q.optionFigures.some(Boolean) && (
                       <button
                         onClick={() => setFigureChoices((prev) => new Set(prev).add(i))}
-                        className="text-xs text-slate-400 hover:text-brand-600"
+                        className={FIGURE_ADD_BUTTON}
                       >
-                        + {t("fig_add_options")}
+                        <Plus size={16} aria-hidden /> {t("fig_add_options")}
                       </button>
                     )}
                   </div>
@@ -793,23 +876,44 @@ function Editor() {
               )}
 
               {q.type === "fill_blank" && (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid gap-x-3 gap-y-2 sm:grid-cols-2">
+                  {/* Kept as plain markup ($x^2$, `code`): a student's typed answer is compared with it. */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-500">{t("fill_answer")}</label>
-                    <input
+                    <span className="block text-xs font-medium text-slate-500">{t("fill_answer")}</span>
+                    <RichField
+                      compact
                       value={q.answer}
-                      onChange={(e) => patchQuestion(i, { answer: e.target.value })}
-                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
+                      onChange={(v) => patchQuestion(i, { answer: editorHtmlToMarkup(v) })}
+                      placeholder={t("fill_answer_ph")}
+                      className="mt-1"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500">{t("fill_accept")}</label>
-                    <input
-                      value={q.accept}
-                      onChange={(e) => patchQuestion(i, { accept: e.target.value })}
-                      placeholder={t("fill_accept_ph")}
-                      className="mt-1 w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
-                    />
+                    <span className="block text-xs font-medium text-slate-500">{t("fill_accept")}</span>
+                    <div className="mt-1 space-y-2">
+                      {q.accept.map((alt, ai) => (
+                        <div key={ai} className="flex items-start gap-1">
+                          <RichField
+                            compact
+                            value={alt}
+                            onChange={(v) => patchQuestion(i, { accept: q.accept.map((x, j) => (j === ai ? editorHtmlToMarkup(v) : x)) })}
+                            placeholder={t("fill_accept_ph")}
+                            className="min-w-0 flex-1"
+                          />
+                          <button
+                            onClick={() => patchQuestion(i, { accept: q.accept.filter((_, j) => j !== ai) })}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 md:w-8"
+                            title={t("remove_accept")}
+                            aria-label={t("remove_accept")}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                      <button onClick={() => patchQuestion(i, { accept: [...q.accept, ""] })} className={ADD_BTN}>
+                        + {t("add_accept")}
+                      </button>
+                    </div>
                   </div>
                   <p className="text-xs text-slate-400 sm:col-span-2">{t("fill_hint")}</p>
                 </div>
@@ -818,33 +922,26 @@ function Editor() {
               {q.type === "matching" && (
                 <div className="mt-3 space-y-2">
                   {q.pairs.map((pair, pi) => (
+                    // On a phone the two sides stack (left above, its match below), so
+                    // neither is squeezed to a word per line; side by side from sm up.
                     <div key={pi} className="flex items-start gap-2">
-                      <span className="mt-2 w-5 text-sm font-medium text-slate-400">{pi + 1}.</span>
-                      <div className="flex-1">
-                        <input
-                          value={pair.l}
-                          onChange={(e) => patchPair(i, pi, "l", e.target.value)}
-                          placeholder={t("match_left")}
-                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
-                        />
-                        {hasMarkup(pair.l) && <Markup source={pair.l} className="mt-1 block px-1 text-sm text-slate-500" />}
-                      </div>
-                      <ChevronRight size={16} className="mt-2 shrink-0 text-slate-400" />
-                      <div className="flex-1">
-                        <input
-                          value={pair.r}
-                          onChange={(e) => patchPair(i, pi, "r", e.target.value)}
-                          placeholder={t("match_right")}
-                          className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500"
-                        />
-                        {hasMarkup(pair.r) && <Markup source={pair.r} className="mt-1 block px-1 text-sm text-slate-500" />}
+                      <span className="flex h-11 w-5 shrink-0 items-center text-sm font-medium text-slate-400">{pi + 1}.</span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:gap-2">
+                        {/* The same formula-aware field as the options: math shows rendered, a tap edits it. */}
+                        <RichField value={pair.l} onChange={(v) => patchPair(i, pi, "l", v)} compact placeholder={t("match_left_ph")} className="min-w-0 sm:flex-1" />
+                        <span className="flex shrink-0 items-center pl-2 text-slate-400 sm:h-11 sm:pl-0" aria-hidden>
+                          <ChevronDown size={16} className="sm:hidden" />
+                          <ChevronRight size={16} className="hidden sm:block" />
+                        </span>
+                        <RichField value={pair.r} onChange={(v) => patchPair(i, pi, "r", v)} compact placeholder={t("match_right_ph")} className="min-w-0 sm:flex-1" />
                       </div>
                       <button
                         onClick={() => {
                           patchQuestion(i, { pairs: q.pairs.filter((_, j) => j !== pi) });
                         }}
-                        className="mt-2 px-1 text-slate-400 hover:text-red-600"
-                        title="Remove pair"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 md:w-8"
+                        title={t("remove_pair")}
+                        aria-label={t("remove_pair")}
                       >
                         ✕
                       </button>
@@ -852,7 +949,7 @@ function Editor() {
                   ))}
                   <button
                     onClick={() => patchQuestion(i, { pairs: [...q.pairs, { l: "", r: "" }] })}
-                    className="text-xs font-medium text-brand-600 hover:underline"
+                    className={ADD_BTN}
                   >
                     + {t("add_pair")}
                   </button>
@@ -874,10 +971,11 @@ function Editor() {
                 <div className="mt-3">
                   <label className="block text-xs font-medium text-slate-500">{t("model_answer_field")}</label>
                   <RichField
+                    pictures
                     value={q.answer}
-                    onChange={(v) => patchQuestion(i, { answer: v })}
+                    onChange={(v) => patchQuestion(i, { answer: clearedField(v) })}
                     rows={2}
-                    placeholder="Expected answer / marking guidance"
+                    placeholder={t("model_answer_ph")}
                     className="mt-1"
                   />
                 </div>
@@ -919,7 +1017,7 @@ function Editor() {
                         points: e.target.value === "" ? 0 : Math.max(0, Math.floor(Number(e.target.value))),
                       })
                     }
-                    className="w-16 rounded border border-slate-200 px-2 py-1 outline-none focus:border-brand-500"
+                    className={`w-20 ${controlCompactClasses}`}
                   />
                 </label>
               </div>
@@ -931,10 +1029,10 @@ function Editor() {
                 <RichField
                   pictures
                   value={q.explanation}
-                  onChange={(v) => patchQuestion(i, { explanation: v })}
+                  onChange={(v) => patchQuestion(i, { explanation: clearedField(v) })}
+                  rows={2}
                   placeholder={t("explanation_ph")}
                   className="mt-1"
-                  compact
                 />
               </div>
 

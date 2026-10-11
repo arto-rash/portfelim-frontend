@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ConfirmProvider";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { Figure } from "@/lib/figures/types";
 import { CHART_STARTER, ChartEditor } from "./ChartEditor";
 import { CIRCUIT_STARTER, CircuitEditor } from "./CircuitEditor";
 import { CONSTRUCTION_STARTER, ConstructionEditor } from "./ConstructionEditor";
 import { FigureView } from "./FigureView";
+import { FRACTION_STARTER, FractionEditor } from "./FractionEditor";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
@@ -17,10 +20,21 @@ import { SolidEditor } from "./SolidEditor";
 
 /**
  * One place a figure can go — under a question, as an answer choice, in the
- * answer key — with everything around it: a quiet "+ Fiqur" link that offers
+ * answer key — with everything around it: a "+ Fiqur" button that offers
  * the kinds, the editor for the kind chosen, and "Redaktə et" / "Sil" once it
  * exists. The parent only stores the figure.
+ *
+ * Many teachers edit on phones, so every control here is a real button a
+ * thumb can hit (44px tall below sm), not a line of small grey text.
  */
+
+/** "+ Fiqur əlavə et" and its siblings ("+ Variantlara fiqur"): one look, easy to tap. */
+export const FIGURE_ADD_BUTTON =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white px-3.5 text-sm text-slate-600 hover:border-brand-500 hover:text-brand-700 sm:min-h-9";
+
+/** A figure kind to start from, once "+ Fiqur" is open. */
+const KIND_CHIP =
+  "inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:border-brand-500 hover:text-brand-700 sm:min-h-8";
 
 const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
@@ -28,6 +42,7 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["shape", { v: 1, kind: "shape", shape: "triangle" }],
   ["construction", CONSTRUCTION_STARTER],
   ["chart", CHART_STARTER],
+  ["fraction", FRACTION_STARTER],
   ["circuit", CIRCUIT_STARTER],
 ];
 
@@ -47,6 +62,7 @@ export function FigureSlot({
   small?: boolean;
 }) {
   const { t, lang } = useI18n();
+  const confirm = useConfirm();
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -62,7 +78,7 @@ export function FigureSlot({
               setPicking(false);
             }}
           />
-          <button onClick={() => setPicking(false)} className="mt-1.5 text-xs text-slate-400 hover:text-red-600">
+          <button onClick={() => setPicking(false)} className="mt-1.5 inline-flex min-h-11 items-center px-1 text-sm text-slate-500 hover:text-red-600 sm:min-h-9">
             {t("cancel")}
           </button>
         </div>
@@ -70,9 +86,9 @@ export function FigureSlot({
     }
 
     return (
-      <span className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
-        <button type="button" onClick={() => setChoosing(!choosing)} className="text-xs text-slate-400 hover:text-brand-600">
-          + {addLabel ?? t("fig_add")}
+      <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>
+        <button type="button" onClick={() => setChoosing(!choosing)} aria-expanded={choosing} className={FIGURE_ADD_BUTTON}>
+          <Plus size={16} aria-hidden /> {addLabel ?? t("fig_add")}
         </button>
         {choosing && (
           <>
@@ -85,7 +101,7 @@ export function FigureSlot({
                   setEditing(true);
                   setChoosing(false);
                 }}
-                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+                className={KIND_CHIP}
               >
                 {t(`fig_kind_${kind}` as MessageKey)}
               </button>
@@ -97,7 +113,7 @@ export function FigureSlot({
                 setEditing(true);
                 setChoosing(false);
               }}
-              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+              className={KIND_CHIP}
             >
               {t("fig_kind_physics")}
             </button>
@@ -109,7 +125,7 @@ export function FigureSlot({
                 setEditing(true);
                 setChoosing(false);
               }}
-              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+              className={KIND_CHIP}
             >
               {t("fig_kind_map")}
             </button>
@@ -119,7 +135,7 @@ export function FigureSlot({
                 setPicking(true);
                 setChoosing(false);
               }}
-              className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700"
+              className={KIND_CHIP}
             >
               {t("fig_kind_image")}
             </button>
@@ -141,6 +157,8 @@ export function FigureSlot({
         <CircuitEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "chart" ? (
         <ChartEditor figure={figure} onChange={onChange} />
+      ) : editing && figure.kind === "fraction" ? (
+        <FractionEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" && figure.scene ? (
         <PhysicsEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" ? (
@@ -152,19 +170,30 @@ export function FigureSlot({
       ) : (
         <FigureView figure={figure} className={small ? "max-w-[260px]" : ""} />
       )}
-      <div className="mt-1.5 flex gap-4 text-xs">
-        <button type="button" onClick={() => setEditing(!editing)} className="text-slate-500 hover:text-brand-600">
+      {/* One row: edit (or "Hazır" while editing) in the brand colour, remove apart from it in red. */}
+      <div className="mt-2 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setEditing(!editing)}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium sm:min-h-9 ${
+            editing
+              ? "bg-brand-600 text-white hover:bg-brand-700"
+              : "border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100"
+          }`}
+        >
+          {editing ? <Check size={16} aria-hidden /> : <Pencil size={15} aria-hidden />}
           {editing ? t("fig_done") : t("fig_edit")}
         </button>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            if (!(await confirm({ message: t("fig_remove_confirm"), confirmLabel: t("fig_remove"), danger: true }))) return;
             onChange(null);
             setEditing(false);
           }}
-          className="text-slate-400 hover:text-red-600"
+          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-sm font-medium text-danger hover:bg-danger-bg sm:min-h-9"
         >
-          {t("fig_remove")}
+          <Trash2 size={15} aria-hidden /> {t("fig_remove")}
         </button>
       </div>
     </div>

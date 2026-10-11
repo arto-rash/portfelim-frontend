@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { renderCircuit } from "@/lib/figures/circuit";
 import type { CircuitFigure, CircuitPart, CircuitPartType } from "@/lib/figures/types";
+import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
  * A circuit put together from its parts, as a problem describes it: what is
@@ -14,7 +15,7 @@ import type { CircuitFigure, CircuitPart, CircuitPartType } from "@/lib/figures/
 
 const TYPES: CircuitPartType[] = ["battery", "resistor", "rheostat", "lamp", "switch", "ammeter", "capacitor"];
 
-const input = "rounded border border-slate-200 bg-white px-1.5 py-0.5 text-sm text-slate-700 outline-none focus:border-brand-500";
+const input = controlCompactClasses;
 
 export const CIRCUIT_STARTER: CircuitFigure = {
   v: 1,
