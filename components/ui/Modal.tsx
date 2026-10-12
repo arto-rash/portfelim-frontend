@@ -86,7 +86,7 @@ export function Modal({
           >
             {title && (
               <div className="mb-4 flex items-start justify-between gap-3">
-                <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
+                <h2 className="min-w-0 break-words font-display text-lg font-bold text-ink [overflow-wrap:anywhere]">{title}</h2>
                 <button
                   onClick={onClose}
                   aria-label="Close"

@@ -2125,6 +2125,19 @@ export async function photoPage(checkId: number, paperId: number, page: number):
   return URL.createObjectURL(await res.blob());
 }
 
+/** An uploaded resource (or, with thumb, a small preview of an image), as an object URL. */
+export async function resourceFileUrl(id: number, thumb = false): Promise<string> {
+  const token = getToken();
+  const res = await fetch(`${API_URL}/resources/${id}/file${thumb ? "?thumb=1" : ""}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError("Could not load the file", res.status);
+  return URL.createObjectURL(await res.blob());
+}
+
+/** An uploaded resource, saved or shared (phones get the Share sheet). */
+export function downloadResource(id: number, filename: string) {
+  return downloadFromUrl(`/resources/${id}/file`, filename, filename);
+}
+
 /** A quiz's results as an Excel file. */
 export function downloadQuizExcel(id: number, filename: string) {
   return downloadFromUrl(`/quizzes/${id}/export`, filename, "Excel");
