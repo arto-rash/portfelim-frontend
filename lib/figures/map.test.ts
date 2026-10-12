@@ -215,3 +215,48 @@ test("a saved view round-trips and is where every drawing of the map starts", as
   assert.equal(renderMap(saved)!.svg, renderMap(saved, again)!.svg, "drawn the same with or without the zoom");
   assert.notEqual(renderMap(saved)!.svg, renderMap(fig)!.svg);
 });
+
+test("capitals: every one in the frame, a country's own, named where they fit, none when off", async () => {
+  const circles = (svg: string) => (svg.match(/<circle /g) ?? []).length;
+  const texts = (svg: string) =>
+    [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)" [^>]*font-size="9" text-anchor="(\w+)" fill="#[0-9a-f]+">([^<]*)<\/text>/g)].map((m) => ({ x: +m[1], y: +m[2], anchor: m[3], text: m[4] }));
+  const capitals = async (fig: MapFigure) => {
+    await loadMap(fig);
+    const on = renderMap(fig)!.svg;
+    const off = renderMap({ ...fig, capitals: undefined })!.svg;
+    return { svg: on, marks: (circles(on) - circles(off)) / 2, off };
+  };
+
+  const world = await capitals(map("world", { capitals: "dots" }));
+  assert.ok(world.marks > 150, `world: ${world.marks} capitals`);
+  assert.equal(texts(world.svg).length, 0, "dots only: no names");
+  assert.ok(!world.off.includes('r="1.17"'), "off: no capitals");
+
+  const europe = await capitals(map("europe", { capitals: "names" }));
+  assert.ok(europe.marks > 30 && europe.marks < 80, `europe: ${europe.marks} capitals`);
+  const names = texts(europe.svg).map((t) => t.text);
+  for (const city of ["Paris", "Berlin", "Madrid"]) assert.ok(names.includes(city), `${city} named`);
+  // Names that do not fit are left out, never drawn over one another.
+  const boxes = texts(europe.svg).map(({ x, y, anchor, text }) => {
+    const w = [...text].length * 9 * 0.6;
+    const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+    return { x0, x1: x0 + w, y0: y - 9 * 0.85, y1: y + 9 * 0.25, text };
+  });
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0, `${a.text} overlaps ${b.text}`);
+  // Closer up, more of them are named.
+  const close = renderMap(map("europe", { capitals: "names" }), { k: 3, x: 160, y: 120 })!.svg;
+  assert.ok(texts(close).length > 0);
+
+  const az = await capitals(map("AZ", { detail: "regions", capitals: "names" }));
+  assert.equal(az.marks, 1, "a country's map: its own capital");
+  assert.ok(texts(az.svg).some((t) => t.text === "Bakı"));
+  // Baku the region and Baku the capital: named once.
+  const azNamed = renderMap(map("AZ", { detail: "regions", capitals: "names", names: true }))!.svg;
+  assert.equal((azNamed.match(/fill="#[0-9a-f]+">Bakı<\/text>/g) ?? []).length, 1);
+  assert.ok(texts((await capitals(map("AZ", { capitals: "names", lang: "en" }))).svg).some((t) => t.text === "Baku"));
+
+  // A capital the teacher marked is not marked twice.
+  const marked = await capitals(map("AZ", { capitals: "names", markers: [{ lon: 49.86, lat: 40.4, label: "Bakı", kind: "capital" }] }));
+  assert.equal(marked.marks, 0);
+});

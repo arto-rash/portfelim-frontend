@@ -199,7 +199,8 @@ export class LabelPlacer {
   }
 
   /** The SVG for one label near (x, y), placed by the first spot that fits. */
-  place(x: number, y: number, text: string, opts: { spots?: Spot[]; size?: number; fill?: string; italic?: boolean } = {}): string {
+  /** With `optional`, a label that cannot be placed clear of the rest is left out (""). */
+  place(x: number, y: number, text: string, opts: { spots?: Spot[]; size?: number; fill?: string; italic?: boolean; optional?: boolean } = {}): string {
     if (!text) return "";
     const size = opts.size ?? 13;
     const spots = opts.spots ?? AROUND;
@@ -224,6 +225,7 @@ export class LabelPlacer {
       if (cost === 0) break;
     }
 
+    if (opts.optional && best!.cost > 0) return "";
     this.placed.push(best!.box);
     return label(best!.x, best!.y, text, { anchor: best!.anchor, size, fill: opts.fill, italic: opts.italic });
   }

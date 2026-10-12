@@ -33,8 +33,13 @@ export const DURATION_PRESETS = [45, 60, 90, 120];
 /** One to four lessons a week — the shapes almost every monthly plan takes. */
 export const LESSONS_PRESETS = [4, 8, 12, 16];
 
+/**
+ * A new price starts as a monthly plan (12 lessons of 60 minutes): that is how
+ * most tutors here sell, and an hourly price confused teachers who charge by
+ * the month. Prices already saved keep their own unit.
+ */
 export function emptyRateDraft(): RateDraft {
-  return { price: "", unit: "hour", duration: "", lessons: "" };
+  return { price: "", unit: "month", duration: "60", lessons: "12" };
 }
 
 export function draftFromRate(rate: TeacherRate): RateDraft {
@@ -205,10 +210,11 @@ function RateFields({
     lesson: t("rate_unit_lesson"),
     month: t("rate_unit_month"),
   };
+  // The default (monthly) comes first.
   const unitOptions: { id: RateUnit; label: string }[] = [
-    { id: "hour", label: t("rate_unit_hour_label") },
-    { id: "lesson", label: t("rate_unit_lesson_label") },
     { id: "month", label: t("rate_unit_month_label") },
+    { id: "lesson", label: t("rate_unit_lesson_label") },
+    { id: "hour", label: t("rate_unit_hour_label") },
   ];
 
   const switchUnit = (unit: RateUnit) =>

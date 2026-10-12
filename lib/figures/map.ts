@@ -14,7 +14,7 @@ import { feature, mesh, neighbors } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { COUNTRY_VIEW, MAP_AREAS, REGION_COUNTRIES, REGION_GROUPS, boxPoints, mainland, polygonsOf, regionFile, type Names } from "./mapAreas";
-import { FONT, INK, LabelPlacer, MUTED, esc, near, r2, svgDocument, type FillName } from "./svg";
+import { FONT, INK, LabelPlacer, MUTED, esc, near, r2, svgDocument, type FillName, type Spot } from "./svg";
 import type { MapFigure, Rendered } from "./types";
 
 /**
@@ -116,6 +116,7 @@ function needs(fig: MapFigure): string[] {
   // The world around an area, for a view zoomed out past it (light: the whole-world files).
   if (out[0] !== "world.json") out.push("world.json", ...(fig.rivers || fig.lakes ? ["water.json"] : []));
   if (fig.style === "physical") out.push("relief.json");
+  if (fig.capitals) out.push("cities.json");
   return out;
 }
 
@@ -550,6 +551,28 @@ function hash(text: string): string {
 /** A river's line width by its rank (0 the greatest) among the map's, whose least is `least`: the greater, the wider. */
 const riverWidth = (rank: number, least: number) => Math.round(Math.min(1.2, 0.7 + 0.1 * (least - rank)) * 100) / 100;
 
+const countrySizes = new Map<string, number>();
+/** A country's size (from the world map), for naming the capitals of the larger first. */
+function countrySize(id: string): number {
+  if (!countrySizes.size) for (const u of unitsOf("world.json", "countries")) countrySizes.set(u.id, geoArea(u));
+  return countrySizes.get(id) ?? 0;
+}
+
+/** A capital's mark (a ringed dot, as a capital marker is drawn), `s` times its usual size. */
+const capitalMark = (x: number, y: number, s = 1) =>
+  `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(4 * s)}" fill="#ffffff" stroke="${INK}" stroke-width="${r2(1.2 * s)}"/><circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(1.8 * s)}" fill="${INK}"/>`;
+/** Where a capital's name goes: beside its mark, then above or below it. */
+const CAPITAL_SPOTS: Spot[] = [
+  { dx: 5, dy: 3, anchor: "start" },
+  { dx: -5, dy: 3, anchor: "end" },
+  { dx: 0, dy: -6, anchor: "middle" },
+  { dx: 0, dy: 12, anchor: "middle" },
+  { dx: 4, dy: -4, anchor: "start" },
+  { dx: -4, dy: -4, anchor: "end" },
+  { dx: 4, dy: 10, anchor: "start" },
+  { dx: -4, dy: 10, anchor: "end" },
+];
+
 /**
  * A map as a picture: at `zoom` (ZoomableMap's view on screen), else at the
  * view the teacher saved with it, else whole.
@@ -730,7 +753,7 @@ export function renderMap(fig: MapFigure, zoomAt?: MapZoom): Rendered | null {
     }
     placer.block({ x0: x - 4, y0: y - 4, x1: x + 4, y1: y + 4 });
     if (m.kind === "capital") {
-      parts.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="4" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/><circle cx="${r2(x)}" cy="${r2(y)}" r="1.8" fill="${INK}"/>`);
+      parts.push(capitalMark(x, y));
     } else if (m.kind === "point") {
       parts.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="3.6" fill="#dc2626" stroke="#ffffff" stroke-width="1"/>`);
     } else {
@@ -738,6 +761,30 @@ export function renderMap(fig: MapFigure, zoomAt?: MapZoom): Rendered | null {
     }
     if (m.label) markerLabels.push({ x, y, text: m.label });
   }
+
+  // Capitals (fig.capitals): a country's map its own; the world or a part of it every one in the frame — but
+  // where the teacher already marked the city. Their marks are kept clear of names; their names come last,
+  // each only where it fits clear of the rest (closer up, more of them).
+  const capitalNames: { x: number; y: number; text: string; size: number }[] = [];
+  if (fig.capitals) {
+    const marked = (c: City) => (fig.markers ?? []).some((m) => Math.abs(m.lon - c.x) < 0.3 && Math.abs(m.lat - c.y) < 0.3);
+    const shown = ((files.get("cities.json") as City[] | undefined) ?? [])
+      .filter((c) => c.cap && (!isCountry(fig.area) || c.c === fig.area) && !marked(c))
+      .map((c) => ({ c, p: projection([c.x, c.y]) }))
+      .filter((x): x is { c: City; p: [number, number] } => !!x.p && x.p[0] >= 3 && x.p[0] <= width - 3 && x.p[1] >= 3 && x.p[1] <= height - 3);
+    // Many in the frame (the world): smaller marks, so neighbours' do not run together.
+    const s = shown.length > 60 ? 0.65 : shown.length > 25 ? 0.8 : 1;
+    for (const { c, p } of shown) {
+      const [x, y] = p;
+      placer.block({ x0: x - 4 * s, y0: y - 4 * s, x1: x + 4 * s, y1: y + 4 * s });
+      parts.push(capitalMark(x, y, s));
+      if (fig.capitals === "names") capitalNames.push({ x, y, text: c.n[lang] || c.n.az, size: countrySize(c.c) });
+    }
+    // Where not all fit, the larger countries' capitals are named first.
+    capitalNames.sort((a, b) => b.size - a.size);
+  }
+  const capitalNamed = new Set(capitalNames.map((c) => c.text));
+
   const labels: string[] = [];
   for (const m of markerLabels) labels.push(placer.place(m.x, m.y, m.text, { size: 11 }));
 
@@ -750,6 +797,8 @@ export function renderMap(fig: MapFigure, zoomAt?: MapZoom): Rendered | null {
       .sort((a, b) => Number(b.focus) - Number(a.focus) || b.spot!.area - a.spot!.area);
     for (const { u, spot, focus } of named) {
       const text = mapName(u, lang);
+      // Named once: a region or city-state called as its capital is (Bakı) by the capital's name.
+      if (capitalNamed.has(text)) continue;
       const size = focus ? (regionCountry ? 9 : 10) : 9;
       // Only where the name roughly fits inside the unit.
       if (spot!.area < text.length * size * 0.6 * size * 2.2) continue;
@@ -766,6 +815,8 @@ export function renderMap(fig: MapFigure, zoomAt?: MapZoom): Rendered | null {
       }
     }
   }
+
+  for (const c of capitalNames) labels.push(placer.place(c.x, c.y, c.text, { size: 9, spots: CAPITAL_SPOTS, optional: true }));
 
   parts.push(...badges, ...labels);
   parts.push(`<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="#cbd5e1"/>`);

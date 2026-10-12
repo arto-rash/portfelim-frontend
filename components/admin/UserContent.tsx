@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import type { AdminUserContent } from "@/lib/api";
+import { fmtBakuDateTime } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -77,7 +78,7 @@ export function UserContent({
   canOpen: boolean;
 }) {
   const { t, lang } = useI18n();
-  const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) : null);
+  const when = (iso: string | null | undefined) => (iso ? fmtBakuDateTime(iso, lang, { dateStyle: "short", timeStyle: "short" }) : null);
   const n = (key: Parameters<typeof t>[0], value: number) => t(key).replace("{n}", String(value));
   const open = (path: string) => (canOpen ? () => onOpen(path) : undefined);
   const empty = <p className="py-2 text-sm text-ink-muted">{t("admin_user_nothing")}</p>;

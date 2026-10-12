@@ -5,6 +5,7 @@ import {
   azOrdinal,
   baseTitle,
   defaultLanguage,
+  subjectLanguage,
   fallbackRead,
   figureTick,
   gradeLabel,
@@ -59,6 +60,31 @@ test("the language follows material, a language subject, then the sentence", () 
   assert.equal(defaultLanguage({ ...base, sentenceLanguage: "Russian" }), "Russian");
   assert.equal(defaultLanguage(base), "Azerbaijani");
   assert.equal(defaultLanguage({ ...base, uiLang: "en" }), "English");
+});
+
+test("Azərbaycan dili is written in Azerbaijani, even from a Russian sentence", () => {
+  const base = { subjectKey: null, hasMaterial: false, sentenceLanguage: null, uiLang: "az" as const };
+  // "тест по азербайджанскому языку, 5 класс" used to give a Russian test.
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlang", sentenceLanguage: "Russian", uiLang: "ru" }), "Azerbaijani");
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlang", sentenceLanguage: "Russian", sector: "ru" }), "Azerbaijani");
+  // Literature is not pinned: Russian and English literature classes exist.
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlit", sentenceLanguage: "Russian" }), "Russian");
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlit", sentenceLanguage: "Russian", sector: "az" }), "Russian");
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlit", sentenceLanguage: "Azerbaijani" }), "Azerbaijani");
+  // Material still decides when there is some.
+  assert.equal(defaultLanguage({ ...base, subjectKey: "subj_azlang", hasMaterial: true }), AUTO);
+});
+
+test("a named sector sets the language of other subjects", () => {
+  const base = { subjectKey: "subj_physics" as const, hasMaterial: false, sentenceLanguage: "Azerbaijani", uiLang: "az" as const };
+  assert.equal(defaultLanguage({ ...base, sector: "ru" }), "Russian");
+  assert.equal(defaultLanguage({ ...base, sentenceLanguage: "Russian", sector: "az" }), "Azerbaijani");
+  assert.equal(defaultLanguage({ ...base, sector: "en" }), "English");
+  assert.equal(defaultLanguage({ ...base, sector: "" }), "Azerbaijani");
+  // A language subject keeps its own language in any sector.
+  assert.equal(subjectLanguage("subj_english", "ru"), "English");
+  assert.equal(subjectLanguage("subj_russian", "az"), "Russian");
+  assert.equal(subjectLanguage("subj_math", null), null);
 });
 
 test("recent topics come once each, without (yeni)", () => {

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Ban, ChevronRight, RotateCcw, Search, Trash2 } from "lucide-react";
 import { api, ApiError, type AdminUser, type Paginated } from "@/lib/api";
+import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -176,11 +177,11 @@ function AdminUsers() {
                       .filter(Boolean)
                       .join(" · ")}
                   {u.role === "staff" && `${u.jobs_count} ${t("nav_jobs").toLowerCase()}`}
-                  <div>{new Date(u.created_at).toLocaleDateString(lang)}</div>
+                  <div>{fmtBakuDate(u.created_at, lang)}</div>
                 </div>
                 {u.deletion_at ? (
                   <Badge tone="danger" size="sm">
-                    {t("admin_deleting").replace("{date}", new Date(u.deletion_at).toLocaleDateString(lang))}
+                    {t("admin_deleting").replace("{date}", fmtBakuDate(u.deletion_at, lang))}
                   </Badge>
                 ) : u.deactivated_at ? (
                   <Badge tone="danger" size="sm">

@@ -186,15 +186,19 @@ function Results() {
         ← {t("all_quizzes")}
       </Link>
 
-      <div className="mt-3 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">{quiz.title}</h1>
+      {/* On a phone the title and code come first and the buttons wrap under them;
+          side by side from sm up. */}
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold text-slate-900">{quiz.title}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {t("password")} <span className="font-mono font-semibold tracking-wider">{quiz.code}</span> ·{" "}
-            {subs.length} {t("submissions")}
+            <span className="whitespace-nowrap">
+              {t("password")} <span className="font-mono font-semibold tracking-wider">{quiz.code}</span>
+            </span>{" "}
+            · <span className="whitespace-nowrap">{subs.length} {t("submissions")}</span>
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
           <Link
             href={`/check?group=${quiz.group_id}`}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"

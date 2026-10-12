@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, CalendarPlus, Search, Trash2, Users } from "lucide-react";
 import { api, type AdminOrg, type Paginated } from "@/lib/api";
+import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -105,7 +106,7 @@ function AdminOrgs() {
                   <div className="truncate text-xs text-ink-muted">
                     {org.owner ? `${org.owner.name} · ${org.owner.email} · ` : ""}
                     {org.plan_until
-                      ? `${t("org_plan_until")} ${new Date(org.plan_until).toLocaleDateString(lang)}`
+                      ? `${t("org_plan_until")} ${fmtBakuDate(org.plan_until, lang)}`
                       : t("org_plan_none")}
                   </div>
                 </div>

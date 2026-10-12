@@ -8,6 +8,7 @@ import {
   type BlogPost,
   type BlogPostSummary,
 } from "@/lib/api";
+import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { RichField } from "@/components/RichField";
@@ -207,7 +208,7 @@ function AdminBlogPage() {
                   {post.published_at ? (
                     <span className="shrink-0 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
                       {t("blog_status_published")}{" "}
-                      {new Date(post.published_at).toLocaleDateString(lang)}
+                      {fmtBakuDate(post.published_at, lang)}
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink-muted">

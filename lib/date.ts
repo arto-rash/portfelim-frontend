@@ -78,3 +78,57 @@ export function fmtDate(d: Date, lang: string, opts: DateParts): string {
 
   return weekday && tail ? `${weekday}, ${tail}` : weekday || tail;
 }
+
+// ---- Baku business time ---------------------------------------------------
+// The API sends UTC instants; the business runs on Azerbaijan time (UTC+4, no
+// DST). Admin and analytics screens read in Baku time whatever zone the
+// viewer's device is in, so "today", a picked date and a payment's day mean
+// the same thing the server means (backend App\Support\LocalTime).
+export const BAKU_TZ = "Asia/Baku";
+
+const bakuDayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: BAKU_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The Baku calendar day (Y-m-d) an instant falls on. */
+export function bakuDay(at: Date | string): string {
+  const parts = bakuDayFormat.formatToParts(typeof at === "string" ? new Date(at) : at);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** Today's date (Y-m-d) in Baku. */
+export function bakuToday(now: Date = new Date()): string {
+  return bakuDay(now);
+}
+
+/** A Y-m-d day as a local-midnight Date, for formatting — `new Date("2026-10-12")` is UTC midnight and shows the 11th west of Greenwich. */
+export function dayToDate(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Y-m-d plus `days`, as a Y-m-d — pure calendar arithmetic, no zone involved. */
+export function addDaysToDay(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** First day of the month `offset` months from the month of `day` (Y-m-d). */
+export function monthStartOfDay(day: string, offset = 0): string {
+  const [y, m] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + offset, 1)).toISOString().slice(0, 10);
+}
+
+/** An instant's date in Baku, e.g. "12.10.2026". */
+export function fmtBakuDate(iso: string, lang: string): string {
+  return new Date(iso).toLocaleDateString(lang, { timeZone: BAKU_TZ });
+}
+
+/** An instant's date and time in Baku, e.g. "12.10.2026, 01:30:00". */
+export function fmtBakuDateTime(iso: string, lang: string, opts: Intl.DateTimeFormatOptions = {}): string {
+  return new Date(iso).toLocaleString(lang, { ...opts, timeZone: BAKU_TZ });
+}

@@ -24,6 +24,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { api, type AdminOverview } from "@/lib/api";
+import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { Badge } from "@/components/ui/Badge";
@@ -159,7 +160,7 @@ function AdminDashboard() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-ink">{u.name}</div>
                     <div className="truncate text-xs text-ink-muted">
-                      {new Date(u.created_at).toLocaleDateString(lang)}
+                      {fmtBakuDate(u.created_at, lang)}
                     </div>
                   </div>
                   <Badge tone={ROLE_TONE[u.role] ?? "neutral"} size="sm">

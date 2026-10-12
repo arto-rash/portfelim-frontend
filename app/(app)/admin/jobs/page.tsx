@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Briefcase, ExternalLink, Trash2, Users } from "lucide-react";
 import { api, type AdminJob, type Paginated } from "@/lib/api";
+import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -60,7 +61,7 @@ function AdminJobs() {
                     </Badge>
                   </div>
                   <div className="truncate text-xs text-ink-muted">
-                    {job.organization} · {new Date(job.created_at).toLocaleDateString(lang)}
+                    {job.organization} · {fmtBakuDate(job.created_at, lang)}
                   </div>
                 </div>
                 <span className="flex items-center gap-1 text-sm text-ink-secondary">

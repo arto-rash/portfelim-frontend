@@ -184,6 +184,8 @@ export type MapFigure = {
   /** Units marked with a number, for "which is number 3?". */
   numbered?: { id: string; n: number }[];
   markers?: MapMarker[];
+  /** Every capital in view, as a capital marker: "names" with its name, "dots" only the mark (for "which capital is marked?"). */
+  capitals?: "dots" | "names";
   rivers?: boolean;
   lakes?: boolean;
   /** false: no borders between countries or regions, only the land's outline (the coast). */

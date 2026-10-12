@@ -42,8 +42,10 @@ import {
   EXAM_PREFIX,
   MAX_REFS,
   OTHER,
+  SECTORS,
   SUBJECT_KEYS,
   defaultLanguage,
+  subjectLanguage,
   fallbackRead,
   gradeLabel,
   figureTick,
@@ -62,6 +64,7 @@ import {
   withStarter,
   type Interpretation,
   type Mix,
+  type Sector,
 } from "@/lib/oneBox";
 import { RequireRole } from "@/components/RequireRole";
 import { BoxHint } from "@/components/exams/BoxHint";
@@ -123,6 +126,8 @@ type Fields = {
   instructions: string;
   /** How many variants; the total is per variant. */
   variants: number | "";
+  /** The school's sector ("rus bölməsi"), from the sentence or the detailed settings; "" = not said. */
+  sector: Sector;
 };
 
 type Ref = { id: number; title: string };
@@ -343,6 +348,7 @@ function NewExam() {
           assessType: data.assessment_type ?? undefined,
           langChoice: data.language ?? undefined,
           variants: data.variants ?? undefined,
+          sector: data.sector && SECTORS.includes(data.sector as (typeof SECTORS)[number]) ? data.sector : undefined,
         }
       : {};
 
@@ -359,7 +365,7 @@ function NewExam() {
       assessType: purpose === "homework" ? "homework" : "formative",
       difficulty: "medium",
       total: purpose === "homework" ? 8 : 12,
-      counts: null, bloom: null, langChoice: AUTO, customLang: "", instructions: "", variants: 1,
+      counts: null, bloom: null, langChoice: AUTO, customLang: "", instructions: "", variants: 1, sector: "",
     };
     const f = layered(defaults, baseFields, readFields, manual);
 
@@ -371,12 +377,21 @@ function NewExam() {
     const subjectKey = exam ? examSubject || null : SUBJECT_KEYS.find((k) => t(k) === f.subject) ?? null;
 
     const hasMaterial = files.length > 0 || selectedIds.length > 0;
+    // The sector ("rus bölməsi") sets the default language and, for
+    // Azərbaycan dili, the state-language programme. The language the API
+    // derived from the sentence's sector gives way when the sector is
+    // changed by hand; a language the teacher asked for never does.
+    const sector = f.sector;
+    const readLang =
+      manual.sector !== undefined && readFields.langChoice === subjectLanguage(data?.subject ?? null, data?.sector)
+        ? undefined
+        : readFields.langChoice;
     const langChoice =
       manual.langChoice ??
-      readFields.langChoice ??
+      readLang ??
       exam?.language ??
       baseFields.langChoice ??
-      defaultLanguage({ subjectKey, hasMaterial, sentenceLanguage: data?.sentence_language ?? null, uiLang: lang });
+      defaultLanguage({ subjectKey, hasMaterial, sentenceLanguage: data?.sentence_language ?? null, uiLang: lang, sector });
     const customLang = manual.customLang ?? baseFields.customLang ?? "";
     const language = (langChoice === OTHER ? customLang : langChoice).trim();
 
@@ -549,6 +564,7 @@ function NewExam() {
       fd.append("title", (s.topic.trim() || likeTitle || examTitle || s.subjectValue || t("new_exam")).slice(0, 255));
       fd.append("purpose", s.purpose);
       fd.append("language", s.language);
+      if (s.sector) fd.append("sector", s.sector);
       if (s.subjectValue) fd.append("subject", s.subjectValue);
       if (s.exam) {
         fd.append("exam", s.exam.slug);
@@ -1116,10 +1132,14 @@ function NewExam() {
                 : chip(subjectValue || t("nb_add_subject"), () => setSheet("subject"), { muted: !subjectValue, key: "subject" })}
               {!exam &&
                 !(d.subject === OTHER && !d.grade) &&
-                chip(d.grade ? gradeLabel(lang, d.grade, t("grade_university")) : t("nb_add_grade"), () => setSheet("grade"), {
-                  muted: !d.grade,
-                  key: "grade",
-                })}
+                chip(
+                  // The sector, when the sentence names one, rides on the grade: "5-ci sinif · Rus bölməsi".
+                  [d.grade ? gradeLabel(lang, d.grade, t("grade_university")) : t("nb_add_grade"), d.sector ? t(`sector_${d.sector}` as MessageKey) : ""]
+                    .filter(Boolean)
+                    .join(" · "),
+                  () => setSheet("grade"),
+                  { muted: !d.grade, key: "grade" },
+                )}
               {chip(t("nb_n_questions").replace("{n}", String(effectiveTotal)), () => setSheet("count"), { key: "count" })}
               {d.mixSet && mixLabel && chip(mixLabel, () => setSheet("count"), { key: "mix" })}
               {chip(t(`diff_${d.difficulty}` as MessageKey), () => setSheet("difficulty"), { key: "difficulty" })}
@@ -1342,6 +1362,17 @@ function NewExam() {
                 </Field>
                 <Field label={t("test_language")}>{languageControl}</Field>
               </div>
+
+              <Field label={t("sector")}>
+                <Select value={d.sector} onChange={(e) => set({ sector: e.target.value as Sector })} aria-label={t("sector")}>
+                  <option value="">—</option>
+                  {SECTORS.map((x) => (
+                    <option key={x} value={x}>
+                      {t(`sector_${x}` as MessageKey)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
 
               <div className="overflow-hidden rounded-[var(--radius-control)] border border-line">
                 <button

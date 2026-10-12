@@ -58,6 +58,12 @@ export const EXAMS: { slug: string; key: MessageKey; subjects?: MessageKey[]; la
 
 export type Mix = Partial<Record<QuestionType, number>>;
 
+/** The school's sector (language of instruction); "" when nobody said. */
+export const SECTORS = ["az", "ru", "en"] as const;
+export type Sector = (typeof SECTORS)[number] | "";
+
+const SECTOR_LANGUAGE: Record<(typeof SECTORS)[number], string> = { az: "Azerbaijani", ru: "Russian", en: "English" };
+
 /** What POST /question-sets/interpret answers. Null = the sentence did not say. */
 export type Interpretation = {
   understood: boolean;
@@ -77,6 +83,8 @@ export type Interpretation = {
   purpose: "homework" | null;
   language: string | null;
   sentence_language: string | null;
+  /** The school's sector the sentence names ("rus bölməsi"); null when unsaid. */
+  sector?: Sector | null;
   reference_set_ids: number[];
   references: { id: number; title: string }[];
   instructions: string | null;
@@ -197,8 +205,24 @@ export function fallbackRead(text: string): { topic: string; instructions: strin
 }
 
 /**
+ * The language the subject or the sector sets, or null: a language subject is
+ * written in that language (Azərbaycan dili in Azerbaijani, in the Russian
+ * sector too, where Azerbaijani is the state language); any other subject in
+ * a named sector is taught, and tested, in the sector's language. Literature
+ * is not pinned (Russian and English literature classes exist): it follows
+ * the sentence. The API's ExamRequestInterpreter::defaultLanguage agrees.
+ */
+export function subjectLanguage(subjectKey: string | null, sector: Sector | null | undefined): string | null {
+  if (subjectKey === "subj_azlang") return "Azerbaijani";
+  if (subjectKey === "subj_english") return "English";
+  if (subjectKey === "subj_russian") return "Russian";
+  if (subjectKey === "subj_azlit") return null;
+  return sector ? SECTOR_LANGUAGE[sector] : null;
+}
+
+/**
  * The test's language when nothing chose one: material decides when there is
- * some (auto); a language subject is written in that language; otherwise the
+ * some (auto); then the subject or the sector (subjectLanguage); otherwise the
  * language the teacher wrote the sentence in, else the interface's.
  */
 export function defaultLanguage(opts: {
@@ -206,12 +230,10 @@ export function defaultLanguage(opts: {
   hasMaterial: boolean;
   sentenceLanguage: string | null;
   uiLang: "az" | "ru" | "en";
+  sector?: Sector | null;
 }): string {
   if (opts.hasMaterial) return AUTO;
-  if (opts.subjectKey === "subj_english") return "English";
-  if (opts.subjectKey === "subj_russian") return "Russian";
-  if (opts.sentenceLanguage) return opts.sentenceLanguage;
-  return { az: "Azerbaijani", ru: "Russian", en: "English" }[opts.uiLang];
+  return subjectLanguage(opts.subjectKey, opts.sector) ?? opts.sentenceLanguage ?? { az: "Azerbaijani", ru: "Russian", en: "English" }[opts.uiLang];
 }
 
 /** A test's title without the "(yeni)" a copy gets, for offering its topic again. */

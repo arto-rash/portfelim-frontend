@@ -12,7 +12,7 @@ import {
   type AnalyticsUtmVisit,
   type Paginated,
 } from "@/lib/api";
-import { addDays, toDateInput } from "@/lib/date";
+import { addDaysToDay, bakuToday, monthStartOfDay } from "@/lib/date";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -73,23 +73,22 @@ const DIMENSIONS: { id: AnalyticsDimension; key: MessageKey }[] = [
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function presetRange(preset: Exclude<Preset, "custom">): { from: string; to: string } {
-  const today = new Date();
-  const to = toDateInput(today);
+  // Days are Baku days, like the server's: an admin abroad (or anyone after
+  // 20:00 UTC) would otherwise ask for a "today" the server has not reached
+  // or has already left.
+  const to = bakuToday();
 
   switch (preset) {
     case "today":
       return { from: to, to };
     case "7d":
-      return { from: toDateInput(addDays(today, -6)), to };
+      return { from: addDaysToDay(to, -6), to };
     case "30d":
-      return { from: toDateInput(addDays(today, -29)), to };
+      return { from: addDaysToDay(to, -29), to };
     case "month":
-      return { from: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)), to };
-    case "prev_month": {
-      const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      const last = new Date(today.getFullYear(), today.getMonth(), 0);
-      return { from: toDateInput(first), to: toDateInput(last) };
-    }
+      return { from: monthStartOfDay(to), to };
+    case "prev_month":
+      return { from: monthStartOfDay(to, -1), to: addDaysToDay(monthStartOfDay(to), -1) };
   }
 }
 
@@ -341,7 +340,7 @@ function AdminAnalytics() {
               <DatePicker value={from} max={to} onChange={(iso) => iso && navigate({ from: iso })} />
             </Field>
             <Field label={t("admin_analytics_to")}>
-              <DatePicker value={to} min={from} max={toDateInput(new Date())} onChange={(iso) => iso && navigate({ to: iso })} />
+              <DatePicker value={to} min={from} max={bakuToday()} onChange={(iso) => iso && navigate({ to: iso })} />
             </Field>
           </div>
         )}

@@ -27,6 +27,7 @@ import {
 import { startImpersonation } from "@/lib/impersonation";
 import { UserContent } from "@/components/admin/UserContent";
 import { useAuth } from "@/lib/auth";
+import { bakuDay, fmtBakuDate, fmtBakuDateTime } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
 import { priceLabel } from "@/lib/priceLabel";
@@ -304,8 +305,13 @@ type ProfileDraft = Record<
   string
 > & { is_public: boolean };
 
-/** `<input type="date">` wants Y-m-d; the API speaks ISO instants. */
-const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+/**
+ * `<input type="date">` wants Y-m-d; the API speaks UTC instants. The day is
+ * the Baku day — slicing the ISO string would give the UTC day, one early for
+ * anything after 20:00 UTC — and the server reads a saved day back as the end
+ * of that Baku day.
+ */
+const dayOf = (iso: string | null) => (iso ? bakuDay(iso) : "");
 
 function profileDraftFrom(profile: NonNullable<AdminUserDetail["teacher_profile"]>): ProfileDraft {
   return {
@@ -489,11 +495,10 @@ function AdminUserDetailPage() {
   }
 
   // Plain locale formatting, like the list: Chrome renders the "medium" style
-  // as "2026 M09 5" for az, which reads as a bug rather than a date.
-  const date = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleDateString(lang) : null;
-  const dateTime = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString(lang) : null;
+  // as "2026 M09 5" for az, which reads as a bug rather than a date. Baku
+  // time, whatever zone the admin's device is in.
+  const date = (iso: string | null | undefined) => (iso ? fmtBakuDate(iso, lang) : null);
+  const dateTime = (iso: string | null | undefined) => (iso ? fmtBakuDateTime(iso, lang) : null);
 
   async function toggleActive() {
     if (!data) return;
@@ -598,7 +603,7 @@ function AdminUserDetailPage() {
             )}
             {user.deletion_at && (
               <Badge tone="danger" size="sm">
-                {t("admin_deleting").replace("{date}", new Date(user.deletion_at).toLocaleDateString(lang))}
+                {t("admin_deleting").replace("{date}", fmtBakuDate(user.deletion_at, lang))}
               </Badge>
             )}
             {suspended && (

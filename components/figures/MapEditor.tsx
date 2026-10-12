@@ -157,6 +157,19 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
             {t(`fig_map_${k}` as MessageKey)}
           </label>
         ))}
+        {/* Every capital on the map; with their names unless asked "which capital is marked?". */}
+        <span className="inline-flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-sm text-slate-600">
+            <input type="checkbox" checked={!!figure.capitals} onChange={(e) => set({ capitals: e.target.checked ? "names" : undefined })} />
+            {t("fig_map_capitals")}
+          </label>
+          {figure.capitals && (
+            <label className="flex items-center gap-1.5 text-sm text-slate-600">
+              <input type="checkbox" checked={figure.capitals === "names"} onChange={(e) => set({ capitals: e.target.checked ? "names" : "dots" })} />
+              {t("fig_map_capitals_names")}
+            </label>
+          )}
+        </span>
         <label className="flex items-center gap-1">
           {t("fig_map_lang")}
           <select value={nameLang} onChange={(e) => set({ lang: e.target.value === "az" ? undefined : (e.target.value as "ru" | "en") })} className={input}>
