@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Ban, ChevronRight, RotateCcw, Search, Trash2 } from "lucide-react";
 import { api, ApiError, type AdminUser, type Paginated } from "@/lib/api";
-import { fmtBakuDate } from "@/lib/date";
+import { fmtBakuDate, fmtBakuDateTime } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -31,12 +31,14 @@ function AdminUsers() {
   const [q, setQ] = useState(() => searchParams.get("q") ?? "");
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [role, setRole] = useState(() => searchParams.get("role") ?? "");
+  // "" = newest accounts first; "last_seen" = most recently active first.
+  const [sort, setSort] = useState(() => searchParams.get("sort") ?? "");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setResult(await api.adminUsers({ q: search || undefined, role: role || undefined, page }));
-  }, [search, role, page]);
+    setResult(await api.adminUsers({ q: search || undefined, role: role || undefined, sort: sort || undefined, page }));
+  }, [search, role, sort, page]);
 
   useEffect(() => {
     load();
@@ -51,11 +53,12 @@ function AdminUsers() {
     const next = new URLSearchParams();
     if (search) next.set("q", search);
     if (role) next.set("role", role);
+    if (sort) next.set("sort", sort);
     if (page > 1) next.set("page", String(page));
     const qs = next.toString();
     if (qs === currentQs) return;
     router.replace(qs ? `/admin/users?${qs}` : "/admin/users", { scroll: false });
-  }, [search, role, page, router, currentQs]);
+  }, [search, role, sort, page, router, currentQs]);
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -128,6 +131,18 @@ function AdminUsers() {
           <option value="staff">{t("role_staff")}</option>
           <option value="student">{t("role_student")}</option>
         </Select>
+        <Select
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value);
+            setPage(1);
+          }}
+          className="mt-0 w-auto"
+          aria-label={t("admin_sort")}
+        >
+          <option value="">{t("admin_sort_newest")}</option>
+          <option value="last_seen">{t("admin_sort_last_seen")}</option>
+        </Select>
       </form>
 
       {error && <div className="mt-4 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">{error}</div>}
@@ -165,8 +180,20 @@ function AdminUsers() {
                         {t("nav_admin")}
                       </Badge>
                     )}
+                    {u.exclude_from_stats && !u.is_admin && (
+                      <Badge tone="neutral" size="sm">
+                        {t("admin_not_counted")}
+                      </Badge>
+                    )}
                   </div>
                   <div className="truncate text-xs text-ink-muted">{u.email}</div>
+                  {/* Shown on phones too: when sorting by it, it is the point. */}
+                  <div className="text-xs text-ink-muted">
+                    {t("admin_user_last_seen")}:{" "}
+                    {u.last_seen_at
+                      ? fmtBakuDateTime(u.last_seen_at, lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+                      : t("admin_user_never_seen")}
+                  </div>
                 </div>
                 <div className="pointer-events-none hidden text-right text-xs text-ink-muted sm:block">
                   {u.role === "teacher" &&

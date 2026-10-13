@@ -867,6 +867,9 @@ export type AdminUser = {
   variants_count: number;
   jobs_count: number;
   created_at: string;
+  last_seen_at?: string | null;
+  /** Own, test and friends' accounts, left out of the admin numbers. */
+  exclude_from_stats?: boolean;
 };
 
 /** Fields an admin may change on an account. All optional: the API is partial. */
@@ -1697,10 +1700,11 @@ export const api = {
     const qs = search.toString();
     return request<Paginated<AdminExam>>(`/admin/exams${qs ? `?${qs}` : ""}`);
   },
-  adminUsers: (params: { q?: string; role?: string; page?: number } = {}) => {
+  adminUsers: (params: { q?: string; role?: string; sort?: string; page?: number } = {}) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);
     if (params.role) search.set("role", params.role);
+    if (params.sort) search.set("sort", params.sort);
     if (params.page) search.set("page", String(params.page));
     const qs = search.toString();
     return request<Paginated<AdminUser>>(`/admin/users${qs ? `?${qs}` : ""}`);
