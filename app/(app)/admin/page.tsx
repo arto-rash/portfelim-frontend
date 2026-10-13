@@ -115,7 +115,12 @@ function AdminDashboard() {
               </div>
             ) : (
               <div className="mt-3 grid grid-cols-3 gap-3">
-                <RoleTile icon={GraduationCap} label={t("role_teacher")} value={data.users.teachers} />
+                <RoleTile
+                  icon={GraduationCap}
+                  label={t("role_teacher")}
+                  value={data.users.teachers}
+                  sub={t("admin_teachers_public").replace("{n}", String(data.content.public_profiles))}
+                />
                 <RoleTile icon={Briefcase} label={t("role_staff")} value={data.users.staff} />
                 <RoleTile icon={UserRound} label={t("role_student")} value={data.users.students} />
               </div>
@@ -185,12 +190,13 @@ function AdminDashboard() {
   );
 }
 
-function RoleTile({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number }) {
+function RoleTile({ icon: Icon, label, value, sub }: { icon: typeof Users; label: string; value: number; sub?: string }) {
   return (
     <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-3 text-center">
       <Icon size={16} className="mx-auto text-ink-muted" />
       <div className="mt-1 font-display text-xl font-bold text-ink">{value}</div>
       <div className="text-[11px] text-ink-muted">{label}</div>
+      {sub && <div className="mt-1 text-xs font-semibold text-emerald-700">{sub}</div>}
     </div>
   );
 }
