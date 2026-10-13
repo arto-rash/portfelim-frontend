@@ -109,7 +109,6 @@ type AccountDraft = {
   email_verified: boolean;
   role: Role;
   is_admin: boolean;
-  exclude_from_stats: boolean;
   credits: string;
   school: string;
   organization: string;
@@ -124,7 +123,6 @@ function draftFrom(user: AdminUserDetail["user"]): AccountDraft {
     email_verified: user.email_verified_at !== null,
     role: user.role,
     is_admin: user.is_admin,
-    exclude_from_stats: !!user.exclude_from_stats,
     credits: String(user.credits),
     school: user.school ?? "",
     organization: user.organization ?? "",
@@ -174,7 +172,6 @@ function AccountEditor({
     if (draft.email_verified !== initial.email_verified || out.email) out.email_verified = draft.email_verified;
     if (draft.role !== initial.role) out.role = draft.role;
     if (draft.is_admin !== initial.is_admin) out.is_admin = draft.is_admin;
-    if (draft.exclude_from_stats !== initial.exclude_from_stats) out.exclude_from_stats = draft.exclude_from_stats;
     if (draft.credits !== initial.credits) out.credits = Number(draft.credits);
     if (draft.school.trim() !== initial.school) out.school = draft.school.trim() || null;
     if (draft.organization.trim() !== initial.organization) out.organization = draft.organization.trim() || null;
@@ -249,12 +246,6 @@ function AccountEditor({
         onChange={(v) => set("is_admin", v)}
         disabled={isSelf}
         label={t("admin_user_is_admin")}
-      />
-      {/* Own, test and friends' accounts: left out of the admin numbers. */}
-      <Switch
-        checked={draft.exclude_from_stats}
-        onChange={(v) => set("exclude_from_stats", v)}
-        label={t("admin_user_exclude_stats")}
       />
       <Field label={t("admin_user_school")} htmlFor="acc-school" error={fieldError("school")}>
         <Input id="acc-school" value={draft.school} onChange={(e) => set("school", e.target.value)} />
@@ -493,6 +484,15 @@ function AdminUserDetailPage() {
     };
   }, [id]);
 
+  async function setExcluded(exclude: boolean) {
+    setError(null);
+    try {
+      setData(await api.adminUpdateUser(id, { exclude_from_stats: exclude }));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not update this account.");
+    }
+  }
+
   /** Open the real app as this user, on `path`. */
   async function openAs(path = "/dashboard") {
     setError(null);
@@ -675,6 +675,16 @@ function AdminUserDetailPage() {
           </Button>
         </div>
       </header>
+
+      {/* One tap, saved at once: own, test and friends' accounts are left
+          out of the admin numbers. */}
+      <div className="mt-4 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3">
+        <Switch
+          checked={!!user.exclude_from_stats}
+          onChange={(v) => void setExcluded(v)}
+          label={t("admin_user_exclude_stats")}
+        />
+      </div>
 
       {error && <div className="mt-4 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">{error}</div>}
 
