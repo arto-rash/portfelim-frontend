@@ -879,6 +879,7 @@ export type AdminUserUpdate = Partial<{
   email_verified: boolean;
   role: Role;
   is_admin: boolean;
+  exclude_from_stats: boolean;
   credits: number;
   school: string | null;
   organization: string | null;
@@ -986,6 +987,7 @@ export type AdminUserDetail = {
     email_verified_at: string | null;
     role: Role;
     is_admin: boolean;
+    exclude_from_stats?: boolean;
     deactivated_at: string | null;
     deletion_at?: string | null;
     credits: number;
