@@ -122,6 +122,7 @@ function settled(meta: QuestionMeta): QuestionMeta {
   const rest = { ...meta };
   delete rest.check_key;
   delete rest.key_suggestion;
+  delete rest.ambiguous;
   return rest;
 }
 
@@ -981,8 +982,26 @@ function Editor() {
                 </div>
               )}
 
+              {/* The answer check found several right options: only new options fix it. */}
+              {(q.meta.ambiguous?.length ?? 0) > 1 && (
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+                  <p className="flex items-start gap-2">
+                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+                    <span>
+                      {t("key_several")} <span className="font-medium">{q.meta.ambiguous?.join(", ")}</span>. {t("key_several_fix")}
+                    </span>
+                  </p>
+                  <button
+                    onClick={() => confirmKey(i)}
+                    className="mt-2 min-h-9 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+                  >
+                    {t("key_several_ok")}
+                  </button>
+                </div>
+              )}
+
               {/* The answer check solved it again and got another answer. */}
-              {q.meta.check_key && (
+              {q.meta.check_key && !((q.meta.ambiguous?.length ?? 0) > 1) && (
                 <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
                   <p className="flex items-start gap-2">
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />

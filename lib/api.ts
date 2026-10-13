@@ -214,6 +214,8 @@ export type QuestionMeta = {
   check_key?: boolean;
   /** The AI's answer, in words, shown with the check_key note. */
   key_suggestion?: string;
+  /** The answer check found more than one right option: their letters. */
+  ambiguous?: string[];
 };
 
 export type Question = {
