@@ -6,6 +6,7 @@ import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderShape } from "./shape";
 import { renderSolid } from "./solid";
+import { renderStats } from "./stats";
 import type { Figure, Rendered } from "./types";
 
 /**
@@ -32,6 +33,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "stats":
+      return renderStats(figure);
     default:
       return null;
   }

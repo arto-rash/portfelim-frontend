@@ -17,6 +17,7 @@ import { MAP_STARTER, MapEditor } from "./MapEditor";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
 import { SolidEditor } from "./SolidEditor";
+import { STATS_STARTER, StatsEditor } from "./StatsEditor";
 
 /**
  * One place a figure can go — under a question, as an answer choice, in the
@@ -42,6 +43,7 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["shape", { v: 1, kind: "shape", shape: "triangle" }],
   ["construction", CONSTRUCTION_STARTER],
   ["chart", CHART_STARTER],
+  ["stats", STATS_STARTER],
   ["fraction", FRACTION_STARTER],
   ["circuit", CIRCUIT_STARTER],
 ];
@@ -157,6 +159,8 @@ export function FigureSlot({
         <CircuitEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "chart" ? (
         <ChartEditor figure={figure} onChange={onChange} />
+      ) : editing && figure.kind === "stats" ? (
+        <StatsEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "fraction" ? (
         <FractionEditor figure={figure} onChange={onChange} />
       ) : editing && figure.kind === "construction" && figure.scene ? (

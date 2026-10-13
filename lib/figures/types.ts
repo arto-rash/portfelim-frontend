@@ -204,7 +204,50 @@ export type MapFigure = {
  */
 export type FractionFigure = { v: 1; kind: "fraction"; shape: "bar" | "circle"; parts: number; shaded: number; wholes?: number; alt?: string };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure;
+/**
+ * A statistics figure (lib/figures/stats.ts). It holds only what the question
+ * gives — raw values, a grouped table, categories, points, or a distribution's
+ * parameters — and the drawing works out the rest (quartiles, classes, areas),
+ * so it can never disagree with the numbers. `show` turns on each number or
+ * mark drawn; whatever the student must find stays off.
+ */
+export type StatsPlot = "histogram" | "polygon" | "ogive" | "box" | "dot" | "stem" | "pie" | "scatter" | "dist";
+export type StatsDist =
+  | "normal" | "skew" | "t" | "chi2" | "uniform" | "exponential" | "f" | "lognormal" | "gamma" | "beta"
+  | "binomial" | "poisson" | "geometric" | "hypergeometric" | "negbinomial" | "duniform" | "bernoulli";
+export type StatsShape = "left" | "right" | "symmetric" | "bimodal" | "uniform";
+export type StatsParams = {
+  mu?: number; sigma?: number; n?: number; p?: number; lambda?: number; df?: number; df2?: number;
+  a?: number; b?: number; N?: number; K?: number; r?: number; alpha?: number; beta?: number; shape?: StatsShape;
+};
+export type StatsShade = { mode: "between" | "left" | "right" | "tails" | "points"; a?: number; b?: number; k?: number[] };
+export type StatsShow = Partial<Record<
+  "mean" | "median" | "mode" | "quartiles" | "sigma" | "rule" | "percents" | "values" | "trend" | "outliers" | "polygon" | "critical" | "area" | "relative",
+  boolean
+>>;
+export type StatsFigure = {
+  v: 1;
+  kind: "stats";
+  plot: StatsPlot;
+  data?: number[];
+  groups?: { label?: string; data: number[] }[];
+  /** Classes [from + i·width, from + (i+1)·width) with their counts. */
+  freq?: { from: number; width: number; counts: number[] };
+  cats?: { label: string; value: number }[];
+  xy?: [number, number][];
+  dist?: StatsDist;
+  params?: StatsParams;
+  overlay?: StatsParams[];
+  cumulative?: boolean;
+  shade?: StatsShade;
+  show?: StatsShow;
+  axis?: "x" | "z";
+  xlabel?: string;
+  ylabel?: string;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);
