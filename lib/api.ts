@@ -814,6 +814,43 @@ export type AdminOrg = {
   created_at: string;
 };
 
+/** One exam (its variants counted inside) in the admin's list of all exams. */
+export type AdminExam = {
+  id: number;
+  title: string;
+  instructions: string | null;
+  subject: string | null;
+  grade: string | null;
+  purpose: string;
+  status: string;
+  error_message: string | null;
+  questions: number;
+  variants: number;
+  created_at: string;
+  user: { id: number; name: string; email: string; is_admin: boolean } | null;
+};
+
+/** One exam opened by the admin: every variant with its questions, read-only. */
+export type AdminExamDetail = {
+  id: number;
+  title: string;
+  instructions: string | null;
+  subject: string | null;
+  grade: string | null;
+  purpose: string;
+  language: string | null;
+  created_at: string;
+  user: { id: number; name: string; email: string } | null;
+  variants: {
+    id: number;
+    variant_number: number | null;
+    status: string;
+    error_message: string | null;
+    refine_instruction: string | null;
+    questions: (Question & { id: number })[];
+  }[];
+};
+
 export type AdminUser = {
   id: number;
   name: string;
@@ -1652,6 +1689,13 @@ export const api = {
     });
   },
 
+  adminExam: (id: number) => request<AdminExamDetail>(`/admin/exams/${id}`),
+  adminExams: (params: { q?: string; purpose?: string; status?: string; page?: number } = {}) => {
+    const search = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) search.set(k, String(v));
+    const qs = search.toString();
+    return request<Paginated<AdminExam>>(`/admin/exams${qs ? `?${qs}` : ""}`);
+  },
   adminUsers: (params: { q?: string; role?: string; page?: number } = {}) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);

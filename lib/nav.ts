@@ -60,6 +60,7 @@ export function navFor(user: User): NavConfig {
             { labelKey: "nav_admin_revenue", href: "/admin/revenue", icon: Wallet },
             { labelKey: "nav_admin_analytics", href: "/admin/analytics", icon: BarChart3 },
             { labelKey: "nav_admin_users", href: "/admin/users", icon: Users },
+            { labelKey: "nav_admin_exams", href: "/admin/exams", icon: FileText },
             ...(FEATURES.orgs
               ? [{ labelKey: "nav_admin_orgs" as MessageKey, href: "/admin/orgs", icon: Building2 }]
               : []),
