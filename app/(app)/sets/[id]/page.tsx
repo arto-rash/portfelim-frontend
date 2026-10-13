@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { azOrdinal } from "@/lib/oneBox";
 import {
   api,
@@ -156,6 +156,14 @@ function Editor() {
   // Set when this tab asked for the rewrite, so only that tab announces the
   // result — a poll landing after a reload should not claim credit for it.
   const awaitingRefine = useRef(false);
+  /** Questions before the last rewrite this tab asked for, to say what changed. */
+  const countBefore = useRef(0);
+  /** After a rewrite: how many questions before and after, shown with "undo" until dismissed. */
+  const [refined, setRefined] = useState<{ before: number; after: number } | null>(null);
+  /** The teacher asked for the answers apart from the questions: they already are, for students. */
+  const [answersApart, setAnswersApart] = useState(false);
+  /** The job's reason, in words: a rewrite kept as it was because it would have changed the questions unasked. */
+  const refineError = useCallback((m: string) => (m === "refine:count_kept" ? t("refine_count_kept") : m), [t]);
 
   const load = useCallback(async () => {
     try {
@@ -193,11 +201,8 @@ function Editor() {
               awaitingRefine.current = false;
               // A refine that fails leaves the exam completed and intact, with
               // the reason on the set — so success is "completed and quiet".
-              if (d.error_message) setError(d.error_message);
-              else {
-                setNotice(t("refine_done"));
-                setTimeout(() => setNotice(null), 3000);
-              }
+              if (d.error_message) setError(refineError(d.error_message));
+              else setRefined({ before: countBefore.current, after: (d.questions ?? []).length });
               refresh();
             }
           }
@@ -205,7 +210,7 @@ function Editor() {
         .catch(() => {});
     }, 4000);
     return () => clearInterval(timer);
-  }, [set?.status, id, t, refresh]);
+  }, [set?.status, id, refresh, refineError]);
 
   function patchQuestion(i: number, patch: Partial<EditQ>) {
     setQuestions((prev) =>
@@ -375,10 +380,19 @@ function Editor() {
     setRefining(true);
     setError(null);
     setNotice(null);
+    setRefined(null);
+    setAnswersApart(false);
+    countBefore.current = questions.length;
     try {
       // "Make a second variant" makes a new test beside this one and leaves
       // this one alone: asked first, so only a real rewrite asks to replace.
       const first = await api.refineSet(id, instruction, true);
+      // "Cavablar altında olmasın": nothing to rewrite – the page explains and offers both files.
+      if ("kind" in first && first.kind === "answers_apart") {
+        setAnswersApart(true);
+        setRefineText("");
+        return;
+      }
       if ("variants" in first) {
         setNewVariants((prev) => [...prev, ...first.variants]);
         setRefineText("");
@@ -411,11 +425,8 @@ function Editor() {
         setLanguage(updated.language);
         setQuestions((updated.questions ?? []).map(toEdit));
         setDirty(false);
-        if (updated.error_message) setError(updated.error_message);
-        else {
-          setNotice(t("refine_done"));
-          setTimeout(() => setNotice(null), 3000);
-        }
+        if (updated.error_message) setError(refineError(updated.error_message));
+        else setRefined({ before: countBefore.current, after: (updated.questions ?? []).length });
         refresh();
       }
     } catch (err) {
@@ -455,6 +466,7 @@ function Editor() {
       setLanguage(restored.language);
       setQuestions((restored.questions ?? []).map(toEdit));
       setDirty(false);
+      setRefined(null);
       setNotice(t("refine_undone"));
       setTimeout(() => setNotice(null), 3000);
     } catch (err) {
@@ -657,6 +669,11 @@ function Editor() {
           </span>
         </div>
       </div>
+      {/* The editor shows the key under every question; say plainly that students never see it. */}
+      <p className="mt-2 flex items-start gap-1.5 px-1 text-xs text-ink-muted">
+        <EyeOff size={14} className="mt-px shrink-0" aria-hidden />
+        {t("editor_private_note")}
+      </p>
 
       {/* Refine with AI — the teacher's own words, over the finished exam. Sits
           above the questions because that is what it rewrites, and it is the
@@ -696,13 +713,51 @@ function Editor() {
           </div>
         )}
 
+        {answersApart && (
+          <div className="mt-2 rounded-[var(--radius-control)] border border-brand-200 bg-surface px-3 py-3" aria-live="polite">
+            <p className="flex items-start gap-2 text-sm text-ink">
+              <EyeOff size={16} className="mt-0.5 shrink-0 text-brand-600" aria-hidden />
+              <span>{t("refine_answers_apart")}</span>
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <DownloadMenu label={t("download_test_students")} shortLabel={t("download_test_students")} onSelect={(f) => handleDownload("test", f)} />
+              <DownloadMenu label={t("download_answers")} shortLabel={t("download_answers")} onSelect={(f) => handleDownload("answers", f)} />
+            </div>
+          </div>
+        )}
+
+        {refined && (
+          <div className="mt-2 rounded-[var(--radius-control)] border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900" aria-live="polite">
+            <div className="flex items-start gap-2">
+              <span className="min-w-0 flex-1 pt-1.5">
+                {t("refine_done")}
+                {refined.after !== refined.before &&
+                  ` ${t("refine_count_changed").replace("{before}", String(refined.before)).replace("{after}", String(refined.after))}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRefined(null)}
+                aria-label={t("close")}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {set.can_undo_refine && (
+              <Button variant="secondary" size="sm" className="mt-2" onClick={handleUndoRefine} loading={undoing} iconLeft={<RotateCcw size={14} />}>
+                {t("refine_undo_prompt")}
+              </Button>
+            )}
+          </div>
+        )}
+
         <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           {set.refine_instruction && (
             <span className="mr-auto min-w-0 truncate text-xs text-ink-muted">
               {t("refine_last")}: {set.refine_instruction}
             </span>
           )}
-          {set.can_undo_refine && (
+          {set.can_undo_refine && !refined && (
             <Button
               variant="secondary"
               size="sm"

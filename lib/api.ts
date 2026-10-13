@@ -1229,7 +1229,8 @@ export type TeacherOverview = {
       job: { id: number; title: string; organization: string } | null;
     }[];
   };
-  profile: { exists: boolean; is_public: boolean; slug: string | null };
+  /** missing: what keeps the profile hidden (TeacherProfile::stillMissing keys). */
+  profile: { exists: boolean; is_public: boolean; slug: string | null; missing?: string[] };
 };
 
 export type EmploymentType = "full_time" | "part_time" | "contract" | "tutoring";
@@ -1492,7 +1493,7 @@ export const api = {
    * answered {kind: "edit"} and not started, so the page can confirm it first.
    */
   refineSet: (id: number, instruction: string, onlyVariants = false) =>
-    request<QuestionSet | { group_id: string; variants: QuestionSet[] } | { kind: "edit" }>(`/question-sets/${id}/refine`, {
+    request<QuestionSet | { group_id: string; variants: QuestionSet[] } | { kind: "edit" } | { kind: "answers_apart" }>(`/question-sets/${id}/refine`, {
       method: "POST",
       body: onlyVariants ? { instruction, only_variants: true } : { instruction },
     }),

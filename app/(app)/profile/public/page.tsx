@@ -289,12 +289,17 @@ function PublicProfileEditor() {
     .filter((r): r is NonNullable<typeof r> => r !== null);
   const inPerson = offered.some((r) => (taxonomy?.in_person_modes ?? []).includes(r.mode));
   const checklist: { key: MessageKey; done: boolean }[] = [
-    { key: "publish_need_about", done: !!(headline.trim() || bio.trim()) },
+    // Left empty, the headline is made from the subjects on publish.
+    { key: "publish_need_about", done: !!(headline.trim() || bio.trim()) || subjects.length + newSubjects.length > 0 },
     { key: "publish_need_subject", done: subjects.length + newSubjects.length > 0 },
     { key: "publish_need_grade", done: grades.length > 0 },
     { key: "publish_need_rate", done: offered.length > 0 },
     ...(inPerson ? [{ key: "publish_need_city" as MessageKey, done: !!city }] : []),
-    { key: "publish_need_phone", done: !!(contacts.phone ?? "").trim() && !isPartial(contacts.phone ?? "") },
+    // Phone or WhatsApp: either number will do.
+    {
+      key: "publish_need_phone",
+      done: ["phone", "whatsapp"].some((f) => !!(contacts[f] ?? "").trim() && !isPartial(contacts[f] ?? "")),
+    },
   ];
   // The founding spot is only held by a published profile; said until 25/25.
   const spotOpen = !profile.is_public && !profile.founding_member_no && !!spots && spots.left > 0;

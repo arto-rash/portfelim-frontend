@@ -126,6 +126,11 @@ function Wizard() {
 
       setSpots(left);
 
+      // "?step=5" from the dashboard card or the reminder mail: straight to
+      // what is left.
+      const asked = Number(new URLSearchParams(window.location.search).get("step"));
+      if (Number.isInteger(asked) && asked >= 1 && asked <= STEPS.length) setStep(asked - 1);
+
       setTaxonomy(tax);
       if (prof) {
         setProfile(prof);
@@ -513,7 +518,6 @@ function Wizard() {
                     ...(whatsappEdited ? {} : { whatsapp: v }),
                   }))
                 }
-                required
               />
               <PhoneInput
                 id="ob-whatsapp"
@@ -524,6 +528,9 @@ function Wizard() {
                   setContacts((p) => ({ ...p, whatsapp: v }));
                 }}
               />
+              <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-ink-secondary">
+                🔒 {t("ob_s5_private")}
+              </p>
             </div>
           )}
         </div>

@@ -151,6 +151,56 @@ function RecentColumn({
   );
 }
 
+/** stillMissing() key → what to call it, and the wizard step (1-based) that fixes it. */
+const MISSING: Record<string, { key: MessageKey; step: number }> = {
+  is_public: { key: "publish_need_about", step: 1 },
+  subjects: { key: "publish_need_subject", step: 2 },
+  grades: { key: "publish_need_grade", step: 2 },
+  rates: { key: "publish_need_rate", step: 4 },
+  city: { key: "publish_need_city", step: 4 },
+  phone: { key: "publish_need_phone", step: 5 },
+};
+
+function ProfileLeftCard({ missing, spotsLeft }: { missing: string[]; spotsLeft: number }) {
+  const { t, lang } = useI18n();
+  const left = missing.filter((m) => m in MISSING);
+  // Only the first letter: "WhatsApp" keeps its capitals mid-sentence.
+  const names = left.map((m) => {
+    const name = t(MISSING[m].key);
+    return name.charAt(0).toLocaleLowerCase(lang) + name.slice(1);
+  });
+  // Nothing left means everything is filled in and only the last tap is missing.
+  const step = left.length ? Math.min(...left.map((m) => MISSING[m].step)) : 5;
+  const text =
+    left.length === 0
+      ? t("dash_profile_ready")
+      : left.length === 1
+        ? t("dash_profile_one_left").replace("{what}", names[0])
+        : t("dash_profile_left").replace("{what}", names.join(", "));
+
+  return (
+    <Link
+      href={`/onboarding?step=${step}`}
+      className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 transition-shadow hover:shadow-card"
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700">
+        <UserRound size={18} />
+      </span>
+      <span className="text-sm text-ink">
+        <span className="font-semibold">{text}</span>
+        {spotsLeft > 0 && (
+          <span className="mt-0.5 block text-ink-secondary">
+            🎖 {t("founding_left_short").replace("{left}", String(spotsLeft))}
+          </span>
+        )}
+      </span>
+      <span className="ml-auto shrink-0 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white">
+        {left.length === 0 ? t("ob_finish") : t("dash_profile_finish")}
+      </span>
+    </Link>
+  );
+}
+
 function TeacherHome() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -200,29 +250,15 @@ function TeacherHome() {
         </p>
       )}
 
-      {/* Unfinished setup, first thing under the greeting. Shown until the
-          profile is actually published, which is also what holds a founding
-          spot — so while spots remain it says exactly that. Disappears on its
-          own once published, in the wizard or in the profile editor. */}
+      {/* Unfinished setup, first thing under the greeting, until the profile
+          is published. It names what is left and opens the wizard on that
+          step: "only the phone is left" brings people back, a generic
+          "finish your profile" did not. */}
       {overview && !overview.profile.is_public && (
-        <Link
-          href="/profile/public"
-          className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 transition-shadow hover:shadow-card"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700">
-            <UserRound size={18} />
-          </span>
-          <span className="text-sm text-ink">
-            <span className="font-semibold">{t("profile_public_off")}.</span>{" "}
-            {spots && spots.left > 0 && !foundingNo
-              ? t("founding_hold_spot").replace("{left}", String(spots.left))
-              : t("ob_nudge")}
-          </span>
-          <span className="ml-auto hidden shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white sm:inline">
-            {t("publish")}
-          </span>
-          <ChevronRight size={16} className="shrink-0 text-amber-700 sm:hidden" />
-        </Link>
+        <ProfileLeftCard
+          missing={overview.profile.missing ?? []}
+          spotsLeft={spots && !foundingNo ? spots.left : 0}
+        />
       )}
 
       {/* The three AI creators */}
