@@ -163,32 +163,32 @@ export const privacyDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**Teachers** create accounts, generate and store educational content, manage classes and students, publish a public profile, and apply to jobs.`,
-              az: `**Müəllimlər** hesab yaradır, tədris məzmunu hazırlayır və saxlayır, sinifləri və şagirdləri idarə edir, açıq profil yaradır və vakansiyalara müraciət edir.`,
-              ru: `**Учителя** создают аккаунты, создают и хранят учебные материалы, управляют классами и учениками, публикуют публичный профиль и откликаются на вакансии.`,
+              en: `**Teachers** create an account, prepare tests, homework and materials, check students' work, and may open a public profile in the teacher directory on jabish.az.`,
+              az: `**Müəllimlər** hesab yaradır, test, ev tapşırığı və materiallar hazırlayır, şagird işlərini yoxlayır və jabish.az-dakı müəllim kataloqunda açıq profil aça bilər.`,
+              ru: `**Учителя** создают аккаунт, готовят тесты, домашние задания и материалы, проверяют работы учеников и могут открыть публичный профиль в каталоге учителей на jabish.az.`,
             },
             {
-              en: `**Students** take part in classes, submit homework and quizzes, and may have their own account or be added to a teacher's roster.`,
-              az: `**Şagirdlər** siniflərdə iştirak edir, ev tapşırıqlarını və testləri təqdim edir və öz hesabına malik ola bilər və ya müəllimin siyahısına əlavə oluna bilər.`,
-              ru: `**Ученики** участвуют в классах, сдают домашние задания и тесты и могут иметь собственный аккаунт или быть добавленными в список учеников учителя.`,
+              en: `**Students** usually have no account: they open a test their teacher shares and enter their name and answers. A teacher may also photograph students' written work so that ${B} can help check it.`,
+              az: `**Şagirdlərin** adətən hesabı olmur: müəllimin paylaşdığı testi açır, adını və cavablarını daxil edirlər. Müəllim şagirdlərin yazılı işlərinin şəklini də çəkə bilər ki, ${B} onları yoxlamağa kömək etsin.`,
+              ru: `**Ученики** обычно не имеют аккаунта: они открывают тест, которым поделился учитель, и вводят своё имя и ответы. Учитель также может сфотографировать письменные работы учеников, чтобы ${B} помог их проверить.`,
             },
             {
-              en: `**Organizations ("qurums") and their staff** manage members, share a library, post jobs, and review applications.`,
-              az: `**Qurumlar və onların əməkdaşları** üzvləri idarə edir, kitabxananı paylaşır, vakansiyalar yerləşdirir və müraciətləri nəzərdən keçirir.`,
-              ru: `**Организации («qurum») и их сотрудники** управляют участниками, ведут общую библиотеку, размещают вакансии и рассматривают заявки.`,
+              en: `**Organizations ("qurums") and their staff**, where this feature is available, manage members, share a library, post jobs, and review applications.`,
+              az: `**Qurumlar və onların əməkdaşları** – bu funksiya mövcud olduqda – üzvləri idarə edir, kitabxananı paylaşır, vakansiyalar yerləşdirir və müraciətləri nəzərdən keçirir.`,
+              ru: `**Организации («qurum») и их сотрудники** – там, где эта функция доступна, – управляют участниками, ведут общую библиотеку, размещают вакансии и рассматривают заявки.`,
             },
             {
-              en: `**Visitors** browse public pages such as the teacher directory, job board, and shared quizzes.`,
-              az: `**Ziyarətçilər** müəllim kataloqu, vakansiya lövhəsi və paylaşılan testlər kimi açıq səhifələrə baxır.`,
-              ru: `**Посетители** просматривают публичные страницы, такие как каталог учителей, доска вакансий и общедоступные тесты.`,
+              en: `**Visitors** browse public pages such as the teacher directory on jabish.az, teacher profiles, and our blog.`,
+              az: `**Ziyarətçilər** jabish.az-dakı müəllim kataloqu, müəllim profilləri və bloqumuz kimi açıq səhifələrə baxır.`,
+              ru: `**Посетители** просматривают публичные страницы, такие как каталог учителей на jabish.az, профили учителей и наш блог.`,
             },
           ],
         },
         {
           p: {
-            en: `When a teacher, school, or organization uploads or manages information about other people (for example, adding students to a class roster, sharing a quiz, or reviewing job applications), that teacher, school, or organization decides how that information is used and is responsible for having any consents required. In those cases we process the data on their behalf, and requests about it may need to be directed to them. We will help where we can.`,
-            az: `Müəllim, məktəb və ya qurum başqa şəxslər haqqında məlumat yüklədikdə və ya idarə etdikdə (məsələn, şagirdləri sinif siyahısına əlavə etmək, test paylaşmaq və ya vakansiya müraciətlərini nəzərdən keçirmək), həmin məlumatın necə istifadə olunacağını həmin müəllim, məktəb və ya qurum müəyyən edir və tələb olunan razılıqların alınmasına görə məsuliyyət daşıyır. Belə hallarda biz məlumatları onların adından emal edirik və bununla bağlı sorğular onlara yönəldilməli ola bilər. Bacardığımız yerdə kömək edəcəyik.`,
-            ru: `Когда учитель, школа или организация загружает информацию о других людях или управляет ею (например, добавляет учеников в список класса, делится тестом или рассматривает заявки на вакансии), именно этот учитель, школа или организация определяет, как используется эта информация, и отвечает за получение необходимых согласий. В таких случаях мы обрабатываем данные по их поручению, и запросы об этих данных может потребоваться направлять им. Мы поможем, насколько это возможно.`,
+            en: `When a teacher, school, or organization uploads or manages information about other people (for example, sharing a test with students, photographing their written work, or keeping a class list), that teacher, school, or organization decides how that information is used and is responsible for having any consents required. In those cases we process the data on their behalf, and requests about it may need to be directed to them. We will help where we can.`,
+            az: `Müəllim, məktəb və ya qurum başqa şəxslər haqqında məlumat yüklədikdə və ya idarə etdikdə (məsələn, testi şagirdlərlə paylaşmaq, onların yazılı işlərinin şəklini çəkmək və ya sinif siyahısı aparmaq), həmin məlumatın necə istifadə olunacağını həmin müəllim, məktəb və ya qurum müəyyən edir və tələb olunan razılıqların alınmasına görə məsuliyyət daşıyır. Belə hallarda biz məlumatları onların adından emal edirik və bununla bağlı sorğular onlara yönəldilməli ola bilər. Bacardığımız yerdə kömək edəcəyik.`,
+            ru: `Когда учитель, школа или организация загружает информацию о других людях или управляет ею (например, делится тестом с учениками, фотографирует их письменные работы или ведёт список класса), именно этот учитель, школа или организация определяет, как используется эта информация, и отвечает за получение необходимых согласий. В таких случаях мы обрабатываем данные по их поручению, и запросы об этих данных может потребоваться направлять им. Мы поможем, насколько это возможно.`,
           },
         },
       ],
@@ -211,54 +211,44 @@ export const privacyDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**Account information.** Your name, email address, role (teacher, student, or organization staff), password (stored only in hashed form), and, where you provide them, your school or organization name.`,
-              az: `**Hesab məlumatları.** Adınız, e-poçt ünvanınız, rolunuz (müəllim, şagird və ya qurum əməkdaşı), parolunuz (yalnız heş formasında saxlanılır) və təqdim etdiyiniz halda məktəb və ya qurumunuzun adı.`,
-              ru: `**Данные аккаунта.** Ваше имя, адрес электронной почты, роль (учитель, ученик или сотрудник организации), пароль (хранится только в хешированном виде) и, если вы их указываете, название вашей школы или организации.`,
+              en: `**Account information.** Your name, email address, role, and password (stored only in hashed form). If you sign in with Google, we receive your name, email address and Google account identifier from Google; we never see your Google password.`,
+              az: `**Hesab məlumatları.** Adınız, e-poçt ünvanınız, rolunuz və parolunuz (yalnız heş formasında saxlanılır). Google ilə daxil olsanız, Google-dan adınızı, e-poçt ünvanınızı və Google hesab identifikatorunuzu alırıq; Google parolunuzu heç vaxt görmürük.`,
+              ru: `**Данные аккаунта.** Ваше имя, адрес электронной почты, роль и пароль (хранится только в хешированном виде). Если вы входите через Google, мы получаем от Google ваше имя, адрес электронной почты и идентификатор аккаунта Google; ваш пароль Google мы никогда не видим.`,
             },
             {
-              en: `**Teacher profile and CV.** If you build a public profile, the headline, biography, subjects, location, profile photo, and any CV/résumé file you upload. A CV you upload can be viewed and downloaded by organizations you apply to.`,
-              az: `**Müəllim profili və CV.** Açıq profil yaratdığınız halda: başlıq, bioqrafiya, fənlər, məkan, profil şəkli və yüklədiyiniz CV/tərcümeyi-hal faylı. Yüklədiyiniz CV müraciət etdiyiniz qurumlar tərəfindən baxıla və yüklənə bilər.`,
-              ru: `**Профиль учителя и резюме.** Если вы создаёте публичный профиль – заголовок, биография, предметы, местоположение, фотография профиля и загруженный вами файл резюме (CV). Загруженное резюме могут просматривать и скачивать организации, в которые вы подаёте заявку.`,
+              en: `**Teacher profile.** If you open a public profile: your name, photo, headline, biography, subjects, programmes and grades, city and district, lesson formats and prices, work experience, certificates, an optional CV, and your contact details (a phone number is required; WhatsApp, Telegram, email and social links are optional).`,
+              az: `**Müəllim profili.** Açıq profil açsanız: adınız, şəkliniz, başlıq, bioqrafiya, fənlər, proqramlar və siniflər, şəhər və rayon, dərs formatları və qiymətlər, iş təcrübəsi, sertifikatlar, istəyə bağlı CV və əlaqə məlumatlarınız (telefon nömrəsi tələb olunur; WhatsApp, Telegram, e-poçt və sosial şəbəkə keçidləri istəyə bağlıdır).`,
+              ru: `**Профиль учителя.** Если вы открываете публичный профиль: ваше имя, фото, заголовок, биография, предметы, программы и классы, город и район, форматы и цены уроков, опыт работы, сертификаты, необязательное резюме (CV) и ваши контактные данные (номер телефона обязателен; WhatsApp, Telegram, e-mail и ссылки на соцсети – по желанию).`,
             },
             {
-              en: `**Roster and student information.** Teachers may add students to a roster, including a student's name, email, phone number, and notes, and may create classes that students join with a code.`,
-              az: `**Siyahı və şagird məlumatları.** Müəllimlər şagirdləri siyahıya əlavə edə bilər – şagirdin adı, e-poçtu, telefon nömrəsi və qeydlər daxil olmaqla – və şagirdlərin kodla qoşulduğu siniflər yarada bilər.`,
-              ru: `**Список и данные учеников.** Учителя могут добавлять учеников в список – включая имя, электронную почту, номер телефона и заметки – и создавать классы, к которым ученики присоединяются по коду.`,
+              en: `**Educational content.** The materials you upload (photos, PDFs, documents, slides or text), the tests, homework, questions, answer keys, figures and materials you create or edit, and what you share with others.`,
+              az: `**Tədris məzmunu.** Yüklədiyiniz materiallar (şəkillər, PDF-lər, sənədlər, slaydlar və ya mətn), yaratdığınız və ya redaktə etdiyiniz testlər, ev tapşırıqları, suallar, cavab açarları, fiqurlar və materiallar, habelə başqaları ilə paylaşdıqlarınız.`,
+              ru: `**Учебный контент.** Загружаемые вами материалы (фото, PDF, документы, слайды или текст), создаваемые или редактируемые вами тесты, домашние задания, вопросы, ключи ответов, рисунки и материалы, а также то, чем вы делитесь с другими.`,
             },
             {
-              en: `**Educational content.** The teaching materials you upload (photos, PDFs, slides, documents, or text), the exams, questions, answer keys, and materials generated or edited on the platform, and items shared to a class or an organization library.`,
-              az: `**Tədris məzmunu.** Yüklədiyiniz tədris materialları (şəkillər, PDF-lər, slaydlar, sənədlər və ya mətn), platformada yaradılan və ya redaktə edilən imtahanlar, suallar, cavab açarları və materiallar, habelə sinfə və ya qurum kitabxanasına paylaşılan elementlər.`,
-              ru: `**Учебный контент.** Загружаемые вами учебные материалы (фотографии, PDF, слайды, документы или текст), созданные или отредактированные на платформе экзамены, вопросы, ключи ответов и материалы, а также элементы, которыми вы делитесь с классом или библиотекой организации.`,
+              en: `**Test answers.** When a student takes a test shared by a teacher: the name they enter, their answers, their score and the time taken. To keep tests fair, the teacher also sees simple signals of how the test was taken – for example, switching to another tab or app, time away from the test, pasting text, or leaving full screen. A random device identifier and the answers in progress are kept in the student's browser so that a test is not lost on reload.`,
+              az: `**Test cavabları.** Şagird müəllimin paylaşdığı testi həll etdikdə: daxil etdiyi ad, cavabları, balı və sərf etdiyi vaxt. Testlərin ədalətli olması üçün müəllim testin necə həll olunduğuna dair sadə siqnalları da görür – məsələn, başqa vərəqə və ya tətbiqə keçid, testdən kənarda keçən vaxt, mətnin yapışdırılması və ya tam ekrandan çıxış. Səhifə yenilənəndə test itməsin deyə təsadüfi cihaz identifikatoru və yarımçıq cavablar şagirdin brauzerində saxlanılır.`,
+              ru: `**Ответы на тесты.** Когда ученик проходит тест, которым поделился учитель: введённое им имя, его ответы, балл и затраченное время. Чтобы тесты были честными, учитель также видит простые сигналы о том, как проходил тест, – например, переход на другую вкладку или в другое приложение, время вне теста, вставку текста или выход из полноэкранного режима. Случайный идентификатор устройства и ответы в процессе хранятся в браузере ученика, чтобы тест не терялся при перезагрузке.`,
             },
             {
-              en: `**Homework and quiz submissions.** Answers, scores, and any AI-assisted feedback and grades. A quiz shared by link can be taken without an account; in that case the student submits a name and their answers.`,
-              az: `**Ev tapşırığı və test cavabları.** Cavablar, ballar və AI-nin köməyi ilə verilən rəy və qiymətlər. Keçid ilə paylaşılan test hesab olmadan həll edilə bilər; bu halda şagird ad və cavablarını təqdim edir.`,
-              ru: `**Ответы на домашние задания и тесты.** Ответы, баллы и любые отзывы и оценки, сформированные с помощью ИИ. Тест, которым поделились по ссылке, можно пройти без аккаунта; в этом случае ученик указывает имя и свои ответы.`,
+              en: `**Photo checks.** When a teacher photographs students' written work to have it checked, we store the photos, the name written on the paper as it was read, the answers read from it, and the result.`,
+              az: `**Şəkil ilə yoxlama.** Müəllim yoxlanılması üçün şagirdlərin yazılı işlərinin şəklini çəkdikdə, şəkilləri, vərəqdə yazılmış və oxunmuş adı, vərəqdən oxunan cavabları və nəticəni saxlayırıq.`,
+              ru: `**Проверка по фото.** Когда учитель фотографирует письменные работы учеников для проверки, мы храним фотографии, имя, написанное на листе (в том виде, в каком оно распознано), распознанные ответы и результат.`,
             },
             {
-              en: `**Organization data.** Membership, roles, approval status, and the organization's profile, logo, and location.`,
-              az: `**Qurum məlumatları.** Üzvlük, rollar, təsdiq statusu, habelə qurumun profili, loqosu və məkanı.`,
-              ru: `**Данные организации.** Членство, роли, статус подтверждения, а также профиль, логотип и местоположение организации.`,
+              en: `**Class and organization data**, where these features are available: class lists (a student's name and, if the teacher adds them, email, phone and notes), membership and roles, organization profiles and logos, job posts and applications.`,
+              az: `**Sinif və qurum məlumatları** – bu funksiyalar mövcud olduqda: sinif siyahıları (şagirdin adı və müəllim əlavə etdikdə e-poçt, telefon və qeydlər), üzvlük və rollar, qurum profilləri və loqoları, vakansiya elanları və müraciətlər.`,
+              ru: `**Данные классов и организаций** – там, где эти функции доступны: списки классов (имя ученика и, если учитель их добавит, e-mail, телефон и заметки), членство и роли, профили и логотипы организаций, объявления о вакансиях и заявки.`,
             },
             {
-              en: `**Jobs and applications.** Job posts and, when you apply, your application (cover message and status) together with the profile and CV you have chosen to share.`,
-              az: `**Vakansiyalar və müraciətlər.** Vakansiya elanları və müraciət etdiyiniz zaman müraciətiniz (müşayiət mesajı və status), habelə paylaşmağı seçdiyiniz profil və CV.`,
-              ru: `**Вакансии и заявки.** Объявления о вакансиях и – когда вы откликаетесь – ваша заявка (сопроводительное сообщение и статус) вместе с профилем и резюме, которыми вы решили поделиться.`,
+              en: `**Usage and technical data.** Server logs, the time of your last activity, the IP address and browser of your last visit and of your active sign-in sessions, your credit balance and its history, and our site analytics (see section 14).`,
+              az: `**İstifadə və texniki məlumatlar.** Server jurnalları, son fəaliyyət vaxtınız, son ziyarətinizin və aktiv giriş sessiyalarınızın IP ünvanı və brauzeri, kredit balansınız və onun tarixçəsi, habelə sayt analitikamız (14-cü bölməyə baxın).`,
+              ru: `**Данные об использовании и технические данные.** Журналы сервера, время вашей последней активности, IP-адрес и браузер вашего последнего визита и активных сессий входа, баланс кредитов и его история, а также наша аналитика сайта (см. раздел 14).`,
             },
             {
-              en: `**Transaction records.** Records of paid features you obtain (such as premium placement or an organization plan), including the amount in AZN, the purpose, and the date. We do not collect or store payment card details.`,
-              az: `**Ödəniş qeydləri.** Əldə etdiyiniz ödənişli funksiyaların (məsələn, premium yerləşdirmə və ya qurum planı) qeydləri – AZN ilə məbləğ, məqsəd və tarix daxil olmaqla. Biz ödəniş kartı məlumatlarını toplamır və saxlamırıq.`,
-              ru: `**Записи об операциях.** Записи о приобретённых вами платных функциях (например, премиум-размещение или план организации), включая сумму в AZN, назначение и дату. Мы не собираем и не храним данные платёжных карт.`,
-            },
-            {
-              en: `**Usage and technical data.** Log records, IP address, device and browser information, your credit balance, and activity timestamps that we need to operate, secure, and support the service.`,
-              az: `**İstifadə və texniki məlumatlar.** Xidməti işlətmək, qorumaq və dəstəkləmək üçün lazım olan jurnal qeydləri, IP ünvanı, cihaz və brauzer məlumatları, kredit balansınız və fəaliyyət vaxt möhürləri.`,
-              ru: `**Данные об использовании и технические данные.** Журналы, IP-адрес, сведения об устройстве и браузере, ваш баланс кредитов и отметки времени действий, которые необходимы для работы, защиты и поддержки сервиса.`,
-            },
-            {
-              en: `**Communications.** Messages you send us, for example support requests.`,
-              az: `**Yazışmalar.** Bizə göndərdiyiniz mesajlar, məsələn, dəstək sorğuları.`,
-              ru: `**Обращения.** Сообщения, которые вы нам направляете, например запросы в поддержку.`,
+              en: `**Communications.** Messages you send us, for example by email or WhatsApp.`,
+              az: `**Yazışmalar.** Bizə göndərdiyiniz mesajlar, məsələn, e-poçt və ya WhatsApp vasitəsilə.`,
+              ru: `**Обращения.** Сообщения, которые вы нам отправляете, например по e-mail или в WhatsApp.`,
             },
           ],
         },
@@ -282,29 +272,29 @@ export const privacyDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `Provide the platform – generate exams and homework, grade quizzes, and store your content so you can edit, export, and reuse it.`,
-              az: `Platformanı təmin etmək – imtahan və ev tapşırıqları yaratmaq, testləri qiymətləndirmək və məzmununuzu saxlamaq ki, onu redaktə edə, ixrac edə və yenidən istifadə edə biləsiniz.`,
-              ru: `предоставлять платформу – создавать экзамены и домашние задания, проверять тесты и хранить ваш контент, чтобы вы могли его редактировать, экспортировать и повторно использовать;`,
+              en: `Provide the platform – prepare tests, homework and materials, check answers and photographed work, and store your content so you can edit, download and reuse it.`,
+              az: `Platformanı təmin etmək – test, ev tapşırığı və materiallar hazırlamaq, cavabları və şəkli çəkilmiş işləri yoxlamaq, məzmununuzu saxlamaq ki, onu redaktə edə, yükləyə və yenidən istifadə edə biləsiniz.`,
+              ru: `предоставлять платформу – готовить тесты, домашние задания и материалы, проверять ответы и сфотографированные работы, хранить ваш контент, чтобы вы могли его редактировать, скачивать и использовать повторно;`,
             },
             {
-              en: `Run classes, rosters, calendars, and organization libraries.`,
-              az: `Sinifləri, şagird siyahılarını, təqvimləri və qurum kitabxanalarını işlətmək.`,
-              ru: `обеспечивать работу классов, списков учеников, календарей и библиотек организаций;`,
+              en: `Show teacher profiles in the public directory, and show a teacher's contact details to visitors who ask for them.`,
+              az: `Müəllim profillərini açıq kataloqda göstərmək və müəllimin əlaqə məlumatlarını onları soruşan ziyarətçilərə göstərmək.`,
+              ru: `показывать профили учителей в публичном каталоге и показывать контактные данные учителя посетителям, которые их запрашивают;`,
             },
             {
-              en: `Publish teacher profiles in the directory and operate the job board and applications, where you choose to use those features.`,
-              az: `Bu funksiyalardan istifadə etməyi seçdiyiniz halda müəllim profillərini kataloqda göstərmək və vakansiya lövhəsi ilə müraciətləri işlətmək.`,
-              ru: `публиковать профили учителей в каталоге и обеспечивать работу доски вакансий и заявок, если вы решите пользоваться этими функциями;`,
+              en: `Maintain your account and its credit balance.`,
+              az: `Hesabınızı və onun kredit balansını saxlamaq.`,
+              ru: `вести ваш аккаунт и его баланс кредитов;`,
             },
             {
-              en: `Maintain your account, track your credit balance, and record transactions for accounting.`,
-              az: `Hesabınızı saxlamaq, kredit balansınızı izləmək və mühasibat üçün əməliyyatları qeyd etmək.`,
-              ru: `вести ваш аккаунт, отслеживать баланс кредитов и фиксировать операции для бухгалтерского учёта;`,
+              en: `Send you emails about your account – verification, password reset, account closure – and short notices about your profile or offers you take part in, such as the founding teachers offer.`,
+              az: `Hesabınızla bağlı e-poçtlar göndərmək – təsdiq, parolun bərpası, hesabın bağlanması – habelə profiliniz və ya iştirak etdiyiniz təkliflər (məsələn, ilk müəllimlər təklifi) barədə qısa bildirişlər.`,
+              ru: `отправлять вам письма об аккаунте – подтверждение, сброс пароля, закрытие аккаунта – и короткие уведомления о вашем профиле или о предложениях, в которых вы участвуете, например о предложении для первых учителей;`,
             },
             {
-              en: `Communicate with you about your account, security, and support.`,
-              az: `Hesabınız, təhlükəsizlik və dəstək barədə sizinlə əlaqə saxlamaq.`,
-              ru: `связываться с вами по вопросам аккаунта, безопасности и поддержки;`,
+              en: `Understand how our websites are used, in aggregate, so we can improve them.`,
+              az: `Saytlarımızın necə istifadə olunduğunu ümumi şəkildə anlamaq ki, onları təkmilləşdirə bilək.`,
+              ru: `понимать в обобщённом виде, как используются наши сайты, чтобы улучшать их;`,
             },
             {
               en: `Keep the service secure, prevent abuse, and comply with our legal obligations.`,
@@ -315,16 +305,16 @@ export const privacyDoc: LegalDocContent = {
         },
         {
           p: {
-            en: `**Payments.** Paid features are currently arranged directly with us, and we record only the amount and purpose of each transaction. We do not collect or store your payment card details on our systems. If we introduce online card payments in future, they will be handled by a third-party payment provider under its own terms, and we will update this policy.`,
-            az: `**Ödənişlər.** Ödənişli funksiyalar hazırda birbaşa bizimlə razılaşdırılır və biz yalnız hər əməliyyatın məbləğini və məqsədini qeyd edirik. Ödəniş kartı məlumatlarınızı sistemlərimizdə toplamır və saxlamırıq. Gələcəkdə onlayn kart ödənişləri təqdim etsək, bunlar üçüncü tərəf ödəniş provayderi tərəfindən onun öz şərtləri əsasında idarə olunacaq və biz bu siyasəti yeniləyəcəyik.`,
-            ru: `**Платежи.** Платные функции сейчас оформляются напрямую с нами, и мы фиксируем только сумму и назначение каждой операции. Мы не собираем и не храним данные ваших платёжных карт в наших системах. Если в будущем мы введём онлайн-оплату картой, она будет осуществляться сторонним платёжным провайдером на его собственных условиях, и мы обновим настоящую политику.`,
+            en: `**Payments.** ${B} does not take payments at the moment, and we do not collect or store payment card details. If we introduce paid features, payments will be handled by a payment provider under its own terms, and we will update this policy before then.`,
+            az: `**Ödənişlər.** ${B} hazırda ödəniş qəbul etmir və biz ödəniş kartı məlumatlarını toplamır və saxlamırıq. Ödənişli funksiyalar təqdim etsək, ödənişlər ödəniş provayderi tərəfindən onun öz şərtləri əsasında aparılacaq və biz bundan əvvəl bu siyasəti yeniləyəcəyik.`,
+            ru: `**Платежи.** ${B} сейчас не принимает платежи, и мы не собираем и не храним данные платёжных карт. Если мы введём платные функции, платежи будет обрабатывать платёжный провайдер на своих условиях, и мы заранее обновим настоящую политику.`,
           },
         },
         {
           p: {
-            en: `We do not sell your personal data, and we do not use it for third-party advertising or to build marketing profiles.`,
-            az: `Biz fərdi məlumatlarınızı satmırıq və onları üçüncü tərəf reklamı üçün və ya marketinq profilləri qurmaq üçün istifadə etmirik.`,
-            ru: `Мы не продаём ваши персональные данные и не используем их для сторонней рекламы или создания маркетинговых профилей.`,
+            en: `We do not sell your personal data, and we do not use it for advertising or to build marketing profiles.`,
+            az: `Biz fərdi məlumatlarınızı satmırıq və onları reklam üçün və ya marketinq profilləri qurmaq üçün istifadə etmirik.`,
+            ru: `Мы не продаём ваши персональные данные и не используем их для рекламы или создания маркетинговых профилей.`,
           },
         },
       ],
@@ -352,16 +342,49 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Some features rely on artificial intelligence. To generate questions, the teaching materials and prompts you provide are sent to a third-party AI provider, and to grade open-ended answers, the questions and the submitted answers are sent to that provider. The content is shared only to produce the requested result. We encourage you not to upload personal or sensitive information that is not needed for the exam or assignment.`,
-            az: `Bəzi funksiyalar süni intellektə əsaslanır. Sualları yaratmaq üçün təqdim etdiyiniz tədris materialları və göstərişlər üçüncü tərəf AI provayderinə göndərilir, açıq tipli cavabları qiymətləndirmək üçün isə suallar və təqdim olunan cavablar həmin provayderə göndərilir. Məzmun yalnız istənilən nəticəni almaq üçün paylaşılır. İmtahan və ya tapşırıq üçün lazım olmayan şəxsi və ya həssas məlumatları yükləməməyinizi tövsiyə edirik.`,
-            ru: `Некоторые функции работают на основе искусственного интеллекта. Для создания вопросов предоставляемые вами учебные материалы и запросы отправляются стороннему поставщику ИИ, а для проверки развёрнутых ответов этому поставщику отправляются вопросы и присланные ответы. Контент передаётся только для получения запрошенного результата. Рекомендуем не загружать персональную или чувствительную информацию, которая не нужна для экзамена или задания.`,
+            en: `Several features use artificial intelligence. We send the AI provider only what a task needs:`,
+            az: `Bir sıra funksiyalar süni intellektdən istifadə edir. AI provayderinə yalnız tapşırıq üçün lazım olanı göndəririk:`,
+            ru: `Ряд функций использует искусственный интеллект. Поставщику ИИ мы передаём только то, что нужно для задачи:`,
+          },
+        },
+        {
+          ul: [
+            {
+              en: `**Preparing tests and materials:** your request, the materials you attach, and relevant passages from official school textbooks.`,
+              az: `**Test və material hazırlamaq üçün:** sorğunuz, əlavə etdiyiniz materiallar və rəsmi məktəb dərsliklərindən uyğun hissələr.`,
+              ru: `**Подготовка тестов и материалов:** ваш запрос, прикреплённые материалы и подходящие фрагменты официальных школьных учебников;`,
+            },
+            {
+              en: `**Checking open answers:** the question, the answer key, and the student's answer.`,
+              az: `**Açıq cavabları yoxlamaq üçün:** sual, cavab açarı və şagirdin cavabı.`,
+              ru: `**Проверка развёрнутых ответов:** вопрос, ключ ответа и ответ ученика;`,
+            },
+            {
+              en: `**Photo checks:** the photos of the student's paper, together with the questions and the answer key. The AI reads the answers and the name written on the paper.`,
+              az: `**Şəkil ilə yoxlama:** şagirdin vərəqinin şəkilləri, suallar və cavab açarı ilə birlikdə. AI cavabları və vərəqdə yazılmış adı oxuyur.`,
+              ru: `**Проверка по фото:** фотографии листа ученика вместе с вопросами и ключом ответов. ИИ распознаёт ответы и имя, написанное на листе.`,
+            },
+          ],
+        },
+        {
+          p: {
+            en: `We use OpenRouter, which passes these requests to the AI model provider – currently Google's Gemini models. The data is sent only to produce the requested result. Please do not include personal or sensitive information that the test or task does not need.`,
+            az: `Biz OpenRouter-dən istifadə edirik; o, bu sorğuları AI model provayderinə – hazırda Google-un Gemini modellərinə – ötürür. Məlumat yalnız istənilən nəticəni almaq üçün göndərilir. Xahiş edirik test və ya tapşırıq üçün lazım olmayan şəxsi və ya həssas məlumatları daxil etməyin.`,
+            ru: `Мы используем OpenRouter, который передаёт эти запросы поставщику моделей ИИ – сейчас это модели Gemini от Google. Данные передаются только для получения запрошенного результата. Пожалуйста, не включайте персональную или чувствительную информацию, которая не нужна для теста или задания.`,
           },
         },
         {
           p: {
-            en: `AI-generated questions, answer keys, feedback, and grades may contain errors and should be reviewed. Automated grading is **assistive**: a teacher can review and change any result, so it does not amount to a decision based solely on automated processing.`,
-            az: `AI tərəfindən yaradılan suallar, cavab açarları, rəy və qiymətlər səhvlər ehtiva edə bilər və nəzərdən keçirilməlidir. Avtomatlaşdırılmış qiymətləndirmə **köməkçi xarakter daşıyır**: müəllim istənilən nəticəni yoxlaya və dəyişdirə bilər, buna görə də bu, yalnız avtomatlaşdırılmış emala əsaslanan qərar sayılmır.`,
-            ru: `Сгенерированные ИИ вопросы, ключи ответов, отзывы и оценки могут содержать ошибки и подлежат проверке. Автоматическая проверка носит **вспомогательный характер**: учитель может проверить и изменить любой результат, поэтому она не является решением, основанным исключительно на автоматизированной обработке.`,
+            en: `To add pictures to questions, we send short search words taken from the question (never a person's data) to an image search – Google Images through Serper, or Openverse – and save the chosen picture on our own servers, so students' devices never contact those services.`,
+            az: `Suallara şəkil əlavə etmək üçün sualdan götürülmüş qısa axtarış sözlərini (heç vaxt şəxsi məlumat deyil) şəkil axtarışına – Serper vasitəsilə Google Images və ya Openverse – göndəririk və seçilmiş şəkli öz serverlərimizdə saxlayırıq; beləliklə, şagirdlərin cihazları bu xidmətlərlə əlaqə qurmur.`,
+            ru: `Чтобы добавить картинки к вопросам, мы отправляем короткие поисковые слова из вопроса (никогда не персональные данные) в поиск изображений – Google Images через Serper или Openverse – и сохраняем выбранную картинку на наших серверах, поэтому устройства учеников не обращаются к этим сервисам.`,
+          },
+        },
+        {
+          p: {
+            en: `AI-made questions, answer keys, readings of photographed work, and grades may contain errors and should be reviewed. AI checking is **assistive**: the teacher sees and can change every result, so it is not a decision based solely on automated processing.`,
+            az: `AI tərəfindən hazırlanan suallar, cavab açarları, şəkli çəkilmiş işlərin oxunuşu və qiymətlər səhv ola bilər və nəzərdən keçirilməlidir. AI ilə yoxlama **köməkçi xarakter daşıyır**: müəllim hər nəticəni görür və dəyişə bilər, buna görə də bu, yalnız avtomatlaşdırılmış emala əsaslanan qərar deyil.`,
+            ru: `Созданные ИИ вопросы, ключи ответов, распознавание сфотографированных работ и оценки могут содержать ошибки и подлежат проверке. Проверка с помощью ИИ носит **вспомогательный характер**: учитель видит и может изменить любой результат, поэтому это не решение, основанное исключительно на автоматизированной обработке.`,
           },
         },
       ],
@@ -383,59 +406,81 @@ export const privacyDoc: LegalDocContent = {
         },
         {
           p: {
-            en: `**Within the platform, by design.** Content is shared according to how you use the features – for example, a quiz you share is visible to the students you share it with; a class or organization library is visible to its members; a job application you submit is shared with the organization that posted the job; and organization administrators can see their members.`,
-            az: `**Platforma daxilində, dizayn gərəyi.** Məzmun funksiyalardan necə istifadə etdiyinizə uyğun paylaşılır – məsələn, paylaşdığınız test onu paylaşdığınız şagirdlərə görünür; sinif və ya qurum kitabxanası onun üzvlərinə görünür; təqdim etdiyiniz vakansiya müraciəti vakansiyanı yerləşdirən quruma ötürülür; qurum administratorları isə öz üzvlərini görə bilər.`,
-            ru: `**Внутри платформы, по её устройству.** Контент передаётся в зависимости от того, как вы используете функции: например, тест, которым вы делитесь, виден ученикам, которым вы его отправили; библиотека класса или организации видна её участникам; поданная вами заявка на вакансию передаётся организации, разместившей вакансию; а администраторы организации видят её участников.`,
+            en: `**Within the platform, by design.** A test you share can be opened by the students you give the link to; the answers and results go to the teacher who shared it; a published profile is visible to visitors (see section 8); and, where available, a class or organization library is visible to its members and a job application to the organization that posted the job.`,
+            az: `**Platforma daxilində, dizayn gərəyi.** Paylaşdığınız testi keçidi verdiyiniz şagirdlər aça bilər; cavablar və nəticələr testi paylaşan müəllimə gedir; açılmış profil ziyarətçilərə görünür (8-ci bölməyə baxın); mövcud olduqda isə sinif və ya qurum kitabxanası onun üzvlərinə, vakansiya müraciəti isə vakansiyanı yerləşdirən quruma görünür.`,
+            ru: `**Внутри платформы, по её устройству.** Тест, которым вы поделились, могут открыть ученики, которым вы дали ссылку; ответы и результаты получает учитель, поделившийся тестом; открытый профиль виден посетителям (см. раздел 8); а там, где это доступно, библиотека класса или организации видна её участникам, а заявка на вакансию – организации, разместившей вакансию.`,
           },
         },
         {
           p: {
-            en: `**Service providers (subprocessors).** We use trusted providers that process data on our behalf and under our instructions:`,
-            az: `**Xidmət provayderləri (alt-emalçılar).** Məlumatları bizim adımızdan və göstərişlərimizlə emal edən etibarlı provayderlərdən istifadə edirik:`,
-            ru: `**Поставщики услуг (субобработчики).** Мы используем доверенных поставщиков, которые обрабатывают данные от нашего имени и по нашим указаниям:`,
+            en: `**Service providers.** We use providers that process data on our behalf and on our instructions:`,
+            az: `**Xidmət provayderləri.** Məlumatları bizim adımızdan və göstərişlərimizlə emal edən provayderlərdən istifadə edirik:`,
+            ru: `**Поставщики услуг.** Мы используем поставщиков, которые обрабатывают данные от нашего имени и по нашим указаниям:`,
           },
         },
         {
           ul: [
             {
-              en: `**OpenRouter** and the AI model providers it routes to (currently Google, for the Gemini models) – generating questions from uploaded material and grading open-ended answers.`,
-              az: `**OpenRouter** və onun yönləndirdiyi AI model provayderləri (hazırda Gemini modelləri üçün Google) – yüklənmiş materialdan sualların yaradılması və açıq tipli cavabların qiymətləndirilməsi.`,
-              ru: `**OpenRouter** и поставщики ИИ-моделей, к которым он направляет запросы (сейчас Google, для моделей Gemini) – создание вопросов из загруженных материалов и проверка развёрнутых ответов.`,
+              en: `**Hetzner** (Germany) – the servers that run ${B}, its database, and the files you upload.`,
+              az: `**Hetzner** (Almaniya) – ${B}-ni işlədən serverlər, onun məlumat bazası və yüklədiyiniz fayllar.`,
+              ru: `**Hetzner** (Германия) – серверы, на которых работает ${B}, его база данных и загружаемые вами файлы.`,
             },
             {
-              en: `**Cloudflare (R2 object storage)** – storing uploaded files (materials, images, PDFs, profile photos, CVs, organization logos) and encrypted backups.`,
-              az: `**Cloudflare (R2 obyekt saxlama)** – yüklənmiş faylların (materiallar, şəkillər, PDF-lər, profil şəkilləri, CV-lər, qurum loqoları) və şifrələnmiş ehtiyat nüsxələrin saxlanması.`,
-              ru: `**Cloudflare (объектное хранилище R2)** – хранение загруженных файлов (материалы, изображения, PDF, фотографии профиля, резюме, логотипы организаций) и зашифрованных резервных копий.`,
+              en: `**Cloudflare** – nightly backups (R2 storage) and our domain name system.`,
+              az: `**Cloudflare** – gecəlik ehtiyat nüsxələr (R2 yaddaşı) və domen adları sistemimiz.`,
+              ru: `**Cloudflare** – ночные резервные копии (хранилище R2) и система доменных имён.`,
             },
             {
-              en: `**Resend** – sending account, verification, and notification emails.`,
-              az: `**Resend** – hesab, təsdiq və bildiriş e-poçtlarının göndərilməsi.`,
-              ru: `**Resend** – отправка писем об аккаунте, подтверждении и уведомлениях.`,
+              en: `**Vercel** – hosting our websites; it also gives us the coarse location used in our site analytics.`,
+              az: `**Vercel** – saytlarımızın hostinqi; sayt analitikamızda istifadə olunan təxmini məkanı da o verir.`,
+              ru: `**Vercel** – хостинг наших сайтов; он же определяет приблизительное местоположение для нашей аналитики сайта.`,
             },
             {
-              en: `**DigitalOcean** – cloud hosting for our application servers and database.`,
-              az: `**DigitalOcean** – tətbiq serverlərimiz və verilənlər bazası üçün bulud hostinqi.`,
-              ru: `**DigitalOcean** – облачный хостинг для наших серверов приложения и базы данных.`,
+              en: `**OpenRouter** and the AI model provider it routes to (currently **Google**, Gemini models) – the AI features described in section 6.`,
+              az: `**OpenRouter** və onun yönləndirdiyi AI model provayderi (hazırda **Google**, Gemini modelləri) – 6-cı bölmədə təsvir olunan AI funksiyaları.`,
+              ru: `**OpenRouter** и поставщик моделей ИИ, к которому он направляет запросы (сейчас **Google**, модели Gemini), – функции ИИ, описанные в разделе 6.`,
             },
             {
-              en: `**Optical character recognition providers (e.g. Mistral, Cloudflare), where used** – extracting text from scanned PDFs when that feature is used.`,
-              az: `**Optik simvol tanıma provayderləri (məsələn, Mistral, Cloudflare), istifadə olunduqda** – həmin funksiya istifadə edildikdə skan edilmiş PDF-lərdən mətnin çıxarılması.`,
-              ru: `**Поставщики оптического распознавания символов (например, Mistral, Cloudflare), при использовании** – извлечение текста из отсканированных PDF, когда используется эта функция.`,
+              en: `**Resend** – sending our emails.`,
+              az: `**Resend** – e-poçtlarımızın göndərilməsi.`,
+              ru: `**Resend** – отправка наших писем.`,
+            },
+            {
+              en: `**Google** – "Sign in with Google", if you choose it.`,
+              az: `**Google** – seçdiyiniz halda "Google ilə daxil ol".`,
+              ru: `**Google** – «Войти через Google», если вы его выбираете.`,
+            },
+            {
+              en: `**Serper** and **Openverse** – picture search for questions; they receive search words only.`,
+              az: `**Serper** və **Openverse** – suallar üçün şəkil axtarışı; onlar yalnız axtarış sözlərini alır.`,
+              ru: `**Serper** и **Openverse** – поиск картинок для вопросов; они получают только поисковые слова.`,
+            },
+            {
+              en: `**CodeCogs** – drawing math formulas as images for downloaded files; it receives the formula only.`,
+              az: `**CodeCogs** – yüklənən fayllar üçün riyazi düsturların şəklə çevrilməsi; o, yalnız düsturu alır.`,
+              ru: `**CodeCogs** – отрисовка математических формул в виде изображений для скачиваемых файлов; он получает только формулу.`,
             },
           ],
         },
         {
           p: {
+            en: `The math editor loads its fonts from jsDelivr, a public content network, which, like any website, sees your device's IP address.`,
+            az: `Riyazi redaktor şriftlərini açıq məzmun şəbəkəsi olan jsDelivr-dən yükləyir; o, hər bir sayt kimi cihazınızın IP ünvanını görür.`,
+            ru: `Редактор формул загружает шрифты из jsDelivr – публичной сети доставки контента, которая, как и любой сайт, видит IP-адрес вашего устройства.`,
+          },
+        },
+        {
+          p: {
             en: `**Legal and safety.** We may disclose information where required by law, to respond to lawful requests from public authorities, or to protect the rights, safety, and security of our users, the public, or ${B}.`,
-            az: `**Hüquq və təhlükəsizlik.** Qanunla tələb olunduqda, dövlət orqanlarının qanuni sorğularına cavab vermək üçün və ya istifadəçilərimizin, ictimaiyyətin və ya ${B}-in hüquqlarını və təhlükəsizliyini qorumaq üçün məlumatı açıqlaya bilərik.`,
-            ru: `**Право и безопасность.** Мы можем раскрывать информацию, когда это требуется по закону, для ответа на законные запросы государственных органов или для защиты прав, безопасности и защищённости наших пользователей, общества или ${B}.`,
+            az: `**Hüquqi və təhlükəsizlik səbəbləri.** Qanunla tələb olunduqda, dövlət orqanlarının qanuni sorğularına cavab vermək və ya istifadəçilərimizin, cəmiyyətin və ya ${B}-nin hüquqlarını, təhlükəsizliyini qorumaq üçün məlumatları açıqlaya bilərik.`,
+            ru: `**Правовые причины и безопасность.** Мы можем раскрыть информацию, если этого требует закон, для ответа на законные запросы государственных органов или для защиты прав и безопасности наших пользователей, общества или ${B}.`,
           },
         },
         {
           p: {
             en: `**Business transfers.** If ${B} is involved in a merger, acquisition, or sale of assets, your information may be transferred as part of that transaction, subject to this policy.`,
-            az: `**Biznesin ötürülməsi.** ${B} birləşmə, satınalma və ya aktivlərin satışında iştirak edərsə, məlumatlarınız bu əməliyyatın bir hissəsi kimi bu siyasətə uyğun ötürülə bilər.`,
-            ru: `**Передача бизнеса.** Если ${B} участвует в слиянии, приобретении или продаже активов, ваша информация может быть передана в рамках такой сделки с соблюдением настоящей политики.`,
+            az: `**Biznesin ötürülməsi.** ${B} birləşmə, satınalma və ya aktivlərin satışında iştirak edərsə, məlumatlarınız bu siyasətə uyğun olaraq həmin əməliyyatın bir hissəsi kimi ötürülə bilər.`,
+            ru: `**Передача бизнеса.** Если ${B} участвует в слиянии, поглощении или продаже активов, ваша информация может быть передана в рамках такой сделки в соответствии с настоящей политикой.`,
           },
         },
       ],
@@ -450,9 +495,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Some information is public by design. A teacher profile you publish (including your name, headline, subjects, location, and photo) appears in the public teacher directory; job posts are public; and quizzes shared by link can be opened by anyone with the link. Please share only what you are comfortable making public, and do not include others' personal data without their permission.`,
-            az: `Bəzi məlumatlar dizayn gərəyi açıqdır. Açdığınız müəllim profili (adınız, başlıq, fənlər, məkan və şəkil daxil olmaqla) açıq müəllim kataloqunda görünür; vakansiya elanları açıqdır; keçidlə paylaşılan testləri isə keçidə malik hər kəs aça bilər. Xahiş edirik yalnız açıq etməkdə rahat olduğunuz məlumatları paylaşın və başqalarının şəxsi məlumatlarını icazələri olmadan daxil etməyin.`,
-            ru: `Часть информации является общедоступной по устройству сервиса. Публикуемый вами профиль учителя (включая имя, заголовок, предметы, местоположение и фото) отображается в публичном каталоге учителей; объявления о вакансиях общедоступны; а тесты, которыми поделились по ссылке, может открыть любой, у кого есть ссылка. Пожалуйста, публикуйте только то, что готовы сделать общедоступным, и не включайте персональные данные других людей без их разрешения.`,
+            en: `Some information is public by design. A teacher profile you open appears in the directory on jabish.az and can be found by search engines: your name, photo, headline, biography, subjects, programmes, city, lesson formats, prices, work experience and certificates, and your CV if you add one. Your contact details are not shown on the page itself: a visitor sees them after tapping "show contact". You can hide your profile at any time. A test shared by link can be opened by anyone who has the link. Please share only what you are comfortable making public, and do not include other people's personal data without their permission.`,
+            az: `Bəzi məlumatlar dizayn gərəyi açıqdır. Açdığınız müəllim profili jabish.az-dakı kataloqda görünür və axtarış sistemlərində tapıla bilər: adınız, şəkliniz, başlıq, bioqrafiya, fənlər, proqramlar, şəhər, dərs formatları, qiymətlər, iş təcrübəsi və sertifikatlar, habelə əlavə etsəniz CV-niz. Əlaqə məlumatlarınız səhifənin özündə göstərilmir: ziyarətçi onları "əlaqəni göstər" düyməsinə toxunduqdan sonra görür. Profilinizi istənilən vaxt gizlədə bilərsiniz. Keçid ilə paylaşılan testi keçidi olan hər kəs aça bilər. Xahiş edirik yalnız açıq olmasından narahat olmadığınız məlumatları paylaşın və başqalarının fərdi məlumatlarını onların icazəsi olmadan daxil etməyin.`,
+            ru: `Некоторая информация общедоступна по своей природе. Открытый вами профиль учителя отображается в каталоге на jabish.az и может находиться поисковыми системами: ваше имя, фото, заголовок, биография, предметы, программы, город, форматы уроков, цены, опыт работы и сертификаты, а также резюме, если вы его добавите. Ваши контакты на самой странице не показываются: посетитель видит их после нажатия «показать контакты». Вы можете скрыть профиль в любой момент. Тест, которым поделились по ссылке, может открыть любой, у кого есть ссылка. Пожалуйста, делитесь только тем, что готовы сделать общедоступным, и не указывайте персональные данные других людей без их разрешения.`,
           },
         },
       ],
@@ -467,9 +512,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Some of our providers are located outside the Republic of Azerbaijan (for example in the European Union and the United States). This means your personal data may be transferred to, and processed in, other countries. Where we transfer data internationally, we rely on your consent and on the transfer being necessary to provide the service, and we use providers that are bound by contract to protect the data and to process it only on our instructions.`,
-            az: `Provayderlərimizin bəziləri Azərbaycan Respublikasından kənarda yerləşir (məsələn, Avropa İttifaqında və Amerika Birləşmiş Ştatlarında). Bu o deməkdir ki, fərdi məlumatlarınız başqa ölkələrə ötürülə və orada emal edilə bilər. Məlumatı beynəlxalq səviyyədə ötürdükdə razılığınıza və ötürülmənin xidmətin göstərilməsi üçün zəruri olmasına istinad edirik, həmçinin məlumatı qorumaq və yalnız bizim göstərişlərimizlə emal etmək üçün müqavilə ilə bağlı olan provayderlərdən istifadə edirik.`,
-            ru: `Некоторые из наших поставщиков находятся за пределами Азербайджанской Республики (например, в Европейском союзе и США). Это означает, что ваши персональные данные могут передаваться и обрабатываться в других странах. При международной передаче данных мы опираемся на ваше согласие и на то, что передача необходима для предоставления сервиса, и используем поставщиков, которые по договору обязаны защищать данные и обрабатывать их только по нашим указаниям.`,
+            en: `Our servers are in Germany (European Union), and some of our providers are in the United States (for example OpenRouter, Google, Vercel, Resend and Cloudflare). This means your personal data is transferred to, and processed in, countries outside the Republic of Azerbaijan. We rely on your consent and on the transfer being necessary to provide the service, and we use providers that are bound by contract to protect the data and to process it only on our instructions.`,
+            az: `Serverlərimiz Almaniyada (Avropa İttifaqı) yerləşir, bəzi provayderlərimiz isə Amerika Birləşmiş Ştatlarındadır (məsələn, OpenRouter, Google, Vercel, Resend və Cloudflare). Bu o deməkdir ki, fərdi məlumatlarınız Azərbaycan Respublikasından kənar ölkələrə ötürülür və orada emal olunur. Biz sizin razılığınıza və ötürmənin xidmətin göstərilməsi üçün zəruri olmasına əsaslanırıq və məlumatları qorumaq və yalnız bizim göstərişlərimizlə emal etmək üçün müqavilə ilə bağlı olan provayderlərdən istifadə edirik.`,
+            ru: `Наши серверы находятся в Германии (Европейский союз), а некоторые поставщики – в США (например, OpenRouter, Google, Vercel, Resend и Cloudflare). Это означает, что ваши персональные данные передаются и обрабатываются за пределами Азербайджанской Республики. Мы опираемся на ваше согласие и на то, что передача необходима для предоставления сервиса, и используем поставщиков, которые по договору обязаны защищать данные и обрабатывать их только по нашим указаниям.`,
           },
         },
       ],
@@ -483,10 +528,44 @@ export const privacyDoc: LegalDocContent = {
       },
       blocks: [
         {
+          ul: [
+            {
+              en: `**Your account and content** – for as long as your account is open. When you delete an item, it is removed at once.`,
+              az: `**Hesabınız və məzmununuz** – hesabınız açıq olduğu müddətdə. Bir elementi sildikdə o, dərhal silinir.`,
+              ru: `**Ваш аккаунт и контент** – пока ваш аккаунт открыт. Удалённый вами элемент удаляется сразу.`,
+            },
+            {
+              en: `**Closing your account** – you can do it yourself at app.jabish.az/delete-account (or Settings → Security). The account is closed at once and everything in it is permanently deleted after 14 days; signing in during those 14 days cancels the deletion. A student's answers in another teacher's results are kept for that teacher without a link to your account.`,
+              az: `**Hesabın bağlanması** – bunu özünüz app.jabish.az/delete-account ünvanında (və ya Ayarlar → Təhlükəsizlik) edə bilərsiniz. Hesab dərhal bağlanır və içindəki hər şey 14 gündən sonra birdəfəlik silinir; həmin 14 gün ərzində daxil olmaq silinməni ləğv edir. Şagirdin başqa müəllimin nəticələrindəki cavabları həmin müəllim üçün hesabınızla əlaqəsiz saxlanılır.`,
+              ru: `**Закрытие аккаунта** – вы можете сделать это сами на app.jabish.az/delete-account (или «Настройки → Безопасность»). Аккаунт закрывается сразу, а всё в нём безвозвратно удаляется через 14 дней; вход в течение этих 14 дней отменяет удаление. Ответы ученика в результатах другого учителя сохраняются для этого учителя без связи с вашим аккаунтом.`,
+            },
+            {
+              en: `**Test answers and results** – for as long as the teacher keeps the test, or until the teacher's account is deleted.`,
+              az: `**Test cavabları və nəticələr** – müəllim testi saxladığı müddətdə və ya müəllimin hesabı silinənədək.`,
+              ru: `**Ответы и результаты тестов** – пока учитель хранит тест или до удаления аккаунта учителя.`,
+            },
+            {
+              en: `**Photos of students' work** – deleted automatically after 90 days; the results stay with the teacher.`,
+              az: `**Şagird işlərinin şəkilləri** – 90 gündən sonra avtomatik silinir; nəticələr müəllimdə qalır.`,
+              ru: `**Фотографии работ учеников** – автоматически удаляются через 90 дней; результаты остаются у учителя.`,
+            },
+            {
+              en: `**Backups** – nightly copies are kept for 30 days and then deleted.`,
+              az: `**Ehtiyat nüsxələr** – gecəlik nüsxələr 30 gün saxlanılır, sonra silinir.`,
+              ru: `**Резервные копии** – ночные копии хранятся 30 дней, затем удаляются.`,
+            },
+            {
+              en: `**Site analytics** – up to 2 years, in the pseudonymous form described in section 14.`,
+              az: `**Sayt analitikası** – 14-cü bölmədə təsvir olunan psevdonim formada 2 ilədək.`,
+              ru: `**Аналитика сайта** – до 2 лет, в псевдонимизированном виде, описанном в разделе 14.`,
+            },
+          ],
+        },
+        {
           p: {
-            en: `We keep your account information and content for as long as your account is active so that it remains available to you. When you delete a specific item, we remove it from our active systems; residual copies may remain in encrypted backups for a limited period before they are overwritten. We keep transaction records for as long as required by applicable accounting and tax law. When you close your account, we delete or anonymize your personal data within a reasonable period, except where we must retain limited records to comply with a legal obligation or to resolve disputes. You can delete your account yourself at app.jabish.az/delete-account (or Settings → Security). The account is closed at once and everything in it is permanently deleted after 14 days; signing in during those 14 days cancels the deletion.`,
-            az: `Hesab məlumatlarınızı və məzmununuzu hesabınız aktiv olduğu müddətdə saxlayırıq ki, sizin üçün əlçatan qalsın. Konkret bir elementi sildiyiniz zaman onu aktiv sistemlərimizdən çıxarırıq; qalıq nüsxələr üzərinə yazılana qədər müəyyən müddət şifrələnmiş ehtiyat nüsxələrdə qala bilər. Əməliyyat qeydlərini tətbiq olunan mühasibat və vergi qanunvericiliyinin tələb etdiyi müddətdə saxlayırıq. Hesabınızı bağladığınız zaman fərdi məlumatlarınızı ağlabatan müddət ərzində silir və ya anonimləşdiririk; istisna, hüquqi öhdəliyə əməl etmək və ya mübahisələri həll etmək üçün məhdud qeydləri saxlamalı olduğumuz hallardır. Hesabınızı özünüz app.jabish.az/delete-account ünvanında (və ya Parametrlər → Təhlükəsizlik bölməsində) silə bilərsiniz. Hesab dərhal bağlanır və içindəki hər şey 14 gündən sonra birdəfəlik silinir; bu 14 gün ərzində daxil olsanız, silinmə ləğv olunur.`,
-            ru: `Мы храним данные вашего аккаунта и контент, пока аккаунт активен, чтобы они оставались вам доступны. Когда вы удаляете конкретный элемент, мы удаляем его из наших действующих систем; остаточные копии могут сохраняться в зашифрованных резервных копиях в течение ограниченного времени до их перезаписи. Записи об операциях мы храним столько, сколько требует применимое бухгалтерское и налоговое законодательство. При закрытии аккаунта мы удаляем или обезличиваем ваши персональные данные в разумный срок, за исключением случаев, когда мы обязаны сохранить ограниченные записи для соблюдения юридической обязанности или разрешения споров. Вы можете сами удалить аккаунт на странице app.jabish.az/delete-account (или в разделе Настройки → Безопасность). Аккаунт сразу закрывается, а всё его содержимое безвозвратно удаляется через 14 дней; если войти в течение этих 14 дней, удаление отменяется.`,
+            en: `We may keep limited records for longer where the law requires it or to resolve a dispute.`,
+            az: `Qanun tələb etdikdə və ya mübahisəni həll etmək üçün məhdud qeydləri daha uzun müddət saxlaya bilərik.`,
+            ru: `Мы можем хранить ограниченные записи дольше, если этого требует закон или для разрешения спора.`,
           },
         },
       ],
@@ -497,9 +576,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `We protect personal data using measures appropriate to the risk, including encryption of data in transit (HTTPS/TLS), storing passwords only in hashed form, access controls, and encrypted backups. No method of transmission or storage is completely secure, so we cannot guarantee absolute security. If we become aware of a personal data breach that affects you, we will act in accordance with applicable law.`,
-            az: `Fərdi məlumatları riskə uyğun tədbirlərlə qoruyuruq: ötürülmə zamanı məlumatın şifrələnməsi (HTTPS/TLS), parolların yalnız heş formasında saxlanması, girişə nəzarət və şifrələnmiş ehtiyat nüsxələr. Ötürmənin və ya saxlamanın heç bir üsulu tam təhlükəsiz deyil, buna görə mütləq təhlükəsizliyə zəmanət verə bilmərik. Sizə təsir edən fərdi məlumat pozuntusundan xəbərdar olsaq, tətbiq olunan qanunvericiliyə uyğun hərəkət edəcəyik.`,
-            ru: `Мы защищаем персональные данные мерами, соответствующими рискам, включая шифрование данных при передаче (HTTPS/TLS), хранение паролей только в хешированном виде, контроль доступа и зашифрованные резервные копии. Ни один способ передачи или хранения не является полностью безопасным, поэтому мы не можем гарантировать абсолютную безопасность. Если нам станет известно о нарушении, затрагивающем ваши персональные данные, мы будем действовать в соответствии с применимым законодательством.`,
+            en: `We protect personal data with measures appropriate to the risk, including encryption in transit (HTTPS/TLS), storing passwords only in hashed form, a firewall and restricted access to our servers, files that are served only to the people allowed to see them, and backups kept in private storage. No method of transmission or storage is completely secure, so we cannot guarantee absolute security. If we become aware of a personal data breach that affects you, we will act in accordance with applicable law.`,
+            az: `Fərdi məlumatları riskə uyğun tədbirlərlə qoruyuruq: ötürülmə zamanı şifrələmə (HTTPS/TLS), parolların yalnız heş formasında saxlanılması, serverlərimizə məhdud giriş və firewall, faylların yalnız onları görməyə icazəsi olanlara göstərilməsi və ehtiyat nüsxələrin qapalı yaddaşda saxlanılması. Heç bir ötürmə və ya saxlama üsulu tam təhlükəsiz deyil, buna görə mütləq təhlükəsizliyə zəmanət verə bilmərik. Sizə təsir edən fərdi məlumat pozuntusundan xəbər tutsaq, tətbiq olunan qanunvericiliyə uyğun hərəkət edəcəyik.`,
+            ru: `Мы защищаем персональные данные мерами, соответствующими риску: шифрование при передаче (HTTPS/TLS), хранение паролей только в хешированном виде, межсетевой экран и ограниченный доступ к серверам, выдача файлов только тем, кому разрешено их видеть, и хранение резервных копий в закрытом хранилище. Ни один способ передачи или хранения не является полностью безопасным, поэтому мы не можем гарантировать абсолютную безопасность. Если мы узнаем об утечке персональных данных, которая вас затрагивает, мы будем действовать в соответствии с применимым законодательством.`,
           },
         },
       ],
@@ -514,32 +593,32 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `${B} is intended for teachers, schools and organizations, and their students. We take the privacy of younger users seriously.`,
-            az: `${B} müəllimlər, məktəb və qurumlar, habelə onların şagirdləri üçün nəzərdə tutulub. Kiçikyaşlı istifadəçilərin məxfiliyinə ciddi yanaşırıq.`,
-            ru: `${B} предназначен для учителей, школ и организаций, а также их учеников. Мы серьёзно относимся к конфиденциальности несовершеннолетних пользователей.`,
+            en: `${B} is made for teachers. Many of the students whose work passes through it are children, and we take their privacy seriously.`,
+            az: `${B} müəllimlər üçün yaradılıb. İşləri platformadan keçən şagirdlərin çoxu uşaqdır və biz onların məxfiliyinə ciddi yanaşırıq.`,
+            ru: `${B} создан для учителей. Многие ученики, чьи работы проходят через платформу, – дети, и мы серьёзно относимся к их конфиденциальности.`,
           },
         },
         {
           ul: [
             {
-              en: `To create your own account you must be at least ${AGE} years old. If you are younger, you may use ${B} only through your school or teacher, or with the consent of a parent or legal guardian. We do not knowingly allow children under 13 to register their own accounts.`,
-              az: `Öz hesabınızı yaratmaq üçün ən azı ${AGE} yaşınız olmalıdır. Daha kiçiksinizsə, ${B}-dən yalnız məktəbiniz və ya müəlliminiz vasitəsilə, yaxud valideyninizin və ya qanuni qəyyumunuzun razılığı ilə istifadə edə bilərsiniz. 13 yaşdan kiçik uşaqların öz hesablarını qeydiyyatdan keçirməsinə bilərəkdən icazə vermirik.`,
-              ru: `Чтобы создать собственный аккаунт, вам должно быть не менее ${AGE} лет. Если вы младше, вы можете пользоваться ${B} только через свою школу или учителя либо с согласия родителя или законного представителя. Мы сознательно не разрешаем детям младше 13 лет самостоятельно регистрировать аккаунты.`,
+              en: `Only teachers can create an account, and you must be at least ${AGE} years old to do so. Students take tests without an account, by entering a name; we ask for nothing else.`,
+              az: `Hesabı yalnız müəllimlər yarada bilər və bunun üçün ən azı ${AGE} yaşınız olmalıdır. Şagirdlər testləri hesabsız, sadəcə ad daxil etməklə həll edir; başqa heç nə soruşmuruq.`,
+              ru: `Создать аккаунт могут только учителя, и для этого вам должно быть не менее ${AGE} лет. Ученики проходят тесты без аккаунта, просто вводя имя; больше мы ничего не запрашиваем.`,
             },
             {
-              en: `A teacher, school, or organization that adds students to a roster, creates a class, or shares a quiz confirms that they are authorized to do so and have obtained any parental or guardian consent required by their institution or by law, and is responsible for informing students and parents about this processing.`,
-              az: `Şagirdləri siyahıya əlavə edən, sinif yaradan və ya test paylaşan müəllim, məktəb və ya qurum bunu etməyə səlahiyyətli olduğunu və müəssisəsinin və ya qanunun tələb etdiyi valideyn və ya qəyyum razılığını aldığını təsdiq edir və şagirdləri və valideynləri bu emal barədə məlumatlandırmağa görə məsuliyyət daşıyır.`,
-              ru: `Учитель, школа или организация, добавляющая учеников в список, создающая класс или делящаяся тестом, подтверждает, что уполномочена это делать и получила согласие родителей или опекунов, требуемое её учреждением или законом, и отвечает за информирование учеников и родителей об этой обработке.`,
+              en: `A teacher, school, or organization that shares a test with students, photographs their work, or keeps a class list confirms that they are authorized to do so and have any parental or guardian consent their institution or the law requires, and is responsible for telling students and parents about it.`,
+              az: `Testi şagirdlərlə paylaşan, onların işlərinin şəklini çəkən və ya sinif siyahısı aparan müəllim, məktəb və ya qurum buna səlahiyyəti olduğunu və təhsil müəssisəsinin və ya qanunun tələb etdiyi valideyn və ya qəyyum razılığının alındığını təsdiq edir və şagirdləri və valideynləri bu barədə məlumatlandırmağa görə məsuliyyət daşıyır.`,
+              ru: `Учитель, школа или организация, которые делятся тестом с учениками, фотографируют их работы или ведут список класса, подтверждают, что имеют на это право и получили согласие родителей или опекунов, если его требует учебное заведение или закон, и отвечают за информирование учеников и родителей.`,
             },
             {
               en: `We use student data only to provide the educational features of the platform. We never sell it and never use it for advertising or marketing profiling.`,
-              az: `Şagird məlumatlarından yalnız platformanın təhsil funksiyalarını təmin etmək üçün istifadə edirik. Onu heç vaxt satmırıq və heç vaxt reklam və ya marketinq profilləşdirməsi üçün istifadə etmirik.`,
-              ru: `Мы используем данные учеников только для предоставления образовательных функций платформы. Мы никогда их не продаём и не используем для рекламы или маркетингового профилирования.`,
+              az: `Şagird məlumatlarından yalnız platformanın təhsil funksiyalarını təmin etmək üçün istifadə edirik. Onları heç vaxt satmırıq və reklam və ya marketinq profilləşdirməsi üçün istifadə etmirik.`,
+              ru: `Мы используем данные учеников только для работы образовательных функций платформы. Мы никогда их не продаём и не используем для рекламы или маркетингового профилирования.`,
             },
             {
-              en: `A parent or guardian can ask us to access, correct, or delete a child's personal data. Because much student data is managed by the teacher or school, we may direct the request to them and will assist as needed.`,
-              az: `Valideyn və ya qəyyum uşağın fərdi məlumatlarına baxmaq, onları düzəltmək və ya silmək üçün bizə müraciət edə bilər. Şagird məlumatlarının çoxu müəllim və ya məktəb tərəfindən idarə olunduğundan, sorğunu onlara yönləndirə və lazım olduqda kömək edə bilərik.`,
-              ru: `Родитель или опекун может обратиться к нам за доступом, исправлением или удалением персональных данных ребёнка. Поскольку значительная часть данных учеников управляется учителем или школой, мы можем перенаправить запрос им и окажем необходимую помощь.`,
+              en: `A parent or guardian can ask us to access, correct, or delete a child's personal data. Because student data is managed by the teacher or school, we may direct the request to them and will assist as needed.`,
+              az: `Valideyn və ya qəyyum uşağın fərdi məlumatlarına giriş, onların düzəldilməsi və ya silinməsi üçün bizə müraciət edə bilər. Şagird məlumatları müəllim və ya məktəb tərəfindən idarə olunduğundan, sorğunu onlara yönəldə və lazım olduqda kömək edə bilərik.`,
+              ru: `Родитель или опекун может обратиться к нам за доступом к персональным данным ребёнка, их исправлением или удалением. Поскольку данными учеников управляет учитель или школа, мы можем направить запрос им и при необходимости поможем.`,
             },
           ],
         },
@@ -582,9 +661,9 @@ export const privacyDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Apart from the optional analytics cookie described below, we use only the cookies and browser local storage needed to run the service – principally to keep you signed in and to remember basic preferences such as your interface language and selected organization. We do not use advertising or third-party tracking cookies. You can clear this data through your browser settings, but doing so will sign you out.`,
-            az: `Aşağıda təsvir olunan istəyə bağlı analitika kukisi istisna olmaqla, yalnız xidmətin işləməsi üçün lazım olan kukilərdən və brauzerin lokal yaddaşından istifadə edirik – əsasən sizi sistemdə saxlamaq və interfeys dili və seçilmiş qurum kimi əsas seçimləri yadda saxlamaq üçün. Reklam və ya üçüncü tərəf izləmə kukilərindən istifadə etmirik. Bu məlumatları brauzer parametrləri vasitəsilə təmizləyə bilərsiniz, lakin bu, sizi sistemdən çıxaracaq.`,
-            ru: `Помимо необязательного cookie аналитики, описанного ниже, мы используем только те файлы cookie и локальное хранилище браузера, которые необходимы для работы сервиса – главным образом, чтобы вы оставались в системе и чтобы запоминать базовые настройки, такие как язык интерфейса и выбранная организация. Мы не используем рекламные или сторонние отслеживающие файлы cookie. Вы можете очистить эти данные в настройках браузера, но тогда вы выйдете из системы.`,
+            en: `Apart from the optional analytics cookie described below, we use only the cookies and browser storage needed to run the service: to keep you signed in, to remember your interface language and similar settings, and – on a test – a random device identifier and the answers in progress, so a test survives a reload. We do not use advertising or third-party tracking cookies. You can clear this data in your browser settings, but doing so will sign you out.`,
+            az: `Aşağıda təsvir olunan istəyə bağlı analitika kukisi istisna olmaqla, yalnız xidmətin işləməsi üçün lazım olan kukilərdən və brauzer yaddaşından istifadə edirik: sizi sistemdə saxlamaq, interfeys dilini və buna bənzər ayarları yadda saxlamaq, testdə isə – səhifə yenilənəndə test itməsin deyə – təsadüfi cihaz identifikatorunu və yarımçıq cavabları saxlamaq üçün. Reklam və ya üçüncü tərəf izləmə kukilərindən istifadə etmirik. Bu məlumatları brauzer ayarlarında silə bilərsiniz, lakin bu zaman sistemdən çıxmış olacaqsınız.`,
+            ru: `Помимо необязательного cookie аналитики, описанного ниже, мы используем только те файлы cookie и хранилище браузера, которые нужны для работы сервиса: чтобы вы оставались в системе, чтобы запоминать язык интерфейса и подобные настройки, а в тесте – случайный идентификатор устройства и ответы в процессе, чтобы тест не терялся при перезагрузке. Мы не используем рекламные или сторонние отслеживающие файлы cookie. Вы можете удалить эти данные в настройках браузера, но тогда вы выйдете из системы.`,
           },
         },
         {
@@ -710,9 +789,9 @@ export const termsDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `${B} helps teachers, students, and organizations work together. Depending on your role, features may include generating editable exams and homework from your material, AI-assisted grading, storing and sharing materials, managing classes, rosters, and a calendar, publishing a public teacher profile, running an organization and its library, and a job board for posting and applying to teaching positions. We may add, change, or remove features over time.`,
-            az: `${B} müəllimlərə, şagirdlərə və qurumlara birlikdə işləməyə kömək edir. Rolunuzdan asılı olaraq funksiyalara aşağıdakılar daxil ola bilər: materialınızdan redaktə edilə bilən imtahan və ev tapşırıqları yaratmaq, AI köməyi ilə qiymətləndirmə, materialları saxlamaq və paylaşmaq, sinifləri, şagird siyahılarını və təqvimi idarə etmək, açıq müəllim profili yaratmaq, qurumu və onun kitabxanasını idarə etmək və müəllim vakansiyalarını yerləşdirmək və onlara müraciət etmək üçün vakansiya lövhəsi. Zamanla funksiyalar əlavə edə, dəyişdirə və ya silə bilərik.`,
-            ru: `${B} помогает учителям, ученикам и организациям работать вместе. В зависимости от вашей роли функции могут включать создание редактируемых экзаменов и домашних заданий из ваших материалов, проверку с помощью ИИ, хранение и совместное использование материалов, управление классами, списками учеников и календарём, публикацию публичного профиля учителя, ведение организации и её библиотеки, а также доску вакансий для размещения и отклика на преподавательские вакансии. Со временем мы можем добавлять, изменять или удалять функции.`,
+            en: `${B} helps teachers prepare and check tests. Features include preparing editable tests, homework and materials from a short request or from your own material, with figures, maps and pictures where they help; grounding questions in the official school curriculum; sharing tests with students by link and checking their answers; checking photographed paper tests; downloading tests as PDF or Word; and a public teacher profile in the directory on jabish.az. Some features (such as classes, organizations and the job board) may be available only to some users or not yet at all. We may add, change, or remove features over time.`,
+            az: `${B} müəllimlərə test hazırlamağa və yoxlamağa kömək edir. Funksiyalara aşağıdakılar daxildir: qısa sorğu və ya öz materialınız əsasında redaktə oluna bilən test, ev tapşırığı və materialların hazırlanması (lazım olduqda fiqur, xəritə və şəkillərlə); sualların rəsmi məktəb kurikulumuna əsaslanması; testlərin şagirdlərlə keçid vasitəsilə paylaşılması və cavabların yoxlanması; şəkli çəkilmiş kağız testlərin yoxlanması; testlərin PDF və ya Word formatında yüklənməsi; habelə jabish.az-dakı kataloqda açıq müəllim profili. Bəzi funksiyalar (məsələn, siniflər, qurumlar və vakansiya lövhəsi) yalnız bəzi istifadəçilər üçün mövcud ola və ya hələ ümumiyyətlə olmaya bilər. Zaman keçdikcə funksiyaları əlavə edə, dəyişə və ya ləğv edə bilərik.`,
+            ru: `${B} помогает учителям готовить и проверять тесты. Среди функций: подготовка редактируемых тестов, домашних заданий и материалов по короткому запросу или по вашему материалу (при необходимости с рисунками, картами и картинками); опора вопросов на официальную школьную программу; отправка тестов ученикам по ссылке и проверка их ответов; проверка сфотографированных бумажных тестов; скачивание тестов в PDF или Word; а также публичный профиль учителя в каталоге на jabish.az. Некоторые функции (например, классы, организации и доска вакансий) могут быть доступны только части пользователей или пока недоступны вовсе. Мы можем добавлять, изменять или убирать функции.`,
           },
         },
       ],
@@ -728,19 +807,19 @@ export const termsDoc: LegalDocContent = {
         {
           ul: [
             {
-              en: `**Teachers** are responsible for the material they upload, for reviewing AI-generated content before using it with students, and – when they add students to a roster, create a class, or share a quiz – for having the authority and any parental or institutional consent required.`,
-              az: `**Müəllimlər** yüklədikləri materiala, AI tərəfindən yaradılan məzmunu şagirdlərlə istifadə etməzdən əvvəl yoxlamağa və – şagirdləri siyahıya əlavə etdikdə, sinif yaratdıqda və ya test paylaşdıqda – tələb olunan səlahiyyətə və valideyn və ya müəssisə razılığına malik olmağa görə məsuliyyət daşıyırlar.`,
-              ru: `**Учителя** отвечают за загружаемые материалы, за проверку сгенерированного ИИ контента перед его использованием с учениками и – при добавлении учеников в список, создании класса или предоставлении теста – за наличие необходимых полномочий и согласия родителей или учреждения.`,
+              en: `**Teachers** are responsible for the material they upload, for reviewing AI-made content before using it with students, and – when they share a test, photograph students' work, or keep a class list – for having the authority and any parental or institutional consent required. The signals shown about how a test was taken (such as switching tabs) are hints, not proof of cheating; please judge them fairly.`,
+              az: `**Müəllimlər** yüklədikləri materiala, AI tərəfindən hazırlanmış məzmunu şagirdlərlə istifadə etməzdən əvvəl yoxlamağa, testi paylaşdıqda, şagird işlərinin şəklini çəkdikdə və ya sinif siyahısı apardıqda isə buna səlahiyyətə və tələb olunan valideyn və ya müəssisə razılığına malik olmağa görə məsuliyyət daşıyır. Testin necə həll olunduğuna dair göstərilən siqnallar (məsələn, vərəqlər arasında keçid) köçürmənin sübutu deyil, yalnız ipucudur; xahiş edirik onları ədalətlə qiymətləndirin.`,
+              ru: `**Учителя** отвечают за загружаемые материалы, за проверку созданного ИИ контента перед использованием с учениками, а когда делятся тестом, фотографируют работы учеников или ведут список класса – за наличие полномочий и необходимого согласия родителей или учебного заведения. Сигналы о том, как проходил тест (например, переключение вкладок), – это подсказки, а не доказательство списывания; пожалуйста, оценивайте их справедливо.`,
             },
             {
-              en: `**Students** agree to use the Service honestly and lawfully and not to disrupt classes, assignments, or other users.`,
-              az: `**Şagirdlər** Xidmətdən dürüst və qanuni şəkildə istifadə etməyə və sinifləri, tapşırıqları və ya digər istifadəçiləri pozmamağa razılıq verirlər.`,
-              ru: `**Ученики** обязуются использовать Сервис честно и законно и не мешать занятиям, заданиям или другим пользователям.`,
+              en: `**Students** agree to take tests honestly and to enter their own name.`,
+              az: `**Şagirdlər** testləri dürüst həll etməyə və öz adlarını daxil etməyə razılaşırlar.`,
+              ru: `**Ученики** соглашаются проходить тесты честно и указывать своё имя.`,
             },
             {
-              en: `**Organizations and their staff** are responsible for managing their members and for ensuring that job posts and hiring activity are accurate, lawful, and non-discriminatory.`,
-              az: `**Qurumlar və onların əməkdaşları** üzvlərini idarə etməyə və vakansiya elanlarının və işə qəbul fəaliyyətinin dəqiq, qanuni və ayrı-seçkiliyə yol verməyən olmasını təmin etməyə görə məsuliyyət daşıyırlar.`,
-              ru: `**Организации и их сотрудники** отвечают за управление своими участниками и за то, чтобы объявления о вакансиях и наём были точными, законными и недискриминационными.`,
+              en: `**Organizations and their staff**, where available, are responsible for managing their members and for ensuring that job posts and hiring activity are accurate, lawful, and non-discriminatory.`,
+              az: `**Qurumlar və onların əməkdaşları** – mövcud olduqda – öz üzvlərinin idarə olunmasına, vakansiya elanlarının və işə qəbul fəaliyyətinin dəqiq, qanuni və ayrı-seçkiliksiz olmasına görə məsuliyyət daşıyır.`,
+              ru: `**Организации и их сотрудники** – там, где это доступно, – отвечают за управление своими участниками и за то, чтобы объявления о вакансиях и найм были точными, законными и недискриминационными.`,
             },
           ],
         },
@@ -828,6 +907,13 @@ export const termsDoc: LegalDocContent = {
             ru: `Вопросы, ключи ответов, отзывы, оценки и иной созданный с помощью ИИ контент могут содержать ошибки, неточности или материал, не подходящий для вашего контекста. Автоматическая проверка носит вспомогательный характер, и учитель может проверить и изменить любой результат. Вы отвечаете за проверку и подтверждение всего созданного ИИ контента, прежде чем полагаться на него или использовать его с учениками. Мы не гарантируем точность, полноту или пригодность созданного ИИ контента для каких-либо целей.`,
           },
         },
+        {
+          p: {
+            en: `To keep questions close to what students study, ${B} draws on the official school textbooks published for the national curriculum. ${B} is an independent service and is not affiliated with or endorsed by the Ministry of Science and Education; the textbooks remain the property of their rights holders.`,
+            az: `Sualların şagirdlərin öyrəndiklərinə yaxın olması üçün ${B} milli kurikulum üzrə nəşr olunmuş rəsmi məktəb dərsliklərinə əsaslanır. ${B} müstəqil xidmətdir, Elm və Təhsil Nazirliyi ilə əlaqəli deyil və onun tərəfindən təsdiqlənməyib; dərsliklər onların hüquq sahiblərinə məxsusdur.`,
+            ru: `Чтобы вопросы соответствовали тому, что изучают ученики, ${B} опирается на официальные школьные учебники, изданные по национальной программе. ${B} – независимый сервис, не связанный с Министерством науки и образования и не одобренный им; учебники остаются собственностью их правообладателей.`,
+          },
+        },
       ],
     },
     {
@@ -840,16 +926,16 @@ export const termsDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `Some features use **credits**; each generation consumes credits as described in the app. Other features are paid, such as **premium placement** in the teacher directory and **organization plans**, at the prices shown in the app (for example, premium placement is currently 5 AZN per month). Paid features are currently arranged directly with us; we record the amount and purpose of each transaction and do not store your payment card details. If we introduce online card payments, they will be handled by a third-party payment provider under its own terms.`,
-            az: `Bəzi funksiyalar **kredit** istifadə edir; hər yaratma tətbiqdə təsvir olunduğu kimi kredit sərf edir. Digər funksiyalar ödənişlidir, məsələn, müəllim kataloqunda **premium yerləşdirmə** və **qurum planları**, tətbiqdə göstərilən qiymətlərlə (məsələn, premium yerləşdirmə hazırda ayda 5 AZN-dir). Ödənişli funksiyalar hazırda birbaşa bizimlə razılaşdırılır; hər əməliyyatın məbləğini və məqsədini qeyd edirik və ödəniş kartı məlumatlarınızı saxlamırıq. Onlayn kart ödənişləri təqdim etsək, bunlar üçüncü tərəf ödəniş provayderi tərəfindən onun öz şərtləri əsasında idarə olunacaq.`,
-            ru: `Некоторые функции используют **кредиты**; каждая генерация расходует кредиты, как описано в приложении. Другие функции платные, например **премиум-размещение** в каталоге учителей и **планы организаций**, по ценам, указанным в приложении (например, премиум-размещение сейчас стоит 5 AZN в месяц). Платные функции сейчас оформляются напрямую с нами; мы фиксируем сумму и назначение каждой операции и не храним данные ваших платёжных карт. Если мы введём онлайн-оплату картой, она будет осуществляться сторонним платёжным провайдером на его собственных условиях.`,
+            en: `${B} is currently free for teachers, and we do not take payments. Some features may count **credits**, as shown in the app. The first 25 teachers who open a public profile (our "founding teachers") keep free use of the AI tools for life; we will honour this if paid plans are introduced.`,
+            az: `${B} hazırda müəllimlər üçün pulsuzdur və biz ödəniş qəbul etmirik. Bəzi funksiyalar tətbiqdə göstərildiyi kimi **kredit** hesablaya bilər. Açıq profilini açan ilk 25 müəllim ("ilk müəllimlər") AI alətlərindən ömürlük pulsuz istifadə hüququnu saxlayır; ödənişli planlar təqdim olunsa belə, buna əməl edəcəyik.`,
+            ru: `${B} сейчас бесплатен для учителей, и мы не принимаем платежи. Некоторые функции могут учитывать **кредиты**, как показано в приложении. Первые 25 учителей, открывших публичный профиль («первые учителя»), сохраняют бесплатное использование инструментов ИИ навсегда; мы будем соблюдать это и при появлении платных планов.`,
           },
         },
         {
           p: {
-            en: `Because credits and paid features provide digital content and services that are made available immediately, they are generally **non-refundable once used**, except where a refund is required by applicable law. If you are a consumer, your mandatory statutory rights are not affected. We may change pricing, credit costs, and allowances, and we will reflect changes in the app.`,
-            az: `Kreditlər və ödənişli funksiyalar dərhal əlçatan olan rəqəmsal məzmun və xidmətlər təqdim etdiyi üçün, istifadə edildikdən sonra bir qayda olaraq **geri qaytarılmır**, tətbiq olunan qanunun geri qaytarma tələb etdiyi hallar istisna olmaqla. İstehlakçısınızsa, məcburi qanuni hüquqlarınıza toxunulmur. Qiymətləri, kredit dəyərlərini və limitləri dəyişə bilərik və dəyişiklikləri tətbiqdə əks etdirəcəyik.`,
-            ru: `Поскольку кредиты и платные функции предоставляют цифровой контент и услуги, доступные немедленно, они, как правило, **не подлежат возврату после использования**, за исключением случаев, когда возврат требуется применимым законом. Если вы потребитель, ваши обязательные законные права не затрагиваются. Мы можем изменять цены, стоимость кредитов и лимиты и отразим изменения в приложении.`,
+            en: `If we introduce paid features, we will announce the prices in advance, nothing will be charged without your clear agreement, and payments will be handled by a payment provider under its own terms. Paid digital services that are made available immediately are generally non-refundable once used, except where the law requires a refund; your mandatory consumer rights are not affected.`,
+            az: `Ödənişli funksiyalar təqdim etsək, qiymətləri əvvəlcədən elan edəcəyik, açıq razılığınız olmadan heç bir ödəniş tutulmayacaq və ödənişlər ödəniş provayderi tərəfindən onun öz şərtləri əsasında aparılacaq. Dərhal təqdim olunan ödənişli rəqəmsal xidmətlər istifadə edildikdən sonra, qanunun geri qaytarma tələb etdiyi hallar istisna olmaqla, bir qayda olaraq geri qaytarılmır; istehlakçı kimi məcburi hüquqlarınıza bu təsir etmir.`,
+            ru: `Если мы введём платные функции, мы заранее объявим цены, ничего не будет списано без вашего явного согласия, а платежи будет обрабатывать платёжный провайдер на своих условиях. Платные цифровые услуги, предоставляемые сразу, после использования, как правило, не возвращаются, кроме случаев, когда возврат требует закон; ваши обязательные права потребителя при этом не затрагиваются.`,
           },
         },
       ],
@@ -877,9 +963,9 @@ export const termsDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `If you publish a teacher profile, it appears in the public directory and can be seen by anyone. Keep your profile accurate and appropriate. We may organize, rank, or feature profiles, including through premium placement; premium placement affects visibility only and does not guarantee jobs, students, or any other result.`,
-            az: `Müəllim profilinizi açsanız, o, açıq kataloqda görünür və hər kəs tərəfindən görülə bilər. Profilinizi dəqiq və uyğun saxlayın. Profilləri, o cümlədən premium yerləşdirmə vasitəsilə təşkil edə, sıralaya və ya önə çıxara bilərik; premium yerləşdirmə yalnız görünürlüyə təsir edir və iş, şagird və ya hər hansı digər nəticəyə zəmanət vermir.`,
-            ru: `Если вы публикуете профиль учителя, он появляется в публичном каталоге и доступен для просмотра любому. Поддерживайте профиль точным и корректным. Мы можем упорядочивать, ранжировать или выделять профили, в том числе через премиум-размещение; премиум-размещение влияет только на видимость и не гарантирует работу, учеников или иной результат.`,
+            en: `If you open a teacher profile, it appears in the public directory on jabish.az and can be seen by anyone; your contact details are shown to visitors who tap "show contact". Keep your profile accurate and up to date – the subjects, prices and experience you list must be true. We may hide a profile that is incomplete, misleading, or breaks these Terms. We may organize, rank, or feature profiles; any featured or premium placement affects visibility only and does not guarantee students or any other result. ${B} only shows the listing: lessons and any payment for them are agreed directly between the teacher and the student or parent, and ${B} is not a party to that arrangement.`,
+            az: `Müəllim profili açsanız, o, jabish.az-dakı açıq kataloqda görünür və hər kəs tərəfindən baxıla bilər; əlaqə məlumatlarınız "əlaqəni göstər" düyməsinə toxunan ziyarətçilərə göstərilir. Profilinizi dəqiq və aktual saxlayın – göstərdiyiniz fənlər, qiymətlər və təcrübə doğru olmalıdır. Natamam, yanıldıcı və ya bu Şərtləri pozan profili gizlədə bilərik. Profilləri sıralaya, təşkil edə və ya önə çıxara bilərik; istənilən önə çıxarma və ya premium yerləşdirmə yalnız görünürlüyə təsir edir və şagird və ya başqa nəticəyə zəmanət vermir. ${B} yalnız elanı göstərir: dərslər və onlara görə ödəniş müəllimlə şagird və ya valideyn arasında birbaşa razılaşdırılır və ${B} bu razılaşmanın tərəfi deyil.`,
+            ru: `Если вы открываете профиль учителя, он отображается в публичном каталоге на jabish.az и доступен всем; ваши контакты показываются посетителям, которые нажимают «показать контакты». Поддерживайте профиль точным и актуальным – указанные предметы, цены и опыт должны соответствовать действительности. Мы можем скрыть неполный, вводящий в заблуждение или нарушающий настоящие Условия профиль. Мы можем упорядочивать, ранжировать или выделять профили; любое выделение или премиум-размещение влияет только на видимость и не гарантирует учеников или иной результат. ${B} лишь показывает объявление: уроки и оплата за них согласуются напрямую между учителем и учеником или родителем, и ${B} не является стороной этой договорённости.`,
           },
         },
       ],
@@ -907,9 +993,9 @@ export const termsDoc: LegalDocContent = {
       blocks: [
         {
           p: {
-            en: `The Service relies on third-party providers (for example, for AI processing, file storage, email, and hosting), and it may link to third-party websites. Your use of those services and sites may be subject to their own terms, and we are not responsible for third-party content or practices.`,
-            az: `Xidmət üçüncü tərəf provayderlərindən istifadə edir (məsələn, AI emalı, fayl saxlama, e-poçt və hostinq üçün) və üçüncü tərəf veb saytlarına keçidlər verə bilər. Bu xidmətlərdən və saytlardan istifadəniz onların öz şərtlərinə tabe ola bilər və biz üçüncü tərəf məzmununa və ya təcrübələrinə görə məsuliyyət daşımırıq.`,
-            ru: `Сервис использует сторонних поставщиков (например, для обработки ИИ, хранения файлов, электронной почты и хостинга) и может ссылаться на сторонние сайты. Использование вами этих сервисов и сайтов может регулироваться их собственными условиями, и мы не несём ответственности за сторонний контент или практики.`,
+            en: `The Service relies on third-party providers (for example for hosting, AI processing, email, sign-in with Google, and picture search – see our [Privacy Policy](/privacy)), and it may link to third-party websites and apps such as WhatsApp or Telegram. Your use of those services may be subject to their own terms, and we are not responsible for third-party content or practices.`,
+            az: `Xidmət üçüncü tərəf provayderlərinə əsaslanır (məsələn, hostinq, AI emalı, e-poçt, Google ilə giriş və şəkil axtarışı üçün – [Məxfilik siyasətimizə](/privacy) baxın) və WhatsApp və ya Telegram kimi üçüncü tərəf sayt və tətbiqlərinə keçidlər ehtiva edə bilər. Həmin xidmətlərdən istifadəniz onların öz şərtlərinə tabe ola bilər və biz üçüncü tərəflərin məzmununa və ya fəaliyyətinə görə məsuliyyət daşımırıq.`,
+            ru: `Сервис использует сторонних поставщиков (например, для хостинга, обработки ИИ, электронной почты, входа через Google и поиска картинок – см. нашу [Политику конфиденциальности](/privacy)) и может содержать ссылки на сторонние сайты и приложения, такие как WhatsApp или Telegram. Использование этих сервисов может регулироваться их собственными условиями, и мы не отвечаем за сторонний контент или практики.`,
           },
         },
       ],

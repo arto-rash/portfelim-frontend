@@ -40,7 +40,7 @@ export const CONTACT = {
 } as const;
 
 export const LEGAL_DATES = {
-  lastUpdated: "4 September 2026",
+  lastUpdated: "13 October 2026",
   effective: "8 July 2026",
 } as const;
 
@@ -58,31 +58,15 @@ export const MIN_SELF_REGISTRATION_AGE = 16;
  * whenever you add, remove, or swap a provider.
  */
 export const SUBPROCESSORS: { name: string; purpose: string }[] = [
+  { name: "Hetzner (Germany)", purpose: "the servers that run Jabish, its database, and uploaded files" },
+  { name: "Cloudflare", purpose: "nightly backups (R2, kept 30 days) and DNS" },
+  { name: "Vercel", purpose: "hosting the websites; coarse location for site analytics" },
   {
-    name: "OpenRouter and the AI model providers it routes to (currently Google, for the Gemini models)",
-    purpose:
-      "generating exam and homework questions from uploaded material and grading open-ended answers",
+    name: "OpenRouter and the AI model provider it routes to (currently Google, Gemini models)",
+    purpose: "preparing tests and materials, checking open answers, and reading photographed student work",
   },
-  {
-    name: "Cloudflare (R2 object storage)",
-    purpose:
-      "storing uploaded files – teaching materials, images, PDFs, profile photos, CVs, organization logos – and encrypted backups",
-  },
-  {
-    name: "Resend",
-    purpose: "sending account, verification, and notification emails",
-  },
-  {
-    name: "DigitalOcean",
-    purpose: "cloud hosting for our application servers and database",
-  },
-  {
-    name: "Vercel",
-    purpose:
-      "hosting our websites and deriving the coarse location used in our aggregated site analytics",
-  },
-  {
-    name: "Optical character recognition providers (e.g. Mistral, Cloudflare), where used",
-    purpose: "extracting text from scanned PDFs when that feature is used",
-  },
+  { name: "Resend", purpose: "sending account and notification emails" },
+  { name: "Google", purpose: "Sign in with Google, when a user chooses it" },
+  { name: "Serper and Openverse", purpose: "picture search for questions (search words only)" },
+  { name: "CodeCogs", purpose: "rendering math formulas as images for downloads (formula only)" },
 ];
