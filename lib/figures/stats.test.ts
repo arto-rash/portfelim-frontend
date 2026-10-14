@@ -111,3 +111,29 @@ test("the normal curve's mean line carries no μ at the top", () => {
   const svg = renderStats(F({ plot: "dist", dist: "normal", params: { mu: 0, sigma: 1 }, show: { mean: true } }))!.svg;
   assert.ok(!texts(svg).includes("μ"));
 });
+
+test("release 2: a binomial's bars, its shaded k and the printed probabilities", () => {
+  const r = renderStats(F({ plot: "dist", dist: "binomial", params: { n: 10, p: 0.5 }, shade: { mode: "points", k: [3] }, show: { values: true, area: true } }))!;
+  assert.ok(r);
+  assert.equal((r.svg.match(/<rect [^>]*url\(#st-hatch\)/g) ?? []).length, 1, "one shaded bar");
+  const t = texts(r.svg);
+  assert.ok(t.includes("0.1172") && t.includes("P = 0.1172"));
+  // Unasked numbers stay off.
+  assert.ok(!texts(renderStats(F({ plot: "dist", dist: "binomial", params: { n: 10, p: 0.5 } }))!.svg).includes("0.1172"));
+});
+
+test("release 2: critical values, the overlay legend and the step CDF", () => {
+  const t = texts(renderStats(F({ plot: "dist", dist: "t", params: { df: 10 }, show: { critical: true, area: true } }))!.svg);
+  assert.ok(t.includes("t = 2.228") && t.includes("t = −2.228"));
+  assert.equal(t.filter((s) => s === "2.5%").length, 2, "each tail its own share");
+  const chi = texts(renderStats(F({ plot: "dist", dist: "chi2", params: { df: 5 }, show: { critical: true, area: true } }))!.svg);
+  assert.ok(chi.includes("χ² = 11.07") && chi.includes("5%"));
+  const over = texts(renderStats(F({ plot: "dist", dist: "t", params: { df: 3 }, overlay: [{ dist: "normal" }] }))!.svg);
+  assert.ok(over.includes("t(3)") && over.includes("N(0; 1)"));
+  const step = renderStats(F({ plot: "dist", dist: "poisson", params: { lambda: 3 }, cumulative: true }))!.svg;
+  assert.ok((step.match(/fill="#fff"/g) ?? []).length > 5, "open circles at each step's end");
+  // Every new distribution draws something.
+  for (const dist of ["geometric", "hypergeometric", "negbinomial", "duniform", "bernoulli", "f", "uniform", "exponential", "gamma", "beta", "lognormal"] as const) {
+    assert.ok(renderStats(F({ plot: "dist", dist })), dist);
+  }
+});

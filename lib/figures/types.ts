@@ -219,6 +219,8 @@ export type StatsShape = "left" | "right" | "symmetric" | "bimodal" | "uniform";
 export type StatsParams = {
   mu?: number; sigma?: number; n?: number; p?: number; lambda?: number; df?: number; df2?: number;
   a?: number; b?: number; N?: number; K?: number; r?: number; alpha?: number; beta?: number; shape?: StatsShape;
+  /** The significance level α a critical value cuts off (default 0.05). */
+  level?: number;
   /** How strongly a skewed shape leans. */
   strength?: "weak" | "medium" | "strong";
   /** Numbers written under a shape's mode, median and mean marks ("Mo = 40"). */
@@ -241,7 +243,8 @@ export type StatsFigure = {
   xy?: [number, number][];
   dist?: StatsDist;
   params?: StatsParams;
-  overlay?: StatsParams[];
+  /** Up to two more curves drawn dashed over the first (t against the normal, σ = 1 against σ = 2). */
+  overlay?: (StatsParams & { dist?: StatsDist })[];
   cumulative?: boolean;
   shade?: StatsShade;
   show?: StatsShow;

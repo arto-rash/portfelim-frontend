@@ -6,7 +6,8 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { renderStats } from "@/lib/figures/stats";
 import { mean, median, modes, skewPlacement } from "@/lib/figures/statsMath";
 import { formatNumber } from "@/lib/figures/svg";
-import type { StatsFigure, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
+import type { StatsDist, StatsFigure, StatsParams, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
+import { CONTINUOUS, DISCRETE, distParams, isDiscrete } from "@/lib/figures/distMath";
 import { controlCompactClasses } from "@/components/ui/Field";
 import { NumberField } from "./NumberField";
 
@@ -127,9 +128,32 @@ function Rows<T>({
   );
 }
 
+/** Each distribution's numbers, as the books letter them; whole numbers where they must be. */
+const PARAM_FIELDS: Partial<Record<StatsDist, { key: keyof StatsParams; label: string; whole?: boolean; min?: number; max?: number }[]>> = {
+  binomial: [{ key: "n", label: "n", whole: true, min: 1, max: 60 }, { key: "p", label: "p", min: 0.001, max: 0.999 }],
+  poisson: [{ key: "lambda", label: "λ", min: 0.01, max: 30 }],
+  geometric: [{ key: "p", label: "p", min: 0.01, max: 0.999 }],
+  hypergeometric: [{ key: "N", label: "N", whole: true, min: 2, max: 500 }, { key: "K", label: "K", whole: true, min: 1 }, { key: "n", label: "n", whole: true, min: 1 }],
+  negbinomial: [{ key: "r", label: "r", whole: true, min: 1, max: 30 }, { key: "p", label: "p", min: 0.01, max: 0.999 }],
+  duniform: [{ key: "a", label: "a", whole: true }, { key: "b", label: "b", whole: true }],
+  bernoulli: [{ key: "p", label: "p", min: 0.001, max: 0.999 }],
+  t: [{ key: "df", label: "df", whole: true, min: 1, max: 1000 }],
+  chi2: [{ key: "df", label: "df", whole: true, min: 1, max: 1000 }],
+  f: [{ key: "df", label: "df₁", whole: true, min: 1, max: 1000 }, { key: "df2", label: "df₂", whole: true, min: 1, max: 1000 }],
+  uniform: [{ key: "a", label: "a" }, { key: "b", label: "b" }],
+  exponential: [{ key: "lambda", label: "λ", min: 0.001 }],
+  gamma: [{ key: "alpha", label: "k", min: 0.01 }, { key: "beta", label: "θ", min: 0.01 }],
+  beta: [{ key: "alpha", label: "α", min: 0.01 }, { key: "beta", label: "β", min: 0.01 }],
+  lognormal: [{ key: "mu", label: "μ" }, { key: "sigma", label: "σ", min: 0.01 }],
+};
+
+/** A release-2 distribution: one of the "Other…" list. */
+const isOther = (d: StatsDist | undefined) => !!d && d !== "normal" && d !== "skew";
+
 /** Which "show" chips make sense for each kind of drawing. */
 function showFor(fig: StatsFigure): (keyof StatsShow)[] {
-  if (fig.plot === "dist") return fig.dist === "skew" ? ["mode", "median", "mean"] : ["sigma", "rule", "mean", "area"];
+  if (fig.plot === "dist" && isOther(fig.dist)) return isDiscrete(fig.dist) ? ["values", "area", "mean"] : ["area", "critical", "mean"];
+  if (fig.plot === "dist") return fig.dist === "skew" ? ["mode", "median", "mean"] : ["sigma", "rule", "mean", "area", "critical"];
   switch (fig.plot) {
     case "histogram":
       return ["values", "polygon", "relative"];
@@ -165,12 +189,18 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
   const grouped = figure.plot !== "dist" && ["histogram", "polygon", "ogive"].includes(figure.plot);
 
   /** Another kind of drawing, keeping whatever data it can still use. */
-  const switchTo = (plot: StatsPlot, dist?: "normal" | "skew") => {
+  const switchTo = (plot: StatsPlot, dist?: StatsDist) => {
     const raw = figure.data?.length ? figure.data : figure.groups?.[0]?.data ?? STATS_STARTER.data!;
     const next: StatsFigure = { v: 1, kind: "stats", plot, xlabel: figure.xlabel, ylabel: figure.ylabel };
     if (plot === "pie") next.cats = figure.cats?.length ? figure.cats : [{ label: "A", value: 3 }, { label: "B", value: 5 }, { label: "C", value: 2 }];
     else if (plot === "scatter") next.xy = figure.xy?.length ? figure.xy : [[1, 2], [2, 3], [3, 5], [4, 4], [5, 6]];
-    else if (plot === "dist") Object.assign(next, dist === "skew" ? { dist, params: { shape: "right" as StatsShape } } : { dist: "normal", params: { mu: 0, sigma: 1 } });
+    else if (plot === "dist")
+      Object.assign(
+        next,
+        dist === "skew" ? { dist, params: { shape: "right" as StatsShape } }
+        : isOther(dist) ? { dist, params: defaultParams(dist!) }
+        : { dist: "normal", params: { mu: 0, sigma: 1 } },
+      );
     else if (plot === "box" && figure.groups?.length) next.groups = figure.groups;
     else if (grouped && figure.freq && ["histogram", "polygon", "ogive"].includes(plot)) next.freq = figure.freq;
     else next.data = raw;
@@ -202,13 +232,35 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_dists")}</span>
-          <button type="button" onClick={() => switchTo("dist", "normal")} className={chip(isDist && figure.dist !== "skew")}>
+          <button type="button" onClick={() => switchTo("dist", "normal")} className={chip(isDist && (figure.dist === "normal" || !figure.dist))}>
             {t("fig_stats_normal")}
           </button>
           <button type="button" onClick={() => switchTo("dist", "skew")} className={chip(isDist && figure.dist === "skew")}>
             {t("fig_stats_skew")}
           </button>
+          <button type="button" onClick={() => !isOther(figure.dist) && switchTo("dist", "binomial")} className={chip(isDist && isOther(figure.dist))}>
+            {t("fig_stats_other")}
+          </button>
         </div>
+        {/* Every other distribution: one plain list, discrete first. */}
+        {isDist && isOther(figure.dist) && (
+          <select
+            value={figure.dist}
+            onChange={(e) => switchTo("dist", e.target.value as StatsDist)}
+            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 md:min-h-9 md:w-auto"
+          >
+            <optgroup label={t("fig_dist_group_discrete")}>
+              {DISCRETE.map((d) => (
+                <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
+              ))}
+            </optgroup>
+            <optgroup label={t("fig_dist_group_continuous")}>
+              {CONTINUOUS.map((d) => (
+                <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
+              ))}
+            </optgroup>
+          </select>
+        )}
       </div>
 
       {/* Histogram family: bars, polygon or the cumulative curve; raw numbers or a class table. */}
@@ -318,8 +370,10 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
         />
       )}
 
+      {isDist && isOther(figure.dist) && <OtherDistFields figure={figure} set={set} t={t} />}
+
       {/* The normal curve: its centre and spread, what is shaded. */}
-      {isDist && figure.dist !== "skew" && (
+      {isDist && !isOther(figure.dist) && figure.dist !== "skew" && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             μ <NumberField value={figure.params?.mu ?? 0} onChange={(mu) => set({ params: { ...figure.params, mu } })} className="w-20" />
@@ -432,6 +486,12 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
               </button>
             ))}
           </div>
+          {isDist && show.critical && (
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              {t("fig_stats_level")}
+              <NumberField value={figure.params?.level ?? 0.05} min={0.0001} onChange={(level) => set({ params: { ...figure.params, level } })} className="w-20" />
+            </label>
+          )}
           <p className="text-xs text-slate-500">{t("fig_stats_show_hint")}</p>
         </div>
       )}
@@ -445,6 +505,108 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
           )}
         </span>
       )}
+    </div>
+  );
+}
+
+/** The book's starting numbers for a distribution (lib/figures/distMath's defaults). */
+function defaultParams(dist: StatsDist): StatsParams {
+  const q = distParams(dist);
+  return Object.fromEntries((PARAM_FIELDS[dist] ?? []).map((f) => [f.key, q[f.key as keyof typeof q]]));
+}
+
+/**
+ * The fields of any other distribution: its numbers, what is shaded (k for a
+ * discrete one, a region for a curve), and its overlays.
+ */
+function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch: Partial<StatsFigure>) => void; t: (k: MessageKey) => string }) {
+  const dist = figure.dist!;
+  const disc = isDiscrete(dist);
+  const shade = figure.shade;
+  const q = distParams(dist, figure.params);
+  const [kText, setKText] = useState((shade?.k ?? []).join(", "));
+  const setShade = (next: StatsShade | undefined) => set({ shade: next });
+  const centre = disc ? Math.round(q.n * q.p) || 1 : dist === "t" ? 0 : 1;
+  const modes: { mode: StatsShade["mode"]; label: string }[] = disc
+    ? [{ mode: "points", label: "X = k" }, { mode: "left", label: "X ≤ a" }, { mode: "right", label: "X ≥ a" }, { mode: "between", label: "a ≤ X ≤ b" }]
+    : (["between", "left", "right", "tails"] as const).map((mode) => ({ mode, label: t(`fig_stats_shade_${mode}` as MessageKey) }));
+  const overlayOn = (figure.overlay ?? []).some((o) => o.dist === "normal");
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        {(PARAM_FIELDS[dist] ?? []).map((f) => (
+          <span key={f.key} className="flex items-center gap-1">
+            {f.label}
+            <NumberField
+              value={(figure.params?.[f.key] as number | undefined) ?? (q[f.key as keyof typeof q] as number)}
+              min={f.min}
+              onChange={(v) => {
+                const clamped = Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, f.whole ? Math.round(v) : v));
+                set({ params: { ...figure.params, [f.key]: clamped } });
+              }}
+              className="w-20"
+            />
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_shade")}</span>
+        <button type="button" onClick={() => setShade(undefined)} className={chip(!shade)}>
+          {t("fig_stats_shade_none")}
+        </button>
+        {modes.map(({ mode, label }) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => {
+              if (mode === "points") {
+                setKText(String(centre));
+                setShade({ mode, k: [centre] });
+              } else setShade({ mode, a: shade?.a ?? centre, b: mode === "left" || mode === "right" ? undefined : (shade?.b ?? centre + (disc ? 2 : 1)) });
+            }}
+            className={chip(shade?.mode === mode)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {shade?.mode === "points" ? (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          k
+          <input
+            value={kText}
+            inputMode="numeric"
+            onChange={(e) => {
+              setKText(e.target.value);
+              const k = e.target.value.split(/[\s,;]+/).map(Number).filter((v) => Number.isInteger(v));
+              if (k.length) setShade({ mode: "points", k: [...new Set(k)] });
+            }}
+            className={`${controlCompactClasses} w-32`}
+          />
+          <span className="text-xs text-slate-500">{t("fig_stats_points_hint")}</span>
+        </label>
+      ) : (
+        shade && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            a <NumberField value={shade.a} onChange={(a) => setShade({ ...shade, a: disc ? Math.round(a) : a })} className="w-20" />
+            {(shade.mode === "between" || shade.mode === "tails") && (
+              <>
+                b <NumberField value={shade.b} onChange={(b) => setShade({ ...shade, b: disc ? Math.round(b) : b })} className="w-20" />
+              </>
+            )}
+          </div>
+        )
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => set({ cumulative: figure.cumulative ? undefined : true })} className={chip(!!figure.cumulative)}>
+          {t("fig_stats_cumulative")}
+        </button>
+        {(dist === "binomial" || dist === "t") && (
+          <button type="button" onClick={() => set({ overlay: overlayOn ? undefined : [{ dist: "normal" }] })} className={chip(overlayOn)}>
+            {t(dist === "binomial" ? "fig_stats_normal_approx" : "fig_stats_vs_normal")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

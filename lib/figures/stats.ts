@@ -1,4 +1,20 @@
-import type { Rendered, StatsFigure } from "./types";
+import type { Rendered, StatsDist, StatsFigure, StatsParams } from "./types";
+import {
+  barRange,
+  cdf,
+  critical,
+  criticalSide,
+  curveRange,
+  distParams,
+  isContinuous,
+  isDiscrete as isDiscreteDist,
+  moments,
+  pdf,
+  pmf,
+  shadedProb,
+  type ContinuousDist,
+  type DiscreteDist,
+} from "./distMath";
 import {
   classesFor,
   isDiscrete,
@@ -481,6 +497,231 @@ function renderSkew(fig: StatsFigure, width: number, height: number): string | n
   return parts.join("");
 }
 
+// ---- every other distribution (Release 2) ----
+
+/** How the books name a distribution: Bin(10; 0,5), Po(3), t(10), χ²(5), F(5; 10)… */
+export function distName(dist: StatsDist, params: StatsParams = {}): string {
+  const q = distParams(dist, params);
+  const f = (v: number) => formatNumber(Math.round(v * 1000) / 1000);
+  switch (dist) {
+    case "binomial": return `Bin(${q.n}; ${f(q.p)})`;
+    case "poisson": return `Po(${f(q.lambda)})`;
+    case "geometric": return `Geom(${f(q.p)})`;
+    case "hypergeometric": return `H(${q.N}; ${q.K}; ${q.n})`;
+    case "negbinomial": return `NB(${q.r}; ${f(q.p)})`;
+    case "duniform": return `U{${q.a}…${q.b}}`;
+    case "bernoulli": return `Bern(${f(q.p)})`;
+    case "t": return `t(${q.df})`;
+    case "chi2": return `χ²(${q.df})`;
+    case "f": return `F(${q.df}; ${q.df2})`;
+    case "uniform": return `U(${f(q.a)}; ${f(q.b)})`;
+    case "exponential": return `Exp(${f(q.lambda)})`;
+    case "gamma": return `Γ(${f(q.alpha)}; ${f(q.beta)})`;
+    case "beta": return `B(${f(q.alpha)}; ${f(q.beta)})`;
+    case "lognormal": return `LN(${f(q.mu)}; ${f(q.sigma)})`;
+    case "normal": return `N(${f(q.mu)}; ${f(q.sigma)})`;
+    default: return "";
+  }
+}
+
+/** The letter a critical value is written with. */
+const critLetter = (dist: StatsDist) => (dist === "t" ? "t" : dist === "chi2" ? "χ²" : dist === "f" ? "F" : dist === "normal" ? "z" : "x");
+
+/** A probability as the tables write it: four places, trailing zeros dropped. */
+const prob4 = (p: number) => String(Math.round(p * 10000) / 10000).replace("-", "−");
+
+/** Legend lines top right: a short stroke in each curve's colour and dash, then its name. */
+function legend(parts: string[], b: Box, rows: { text: string; color: string; dash: string }[]) {
+  const w = Math.max(...rows.map((r) => textWidth(r.text, 12))) + 30;
+  rows.forEach((r, i) => {
+    const y = b.top + 4 + i * 17;
+    parts.push(`<path d="M${r2(b.right - w)} ${r2(y - 4)}h20" stroke="${r.color}" stroke-width="2.2" stroke-dasharray="${r.dash}"/>`);
+    parts.push(label(b.right - w + 26, y, r.text, { size: 12 }));
+  });
+}
+
+function renderDiscrete(fig: StatsFigure, width: number, height: number): string | null {
+  const dist = fig.dist as DiscreteDist;
+  const params = fig.params ?? {};
+  const shade = fig.shade;
+  const show = fig.show ?? {};
+  const named = [shade?.a, shade?.b, ...(shade?.k ?? [])].filter((v): v is number => Number.isFinite(v)).map(Math.round);
+  const [k0, k1] = barRange(dist, params, named);
+  const ks = Array.from({ length: k1 - k0 + 1 }, (_, i) => k0 + i);
+  const inShade = (k: number): boolean => {
+    if (!shade) return false;
+    const { a, b: bb } = shade;
+    switch (shade.mode) {
+      case "points": return (shade.k ?? []).includes(k);
+      case "left": return a !== undefined && k <= a;
+      case "right": return a !== undefined && k >= a;
+      case "between": return a !== undefined && bb !== undefined && k >= Math.min(a, bb) && k <= Math.max(a, bb);
+      case "tails": return a !== undefined && bb !== undefined && (k <= Math.min(a, bb) || k >= Math.max(a, bb));
+    }
+  };
+  const parts: string[] = [];
+  const b: Box = { left: 52, right: width - 16, top: 30, bottom: height - (fig.xlabel ? 46 : 32) };
+  const values = ks.map((k) => (fig.cumulative ? cdf(dist, params, k) : pmf(dist, params, k)));
+  const y = valueAxis(parts, b, 0, fig.cumulative ? 1 : Math.max(...values) * 1.12, false, (v) => formatNumber(Math.round(v * 1000) / 1000));
+  const bw = (b.right - b.left) / ks.length;
+  const x = (k: number) => b.left + (k - k0 + 0.5) * bw;
+  parts.push(`<path d="M${b.left} ${b.bottom}H${b.right + 4}" stroke="${INK}" stroke-width="1.3"/>`);
+  const every = Math.max(1, Math.ceil((Math.max(...ks.map((k) => textWidth(String(k), 11))) + 6) / bw));
+  ks.forEach((k, i) => {
+    if (i % every === 0 || named.includes(k)) parts.push(label(x(k), b.bottom + 18, String(k), { anchor: "middle", size: 11 }));
+  });
+
+  if (fig.cumulative) {
+    // A step function: each step from k to k + 1, closed on the left.
+    ks.forEach((k, i) => {
+      const yy = y(values[i]);
+      const x1 = i < ks.length - 1 ? x(k + 1) : b.right;
+      parts.push(`<path d="M${r2(x(k))} ${r2(yy)}H${r2(x1)}" stroke="${inShade(k) ? CURVES[1] : BAR}" stroke-width="2.2"/>`);
+      parts.push(`<circle cx="${r2(x(k))}" cy="${r2(yy)}" r="3.2" fill="${BAR}"/>`);
+      if (i < ks.length - 1) parts.push(`<circle cx="${r2(x1)}" cy="${r2(yy)}" r="3" fill="#fff" stroke="${BAR}" stroke-width="1.4"/>`);
+    });
+  } else {
+    const gap = Math.min(6, bw * 0.18);
+    ks.forEach((k, i) => {
+      const top = y(values[i]);
+      const on = inShade(k);
+      parts.push(`<rect x="${r2(x(k) - bw / 2 + gap / 2)}" y="${r2(top)}" width="${r2(Math.max(1, bw - gap))}" height="${r2(b.bottom - top)}" fill="${on ? "url(#st-hatch)" : "#eef2ff"}" stroke="${BAR}" stroke-width="${on ? 1.6 : 1}"/>`);
+    });
+    // Each bar's probability — all of them when few, else only the shaded ones.
+    if (show.values) {
+      ks.forEach((k, i) => {
+        if (ks.length <= 12 || inShade(k)) parts.push(label(x(k), y(values[i]) - 5, prob4(values[i]), { anchor: "middle", size: ks.length > 8 ? 9 : 10.5 }));
+      });
+    }
+    // The normal approximation of a binomial, drawn over its bars.
+    const over = (fig.overlay ?? []).find((o) => o.dist === "normal");
+    if (over && dist === "binomial") {
+      const q = distParams("binomial", params);
+      const mu = q.n * q.p;
+      const sd = Math.sqrt(q.n * q.p * (1 - q.p));
+      const n = 160;
+      const pts = Array.from({ length: n + 1 }, (_, i) => k0 - 0.5 + ((k1 - k0 + 1) * i) / n);
+      parts.push(`<path d="${pts.map((v, i) => `${i ? "L" : "M"}${r2(b.left + (v - k0 + 0.5) * bw)} ${r2(y(normalPdf(v, mu, sd)))}`).join("")}" fill="none" stroke="${CURVES[1]}" stroke-width="2" stroke-dasharray="7 4"/>`);
+      legend(parts, b, [
+        { text: distName(dist, params), color: BAR, dash: "" },
+        { text: `N(${formatNumber(Math.round(mu * 100) / 100)}; ${formatNumber(Math.round(sd * 100) / 100)})`, color: CURVES[1], dash: "7 4" },
+      ]);
+    }
+  }
+  if (show.mean) {
+    const m = moments(dist, params).mean;
+    if (m !== null) {
+      const mx = b.left + (m - k0 + 0.5) * bw;
+      parts.push(`<path d="M${r2(mx)} ${b.bottom}V${b.top}" stroke="${CURVES[1]}" stroke-width="1.6" stroke-dasharray="6 4"/>`);
+      parts.push(label(mx, b.top - 8, `E(X) = ${formatNumber(Math.round(m * 1000) / 1000)}`, { anchor: "middle", size: 12, fill: CURVES[1] }));
+    }
+  }
+  if ((show.area || show.percents) && shade) {
+    const p = shadedProb(dist, params, shade);
+    if (p !== null) parts.push(label(b.left + 8, b.top - 8, `P = ${prob4(p)}`, { size: 12 }));
+  }
+  axisNames(parts, fig, b, width, height);
+  return parts.join("");
+}
+
+function renderContinuous(fig: StatsFigure, width: number, height: number): string | null {
+  const dist = fig.dist as ContinuousDist;
+  const params = fig.params ?? {};
+  const shade = fig.shade;
+  const show = fig.show ?? {};
+  const overlays = (fig.overlay ?? []).slice(0, 2).map((o) => ({ dist: (o.dist && isContinuous(o.dist) ? o.dist : dist) as ContinuousDist, params: { ...params, ...o } }));
+  const side = criticalSide(dist, shade);
+  const crits = show.critical ? critical(dist, params, params.level ?? 0.05, side) : [];
+  const edges = shade && shade.mode !== "points" ? [shade.a, shade.b].filter((v): v is number => Number.isFinite(v)) : [];
+  let [lo, hi] = curveRange(dist, params);
+  for (const o of overlays) {
+    const [l, h] = curveRange(o.dist, o.params);
+    [lo, hi] = [Math.min(lo, l), Math.max(hi, h)];
+  }
+  for (const v of [...edges, ...crits]) [lo, hi] = [Math.min(lo, v), Math.max(hi, v + (hi - lo) * 0.04)];
+  const f = (v: number) => (fig.cumulative ? cdf(dist, params, v) : pdf(dist, params, v));
+  const parts: string[] = [];
+  const b: Box = { left: fig.cumulative ? 46 : 22, right: width - 22, top: 30, bottom: height - (fig.xlabel ? 46 : 32) };
+  const n = 240;
+  const xs = Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n);
+  // A density that runs off to infinity at 0 (χ²(1), Γ with α < 1) is cut where most of it shows.
+  const heights = [...xs.map(f), ...overlays.flatMap((o) => xs.map((v) => pdf(o.dist, o.params, v)))].filter(Number.isFinite).sort((p, q) => p - q);
+  const peak = fig.cumulative ? 1 : Math.min(heights[heights.length - 1] ?? 1, (heights[Math.floor(heights.length * 0.97)] ?? 1) * 1.25) || 1;
+  const named = withNamed(ticksFor(lo, hi, 7).filter((t) => t >= lo && t <= hi), [...edges, ...crits.map((c) => Math.round(c * 1000) / 1000)], (b.right - b.left) / (hi - lo || 1));
+  const x = numberAxis(parts, b, lo, hi, named, (v) => formatNumber(Math.round(v * 1000) / 1000));
+  const y = fig.cumulative
+    ? valueAxis(parts, b, 0, 1, false)
+    : (v: number) => b.bottom - (Math.min(v, peak) / peak) * (b.bottom - b.top - 10);
+
+  const region = (from: number, to: number) => {
+    const [a0, a1] = [Math.max(lo, Math.min(from, to)), Math.min(hi, Math.max(from, to))];
+    if (a1 <= a0 || fig.cumulative) return "";
+    const m = 80;
+    let d = `M${r2(x(a0))} ${b.bottom}`;
+    for (let i = 0; i <= m; i++) {
+      const v = a0 + ((a1 - a0) * i) / m;
+      d += `L${r2(x(v))} ${r2(y(f(v)))}`;
+    }
+    return `<path d="${d}L${r2(x(a1))} ${b.bottom}Z" fill="url(#st-hatch)" stroke="none"/>`;
+  };
+  // The asked region; with no shading, a critical value's tail is the picture the book draws.
+  const pieces: [number, number][] = [];
+  if (shade) {
+    const { a, b: bb } = shade;
+    if (shade.mode === "left" && a !== undefined) pieces.push([lo, a]);
+    if (shade.mode === "right" && a !== undefined) pieces.push([a, hi]);
+    if (shade.mode === "between" && a !== undefined && bb !== undefined) pieces.push([Math.min(a, bb), Math.max(a, bb)]);
+    if (shade.mode === "tails" && a !== undefined && bb !== undefined) pieces.push([lo, Math.min(a, bb)], [Math.max(a, bb), hi]);
+  } else if (crits.length) {
+    if (side === "tails") pieces.push([lo, crits[0]], [crits[1], hi]);
+    else pieces.push(side === "left" ? [lo, crits[0]] : [crits[0], hi]);
+  }
+  for (const [p0, p1] of pieces) parts.push(region(p0, p1));
+  for (const e of edges) parts.push(`<path d="M${r2(x(e))} ${b.bottom}V${r2(y(f(e)))}" stroke="${BAR}" stroke-width="1.4"/>`);
+
+  const path = (g: (v: number) => number) => xs.map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(g(v)))}`).join("");
+  parts.push(`<path d="${path(f)}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`);
+  overlays.forEach((o, i) => {
+    const g = (v: number) => (fig.cumulative ? cdf(o.dist, o.params, v) : pdf(o.dist, o.params, v));
+    parts.push(`<path d="${path(g)}" fill="none" stroke="${CURVES[i + 1]}" stroke-width="2" stroke-dasharray="${["7 4", "2 4"][i]}"/>`);
+  });
+  if (overlays.length) {
+    legend(parts, b, [
+      { text: distName(dist, params), color: INK, dash: "" },
+      ...overlays.map((o, i) => ({ text: distName(o.dist, o.params), color: CURVES[i + 1], dash: ["7 4", "2 4"][i] })),
+    ]);
+  }
+
+  // Critical values: a line up to the curve, named above it ("t = 2,228").
+  for (const c of crits) {
+    // Clear of the curve: the line rises above it and the name stands on the line's top.
+    const top = Math.max(b.top + 14, Math.min(y(f(c)), b.bottom) - 34);
+    parts.push(`<path d="M${r2(x(c))} ${b.bottom}V${r2(top)}" stroke="${CURVES[1]}" stroke-width="1.8"/>`);
+    const text = `${critLetter(dist)} = ${formatNumber(Math.round(c * 1000) / 1000)}`;
+    const half = textWidth(text, 12) / 2;
+    parts.push(label(Math.min(b.right - half, Math.max(b.left + half, x(c))), top - 6, text, { anchor: "middle", size: 12, fill: CURVES[1] }));
+  }
+  if (show.mean) {
+    const m = moments(dist, params).mean;
+    if (m !== null && m >= lo && m <= hi) {
+      parts.push(`<path d="M${r2(x(m))} ${b.bottom}V${r2(y(f(m)))}" stroke="${CURVES[2]}" stroke-width="1.6" stroke-dasharray="6 4"/>`);
+    }
+  }
+  if ((show.area || show.percents) && !fig.cumulative) {
+    // Each shaded piece says its own share: inside when roomy, else just above its tail.
+    for (const [p0, p1] of pieces) {
+      const share = p1 >= hi ? 1 - cdf(dist, params, p0) : p0 <= lo ? cdf(dist, params, p1) : cdf(dist, params, p1) - cdf(dist, params, p0);
+      const [a0, a1] = [Math.max(lo, p0), Math.min(hi, p1)];
+      const roomy = x(a1) - x(a0) > 60 && b.bottom - y(f((a0 + a1) / 2)) > 40;
+      // A thin tail's number sits a little in from the end of the range, where the curve is still visible.
+      const spot = roomy ? (a0 + a1) / 2 : p1 >= hi ? a0 + Math.min((hi - a0) * 0.35, (hi - lo) * 0.06) : a1 - Math.min((a1 - lo) * 0.35, (hi - lo) * 0.06);
+      parts.push(label(x(spot), roomy ? (b.bottom + y(f(spot))) / 2 + 4 : y(f(spot)) - 10, pct(share), { anchor: "middle", size: 12 }));
+    }
+  }
+  axisNames(parts, fig, b, width, height);
+  return parts.join("");
+}
+
 /** The figure, or null when it holds nothing to draw. */
 export function renderStats(fig: StatsFigure, width = STATS_SIZE.width, height = STATS_SIZE.height): Rendered | null {
   let body: string | null = null;
@@ -517,7 +758,12 @@ export function renderStats(fig: StatsFigure, width = STATS_SIZE.width, height =
       body = renderScatter(fig, width, height);
       break;
     case "dist":
-      body = fig.dist === "skew" ? renderSkew(fig, width, height) : fig.dist === "normal" || !fig.dist ? renderNormal(fig, width, height) : null;
+      body =
+        fig.dist === "skew" ? renderSkew(fig, width, height)
+        : fig.dist === "normal" || !fig.dist ? (fig.overlay?.length || fig.cumulative || fig.show?.critical ? renderContinuous({ ...fig, dist: "normal" }, width, height) : renderNormal(fig, width, height))
+        : isDiscreteDist(fig.dist) ? renderDiscrete(fig, width, height)
+        : isContinuous(fig.dist) ? renderContinuous(fig, width, height)
+        : null;
       break;
   }
   if (body === null) return null;
