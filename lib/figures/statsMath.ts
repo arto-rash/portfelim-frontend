@@ -190,16 +190,23 @@ export const RULE_BANDS = [34, 13.5, 2.35, 0.15] as const;
 
 // ---- skewed and other shapes (for "which shape is this?") ----
 
+/** How strongly a skewed shape leans, as the gamma shape k behind it (smaller leans more). */
+const STRENGTH_K: Record<NonNullable<StatsParams["strength"]>, number> = { weak: 7, medium: 3.6, strong: 2.8 };
+
 /**
- * A density for each shape the book names, on z from −4 to 4: a skew-normal
- * (α = ±4) for skewed data, two humps for mixed data, a plateau for uniform.
+ * A density for each shape the book names: a gamma curve for skewed data
+ * (the textbook's hump with one long tail; mirrored for left), the normal
+ * curve for symmetric, two humps for mixed data, a plateau for uniform.
+ * Unscaled: the drawing fits it to its box.
  */
-export function shapePdf(shape: StatsParams["shape"] = "symmetric"): (z: number) => number {
+export function shapePdf(shape: StatsParams["shape"] = "symmetric", strength: StatsParams["strength"] = "medium"): (z: number) => number {
+  const k = STRENGTH_K[strength ?? "medium"] ?? STRENGTH_K.medium;
+  const gamma = (z: number) => (z <= 0 ? 0 : Math.exp((k - 1) * Math.log(z) - z));
   switch (shape) {
     case "right":
-      return (z) => 2 * normalPdf(z + 1.2, 0, 1.4) * normalCdf((4 * (z + 1.2)) / 1.4);
+      return gamma;
     case "left":
-      return (z) => 2 * normalPdf(z - 1.2, 0, 1.4) * normalCdf((-4 * (z - 1.2)) / 1.4);
+      return (z) => gamma(-z);
     case "bimodal":
       return (z) => 0.5 * normalPdf(z, -1.6, 0.75) + 0.5 * normalPdf(z, 1.6, 0.75);
     case "uniform": {
@@ -212,14 +219,38 @@ export function shapePdf(shape: StatsParams["shape"] = "symmetric"): (z: number)
   }
 }
 
+/**
+ * Where a shape is worth drawing: from where it lifts off the axis to where
+ * its tail has faded (0.5 % of its peak), with a little room either side so
+ * the curve starts and ends on the axis instead of at the edge.
+ */
+export function shapeRange(shape: StatsParams["shape"] = "symmetric", strength?: StatsParams["strength"]): [number, number] {
+  const f = shapePdf(shape, strength);
+  const step = 0.01;
+  let peak = 0;
+  for (let z = -40; z <= 40; z += step) peak = Math.max(peak, f(z));
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let z = -40; z <= 40; z += step) {
+    if (f(z) >= peak * 0.005) {
+      lo = Math.min(lo, z);
+      hi = Math.max(hi, z);
+    }
+  }
+  const pad = (hi - lo) * 0.05;
+  // A gamma starts at zero: no room needed before the axis it rises from.
+  return [shape === "right" ? Math.max(lo - pad, -pad) : lo - pad, shape === "left" ? Math.min(hi + pad, pad) : hi + pad];
+}
+
 /** Mean, median and mode of a shape, found on a fine grid. */
-export function shapeCentres(shape: StatsParams["shape"]): { mean: number; median: number; mode: number } {
-  const f = shapePdf(shape);
-  const step = 0.005;
+export function shapeCentres(shape: StatsParams["shape"], strength?: StatsParams["strength"]): { mean: number; median: number; mode: number } {
+  const f = shapePdf(shape, strength);
+  const [lo, hi] = shapeRange(shape, strength);
+  const step = (hi - lo) / 4000;
   let total = 0, moment = 0, best = -Infinity, mode = 0;
   const xs: number[] = [];
   const cum: number[] = [];
-  for (let z = -4; z <= 4 + 1e-9; z += step) {
+  for (let z = lo; z <= hi + 1e-9; z += step) {
     const v = f(z);
     total += v * step;
     moment += z * v * step;
@@ -233,4 +264,47 @@ export function shapeCentres(shape: StatsParams["shape"]): { mean: number; media
   const half = total / 2;
   const i = cum.findIndex((c) => c >= half);
   return { mean: moment / total, median: xs[Math.max(0, i)], mode };
+}
+
+export type SkewPlacement =
+  | { ok: true; dir: "right" | "left"; toX: (z: number) => number; toZ: (x: number) => number; range: [number, number] }
+  | { ok: true; dir: "symmetric"; at: number }
+  | { ok: false; reason: "order" };
+
+/**
+ * A shape laid on a real number line from the teacher's Mo, Me, x̄: their
+ * order says which way it leans (x̄ > Me > Mo leans right), and two of them
+ * fix where the curve sits and how wide it is, so the marks stand at the
+ * given numbers. Null with fewer than two numbers (the shape stays a
+ * picture without an axis); not ok when the median is not between the mode
+ * and the mean, which no single-humped shape allows.
+ */
+export function skewPlacement(params: StatsParams | undefined): SkewPlacement | null {
+  const at = params?.at ?? {};
+  const { mode, median, mean } = at;
+  const given = [mode, median, mean].filter((v): v is number => Number.isFinite(v));
+  if (given.length < 2) return null;
+  if (given.every((v) => v === given[0])) return { ok: true, dir: "symmetric", at: given[0] };
+  if (mode !== undefined && median !== undefined && mean !== undefined) {
+    const between = (median - mode) * (mean - median) > 0;
+    if (!between) return { ok: false, reason: "order" };
+  }
+  // Which way: the mean is pulled toward the long tail.
+  const sign = Math.sign(mode !== undefined && mean !== undefined ? mean - mode : mean !== undefined ? mean - median! : median! - mode!);
+  if (sign === 0) return { ok: false, reason: "order" };
+  const dir = sign > 0 ? "right" : "left";
+  // The gamma's own mode, median and mean (on its z), against the given ones.
+  const c = shapeCentres("right", params?.strength);
+  const theta =
+    mode !== undefined && mean !== undefined ? Math.abs(mean - mode) / (c.mean - c.mode)
+    : median !== undefined && mean !== undefined ? Math.abs(mean - median) / (c.mean - c.median)
+    : Math.abs(median! - mode!) / (c.median - c.mode);
+  const s = sign * theta;
+  const [anchorX, anchorZ] = mode !== undefined ? [mode, c.mode] : [median!, c.median];
+  const loc = anchorX - s * anchorZ;
+  const toX = (z: number) => loc + s * z;
+  const toZ = (x: number) => (x - loc) / s;
+  const [zlo, zhi] = shapeRange("right", params?.strength);
+  const ends = [toX(zlo), toX(zhi)].sort((a, b) => a - b) as [number, number];
+  return { ok: true, dir, toX, toZ, range: ends };
 }

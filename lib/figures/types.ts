@@ -219,6 +219,10 @@ export type StatsShape = "left" | "right" | "symmetric" | "bimodal" | "uniform";
 export type StatsParams = {
   mu?: number; sigma?: number; n?: number; p?: number; lambda?: number; df?: number; df2?: number;
   a?: number; b?: number; N?: number; K?: number; r?: number; alpha?: number; beta?: number; shape?: StatsShape;
+  /** How strongly a skewed shape leans. */
+  strength?: "weak" | "medium" | "strong";
+  /** Numbers written under a shape's mode, median and mean marks ("Mo = 40"). */
+  at?: Partial<Record<"mode" | "median" | "mean", number>>;
 };
 export type StatsShade = { mode: "between" | "left" | "right" | "tails" | "points"; a?: number; b?: number; k?: number[] };
 export type StatsShow = Partial<Record<

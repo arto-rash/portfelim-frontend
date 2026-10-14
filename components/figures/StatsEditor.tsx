@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { renderStats } from "@/lib/figures/stats";
-import { mean, median, modes } from "@/lib/figures/statsMath";
+import { mean, median, modes, skewPlacement } from "@/lib/figures/statsMath";
 import { formatNumber } from "@/lib/figures/svg";
 import type { StatsFigure, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
 import { controlCompactClasses } from "@/components/ui/Field";
@@ -151,6 +151,15 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
   const { t } = useI18n();
   const rendered = useMemo(() => renderStats(figure), [figure]);
   const set = (patch: Partial<StatsFigure>) => onChange({ ...figure, ...patch });
+  // The Mo, Me, x̄ numbers decide which way the shape leans: the chip follows them.
+  const setAt = (at: NonNullable<StatsFigure["params"]>["at"]) => {
+    const kept = Object.fromEntries(Object.entries(at ?? {}).filter(([, v]) => Number.isFinite(v)));
+    const params = { ...figure.params, at: Object.keys(kept).length ? kept : undefined };
+    const place = skewPlacement(params);
+    if (place?.ok) params.shape = place.dir;
+    if (params.shape !== "left" && params.shape !== "right") params.strength = undefined;
+    set({ params });
+  };
   const show = figure.show ?? {};
   const isDist = figure.plot === "dist";
   const grouped = figure.plot !== "dist" && ["histogram", "polygon", "ogive"].includes(figure.plot);
@@ -353,12 +362,62 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
       )}
 
       {isDist && figure.dist === "skew" && (
-        <div className="flex flex-wrap gap-1.5">
-          {(["right", "left", "symmetric", "bimodal", "uniform"] as const).map((shape) => (
-            <button key={shape} type="button" onClick={() => set({ params: { shape } })} className={chip((figure.params?.shape ?? "symmetric") === shape)}>
-              {t(`fig_stats_shape_${shape}` as MessageKey)}
-            </button>
-          ))}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(["right", "left", "symmetric", "bimodal", "uniform"] as const).map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                onClick={() => {
+                  // Numbers that lean the other way no longer describe this shape.
+                  const place = skewPlacement(figure.params);
+                  const at = place?.ok && place.dir !== shape ? undefined : figure.params?.at;
+                  set({ params: { ...figure.params, shape, at, strength: shape === "left" || shape === "right" ? figure.params?.strength : undefined } });
+                }}
+                className={chip((figure.params?.shape ?? "symmetric") === shape)}
+              >
+                {t(`fig_stats_shape_${shape}` as MessageKey)}
+              </button>
+            ))}
+          </div>
+          {(figure.params?.shape === "left" || figure.params?.shape === "right") && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_strength")}</span>
+              {(["weak", "medium", "strong"] as const).map((strength) => (
+                <button
+                  key={strength}
+                  type="button"
+                  onClick={() => set({ params: { ...figure.params, strength: strength === "medium" ? undefined : strength } })}
+                  className={chip((figure.params?.strength ?? "medium") === strength)}
+                >
+                  {t(`fig_stats_strength_${strength}` as MessageKey)}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* Numbers under the marks, for "Mo = 40, x̄ = 50: where is the median?" */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+            {(["mode", "median", "mean"] as const).map((k) => (
+              <span key={k} className="flex items-center gap-1">
+                {t(`fig_stats_show_${k}` as MessageKey)}
+                <NumberField
+                  value={figure.params?.at?.[k]}
+                  onChange={(v) => setAt({ ...figure.params?.at, [k]: v })}
+                  onClear={() => {
+                    const { [k]: _gone, ...rest } = figure.params?.at ?? {};
+                    void _gone;
+                    setAt(rest);
+                  }}
+                  className="w-20"
+                />
+              </span>
+            ))}
+          </div>
+          {skewPlacement(figure.params)?.ok === false ? (
+            <p className="text-xs text-red-600">{t("fig_stats_at_order")}</p>
+          ) : (
+            <p className="text-xs text-slate-500">{t("fig_stats_at_hint")}</p>
+          )}
         </div>
       )}
 
@@ -377,11 +436,11 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
         </div>
       )}
 
-      {!isDist && figure.plot !== "stem" && figure.plot !== "pie" && (
+      {figure.plot !== "stem" && figure.plot !== "pie" && (
         <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           {t("fig_axes")}:
           <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder={t("fig_stats_xlabel_ph")} className={`${input} w-36`} />
-          {figure.plot !== "box" && figure.plot !== "dot" && (
+          {!isDist && figure.plot !== "box" && figure.plot !== "dot" && (
             <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder={t("fig_stats_ylabel_ph")} className={`${input} w-36`} />
           )}
         </span>

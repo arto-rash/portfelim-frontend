@@ -131,6 +131,15 @@ type Fields = {
 };
 
 type Ref = { id: number; title: string };
+
+/** A title cut at the last whole word within 120 characters (the editor's limit), "…" when cut. */
+function shortTitle(text: string, max = 120): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:(–-]+$/, "")}…`;
+}
 type Sheet = "subject" | "grade" | "count" | "difficulty" | "purpose" | "lang" | "variants" | "attach" | "materials" | "tests";
 type Job = {
   id: number;
@@ -561,7 +570,7 @@ function NewExam() {
           : t("like_title").replace("{title}", s.refs[0].title)
         : "";
       const examTitle = s.exam ? [t(s.exam.key), s.examSubject ? t(s.examSubject) : ""].filter(Boolean).join(" · ") : "";
-      fd.append("title", (s.topic.trim() || likeTitle || examTitle || s.subjectValue || t("new_exam")).slice(0, 255));
+      fd.append("title", shortTitle(s.topic.trim() || likeTitle || examTitle || s.subjectValue || t("new_exam")));
       fd.append("purpose", s.purpose);
       fd.append("language", s.language);
       if (s.sector) fd.append("sector", s.sector);

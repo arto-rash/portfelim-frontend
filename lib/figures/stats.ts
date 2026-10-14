@@ -15,6 +15,8 @@ import {
   RULE_BANDS,
   shapeCentres,
   shapePdf,
+  shapeRange,
+  skewPlacement,
   sorted,
   stemLeaf,
 } from "./statsMath";
@@ -88,7 +90,8 @@ function numberAxis(parts: string[], b: Box, lo: number, hi: number, ticks = tic
 
 function axisNames(parts: string[], fig: StatsFigure, b: Box, width: number, height: number) {
   if (fig.xlabel) parts.push(label((b.left + b.right) / 2, height - 6, prettyLabel(fig.xlabel), { anchor: "middle", size: 12 }));
-  if (fig.ylabel) parts.push(label(Math.max(4, b.left - 30), b.top - 14, prettyLabel(fig.ylabel), { size: 12 }));
+  // A curve has no y axis to name.
+  if (fig.ylabel && fig.plot !== "dist") parts.push(label(Math.max(4, b.left - 30), b.top - 14, prettyLabel(fig.ylabel), { size: 12 }));
   void width;
 }
 
@@ -373,7 +376,7 @@ function renderNormal(fig: StatsFigure, width: number, height: number): string |
   parts.push(`<path d="${Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n).map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(pdf(v)))}`).join("")}" fill="none" stroke="${INK}" stroke-width="2.2"/>`);
   if (show.mean) {
     const m = z ? 0 : mu;
-    parts.push(`<path d="M${r2(x(m))} ${b.bottom}V${r2(y(peak))}" stroke="${CURVES[1]}" stroke-width="1.6" stroke-dasharray="6 4"/>`, label(x(m) + 4, b.top + 8, "μ", { size: 13, fill: CURVES[1] }));
+    parts.push(`<path d="M${r2(x(m))} ${b.bottom}V${r2(y(peak))}" stroke="${CURVES[1]}" stroke-width="1.6" stroke-dasharray="6 4"/>`);
   }
   if ((show.area || show.percents) && shade) {
     const P = (from: number, to: number) => (z ? normalCdf(to) - normalCdf(from) : normalCdf(to, mu, sigma) - normalCdf(from, mu, sigma));
@@ -401,39 +404,79 @@ function renderNormal(fig: StatsFigure, width: number, height: number): string |
 }
 
 function renderSkew(fig: StatsFigure, width: number, height: number): string | null {
-  const shape = fig.params?.shape ?? "symmetric";
-  const f = shapePdf(shape);
+  const strength = fig.params?.strength;
+  const at = fig.params?.at ?? {};
+  const place = skewPlacement(fig.params);
+  // With the teacher's numbers the shape stands on a real number line: the
+  // lean comes from their order and the marks from the numbers themselves.
+  const onAxis = place?.ok && place.dir !== "symmetric" ? place : null;
+  const shape = onAxis ? onAxis.dir : place?.ok && place.dir === "symmetric" ? "symmetric" : (fig.params?.shape ?? "symmetric");
   const parts: string[] = [];
-  const b: Box = { left: 24, right: width - 24, top: 22, bottom: height - (fig.xlabel ? 64 : 48) };
-  let peak = 0;
-  for (let v = -4; v <= 4; v += 0.02) peak = Math.max(peak, f(v));
-  const x = (v: number) => b.left + ((v + 4) / 8) * (b.right - b.left);
+  const b: Box = { left: 24, right: width - 24, top: 22, bottom: height - (fig.xlabel ? 64 : 48) - (onAxis ? 18 : 0) };
+  let f: (v: number) => number;
+  let x: (v: number) => number;
+  let lo: number, hi: number;
+  let centres: { mode: number; median: number; mean: number };
+  if (onAxis) {
+    const g = shapePdf("right", strength);
+    f = (v) => g(onAxis.toZ(v));
+    const ticks = ticksFor(onAxis.range[0], onAxis.range[1], 7);
+    [lo, hi] = [onAxis.range[0], onAxis.range[1]];
+    const inside = ticks.filter((t) => t >= lo && t <= hi);
+    x = numberAxis(parts, b, lo, hi, inside);
+    centres = { mode: at.mode ?? onAxis.toX(shapeCentres("right", strength).mode), median: at.median ?? onAxis.toX(shapeCentres("right", strength).median), mean: at.mean ?? onAxis.toX(shapeCentres("right", strength).mean) };
+  } else {
+    f = shapePdf(shape, strength);
+    [lo, hi] = shapeRange(shape, strength);
+    x = (v: number) => b.left + ((v - lo) / (hi - lo)) * (b.right - b.left);
+    centres = shapeCentres(shape, strength);
+  }
+  const n = 200;
+  const pts = Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n);
+  const peak = Math.max(...pts.map(f));
   const y = (v: number) => b.bottom - (v / peak) * (b.bottom - b.top - 12);
-  const n = 160;
-  const pts = Array.from({ length: n + 1 }, (_, i) => -4 + (8 * i) / n);
-  parts.push(`<path d="M${b.left} ${b.bottom}${pts.map((v) => `L${r2(x(v))} ${r2(y(f(v)))}`).join("")}L${b.right} ${b.bottom}Z" fill="${SHADE}" fill-opacity="0.6" stroke="${INK}" stroke-width="2.2"/>`);
-  parts.push(`<path d="M${b.left - 4} ${b.bottom}H${b.right + 4}" stroke="${INK}" stroke-width="1.3"/>`);
-  // Mean, median and mode as the books letter them: x̄, Me, Mo.
-  const c = shapeCentres(shape);
-  const marks: [boolean | undefined, number, string, string][] = [
-    [fig.show?.mode, c.mode, "Mo", CURVES[2]],
-    [fig.show?.median, c.median, "Me", CURVES[3]],
-    [fig.show?.mean, c.mean, "x̄", CURVES[1]],
+  parts.push(`<path d="${pts.map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(f(v)))}`).join("")}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`);
+  if (!onAxis) parts.push(`<path d="M${b.left - 4} ${b.bottom}H${b.right + 4}" stroke="${INK}" stroke-width="1.3"/>`);
+
+  // Mean, median and mode as the books letter them: x̄, Me, Mo; with the
+  // teacher's numbers under them when given ("Mo = 40").
+  const same = place?.ok && place.dir === "symmetric";
+  const name = (k: "mode" | "median" | "mean", short: string) => (at[k] !== undefined && !same ? `${short} = ${formatNumber(at[k]!)}` : short);
+  // Drawn like the normal curve: a plain black curve, its marks in the one
+  // accent colour, told apart by their dashes and the names under them.
+  const marks: [boolean, number, string, string][] = [
+    [!!fig.show?.mode || at.mode !== undefined, centres.mode, name("mode", "Mo"), CURVES[1]],
+    [!!fig.show?.median || at.median !== undefined, centres.median, name("median", "Me"), CURVES[1]],
+    [!!fig.show?.mean || at.mean !== undefined, centres.mean, name("mean", "x̄"), CURVES[1]],
   ];
-  // Names under the axis, left to right; one that would touch its
-  // neighbour drops a line.
-  let lastX = -Infinity;
-  let row = 0;
-  marks
-    .map(([on, at, name, color], i) => ({ on, at, name, color, dash: ["", "6 4", "2 3"][i] }))
-    .filter((m) => m.on)
-    .sort((p, q) => p.at - q.at)
-    .forEach((m) => {
-      parts.push(`<path d="M${r2(x(m.at))} ${b.bottom}V${r2(y(f(m.at)))}" stroke="${m.color}" stroke-width="1.8" stroke-dasharray="${m.dash}"/>`);
-      row = x(m.at) - lastX < 30 ? row + 1 : 0;
-      lastX = x(m.at);
-      parts.push(label(x(m.at), b.bottom + 16 + row * 15, m.name, { anchor: "middle", size: 12, fill: m.color }));
-    });
+  const under = b.bottom + (onAxis ? 34 : 16);
+  if (same) {
+    // One centre for all three: one line, one name ("Mo = Me = x̄ = 5").
+    const shown = marks.filter((m) => m[0]);
+    if (shown.length) {
+      const c = centres.mode;
+      parts.push(`<path d="M${r2(x(c))} ${b.bottom}V${r2(y(f(c)))}" stroke="${CURVES[1]}" stroke-width="1.8" stroke-dasharray="6 4"/>`);
+      parts.push(label(x(c), under, `${shown.map((m) => m[2]).join(" = ")} = ${formatNumber((place as { at: number }).at)}`, { anchor: "middle", size: 12, fill: CURVES[1] }));
+    }
+  } else {
+    // Names under the axis, left to right; one that would touch its
+    // neighbour drops a line.
+    let lastX = -Infinity;
+    let lastW = 0;
+    let row = 0;
+    marks
+      .map(([on, pos, text, color], i) => ({ on, pos, text, color, dash: ["", "6 4", "2 3"][i] }))
+      .filter((m) => m.on)
+      .sort((p, q) => p.pos - q.pos)
+      .forEach((m) => {
+        const w = textWidth(m.text, 12);
+        parts.push(`<path d="M${r2(x(m.pos))} ${b.bottom}V${r2(y(f(m.pos)))}" stroke="${m.color}" stroke-width="1.8" stroke-dasharray="${m.dash}"/>`);
+        row = x(m.pos) - lastX < (w + lastW) / 2 + 6 ? row + 1 : 0;
+        lastX = x(m.pos);
+        lastW = w;
+        parts.push(label(x(m.pos), under + row * 15, m.text, { anchor: "middle", size: 12, fill: m.color }));
+      });
+  }
   axisNames(parts, fig, b, width, height);
   return parts.join("");
 }

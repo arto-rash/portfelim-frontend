@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { azOrdinal } from "@/lib/oneBox";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/lib/api";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { useConfirm } from "@/components/ConfirmProvider";
+import { useChoice, useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
 import { controlCompactClasses, Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
@@ -112,6 +112,8 @@ function toApi(q: EditQ): Question {
 }
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+/** A test title fits two lines on a phone; older longer ones stay as they are. */
+const TITLE_MAX = 120;
 
 // Finger-sized (44px) on a phone, compact from md up.
 const ICON_BTN = "grid h-11 w-11 shrink-0 place-items-center rounded-lg md:h-8 md:w-8";
@@ -131,11 +133,26 @@ function Editor() {
   const id = Number(params.id);
   const { t } = useI18n();
   const confirm = useConfirm();
+  const choose = useChoice();
   const router = useRouter();
   const { refresh } = useAuth();
 
   const [set, setSet] = useState<QuestionSet | null>(null);
   const [title, setTitle] = useState("");
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  // The title box grows with its text (and with the width, on a turned phone).
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [title]);
   const [language, setLanguage] = useState("");
   const [questions, setQuestions] = useState<EditQ[]>([]);
   // The language each question's inline code is coloured in, recomputed as it is typed.
@@ -522,8 +539,17 @@ function Editor() {
       if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
       e.preventDefault();
       e.stopPropagation();
-      const save = await confirm({ title: t("unsaved_title"), message: t("unsaved_message"), confirmLabel: t("unsaved_save_leave") });
-      if (save && (await saveRef.current())) router.push(url.pathname + url.search + url.hash);
+      const choice = await choose({
+        title: t("unsaved_title"),
+        message: t("unsaved_message"),
+        confirmLabel: t("unsaved_save_leave"),
+        otherLabel: t("unsaved_discard_leave"),
+      });
+      const to = url.pathname + url.search + url.hash;
+      if (choice === "other") {
+        setDirty(false);
+        router.push(to);
+      } else if (choice === "confirm" && (await saveRef.current())) router.push(to);
     };
     window.addEventListener("beforeunload", onUnload);
     document.addEventListener("click", onClick, true);
@@ -531,7 +557,7 @@ function Editor() {
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, confirm, router, t]);
+  }, [dirty, choose, router, t]);
 
   async function handleDownload(kind: "test" | "answers", fmt: "pdf" | "docx") {
     if (dirty) {
@@ -653,16 +679,26 @@ function Editor() {
       {notice && <div className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</div>}
 
       <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <input
+        {/* A long title wraps onto more lines instead of running out of sight. */}
+        <textarea
+          ref={titleRef}
+          rows={1}
           value={title}
+          maxLength={Math.max(TITLE_MAX, title.length)}
           onChange={(e) => {
-            setTitle(e.target.value);
+            setTitle(e.target.value.replace(/\s*\n\s*/g, " "));
             setDirty(true);
           }}
-          className="w-full text-xl font-bold text-slate-900 outline-none"
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          className="block w-full resize-none overflow-hidden text-xl font-bold leading-snug text-slate-900 outline-none"
           placeholder={t("exam_title_ph")}
         />
         <div className="mt-2 flex items-center text-sm text-slate-500">
+          {title.length > TITLE_MAX - 20 && (
+            <span className={`text-xs ${title.length > TITLE_MAX ? "text-red-600" : "text-slate-400"}`}>
+              {title.length}/{TITLE_MAX}
+            </span>
+          )}
           <span className="ml-auto text-xs text-slate-400">
             {questions.length} {t("questions")} ·{" "}
             {questions.reduce((s, q) => s + (q.points || 0), 0)} {t("points").toLocaleLowerCase()}

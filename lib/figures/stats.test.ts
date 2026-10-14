@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderFigure } from "./render";
 import { renderStats } from "./stats";
+import { shapeCentres, shapeRange, skewPlacement } from "./statsMath";
 import type { StatsFigure } from "./types";
 
 const F = (extra: Partial<StatsFigure>): StatsFigure => ({ v: 1, kind: "stats", plot: "histogram", ...extra });
@@ -65,4 +66,48 @@ test("pie, dot, stem and scatter draw; empty figures draw nothing", () => {
   assert.equal(renderStats(F({ plot: "histogram" })), null);
   assert.equal(renderStats(F({ plot: "pie", cats: [] })), null);
   assert.ok(renderFigure(F({ plot: "box", data: SCORES })));
+});
+
+test("a curve never names a y axis it does not have", () => {
+  const normal = renderStats(F({ plot: "dist", dist: "normal", params: { mu: 70, sigma: 5 }, xlabel: "Qiymət", ylabel: "Tezlik" }))!;
+  assert.ok(texts(normal.svg).includes("Qiymət"));
+  assert.ok(!texts(normal.svg).includes("Tezlik"));
+});
+
+test("a skewed shape fills its box, leans as strongly as asked, and writes the teacher's numbers", () => {
+  const path = (svg: string) => [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)((?:L[\d.]+ [\d.]+)+)" fill="none"/g)][0];
+  const curve = path(renderStats(F({ plot: "dist", dist: "skew", params: { shape: "right" } }))!.svg)!;
+  const xs = [...curve[3].matchAll(/L([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const peakX = xs.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+  // The hump sits left of centre with the long tail to the right, and no long flat run before it.
+  assert.ok(peakX > 80 && peakX < 240, `peak at ${peakX}`);
+
+  const weak = shapeCentres("right", "weak");
+  const strong = shapeCentres("right", "strong");
+  const gap = (c: { mean: number; mode: number }, w: number) => (c.mean - c.mode) / w;
+  const [wl, wh] = shapeRange("right", "weak");
+  const [sl, sh] = shapeRange("right", "strong");
+  assert.ok(gap(strong, sh - sl) > gap(weak, wh - wl), "strong leans further than weak");
+
+  const marked = renderStats(F({ plot: "dist", dist: "skew", params: { shape: "right", at: { mode: 40, mean: 50 } } }))!;
+  assert.ok(texts(marked.svg).includes("Mo = 40"));
+  assert.ok(texts(marked.svg).includes("x̄ = 50"));
+  assert.ok(!texts(marked.svg).some((s) => s.startsWith("Me")), "the median is the student's to find");
+});
+
+test("Mo, Me, x̄ decide the lean and stand at their own numbers", () => {
+  const left = skewPlacement({ shape: "right", at: { mode: 5, median: 3, mean: 2 } });
+  assert.ok(left?.ok && left.dir === "left", "x̄ < Me < Mo leans left, whatever the chip said");
+  const right = skewPlacement({ at: { mode: 40, mean: 50 } });
+  assert.ok(right?.ok && right.dir === "right" && Math.abs(right.toX(shapeCentres("right").mode) - 40) < 0.5);
+  assert.equal(skewPlacement({ at: { mode: 5, median: 6, mean: 2 } })?.ok, false, "Me outside Mo…x̄ is no single-humped shape");
+  assert.equal(skewPlacement({ at: { mode: 5 } }), null);
+
+  const svg = renderStats(F({ plot: "dist", dist: "skew", params: { shape: "right", at: { mode: 5, median: 3, mean: 2 } } }))!.svg;
+  for (const s of ["x̄ = 2", "Me = 3", "Mo = 5", "0", "10"]) assert.ok(texts(svg).includes(s), s);
+});
+
+test("the normal curve's mean line carries no μ at the top", () => {
+  const svg = renderStats(F({ plot: "dist", dist: "normal", params: { mu: 0, sigma: 1 }, show: { mean: true } }))!.svg;
+  assert.ok(!texts(svg).includes("μ"));
 });

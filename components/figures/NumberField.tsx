@@ -27,6 +27,7 @@ export function NumberField({
   min,
   max,
   ariaLabel,
+  onClear,
 }: {
   value: number | undefined;
   onChange: (n: number) => void;
@@ -35,6 +36,8 @@ export function NumberField({
   min?: number;
   max?: number;
   ariaLabel?: string;
+  /** For an optional number: called when the field is emptied. */
+  onClear?: () => void;
 }) {
   const [text, setText] = useState(show(value));
   const focused = useRef(false);
@@ -54,6 +57,7 @@ export function NumberField({
       onFocus={() => (focused.current = true)}
       onChange={(e) => {
         setText(e.target.value);
+        if (onClear && e.target.value.trim() === "") return onClear();
         const n = parseNumber(e.target.value);
         if (n !== null && (min === undefined || n >= min) && (max === undefined || n <= max)) onChange(n);
       }}
