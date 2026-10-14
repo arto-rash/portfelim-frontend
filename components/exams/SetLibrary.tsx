@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, FileText } from "lucide-react";
+import { BookOpen, FileText, Trash2 } from "lucide-react";
 import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -136,12 +136,21 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
           <StaggerItem key={g.key}>
             <div className="flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card transition-shadow hover:shadow-lift">
               <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-ink">{first.title}</span>
+                <span className="min-w-0 flex-1 font-semibold text-ink">{first.title}</span>
                 {processing && (
                   <Badge tone="warning" className="shrink-0 animate-pulse">
                     {t("preparing")}
                   </Badge>
                 )}
+                {/* In the corner, apart from the everyday actions below. */}
+                <button
+                  onClick={() => deleteGroup(g)}
+                  aria-label={t("delete")}
+                  title={t("delete")}
+                  className="-m-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:text-danger md:min-h-8 md:min-w-8"
+                >
+                  <Trash2 size={16} aria-hidden />
+                </button>
               </div>
               {making?.progress && making.progress.stage !== "plan" && (
                 <div className="mt-2">
@@ -243,9 +252,6 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 {groupId && anyReady && (
                   <ShareButton groupId={groupId} hasOpenQuestions={first.num_open > 0} />
                 )}
-                <button onClick={() => deleteGroup(g)} className="text-ink-muted transition-colors hover:text-danger">
-                  {t("delete")}
-                </button>
               </div>
             </div>
           </StaggerItem>

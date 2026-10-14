@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Camera, Clock, Link2, Users } from "lucide-react";
+import { Camera, Clock, Link2, Users, Trash2 } from "lucide-react";
 import { api, type Quiz } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -103,8 +103,13 @@ export function SharedList({ kind }: { kind: "exam" | "homework" }) {
           <Link href={`/quizzes/${q.id}`} className="text-sm font-medium text-brand-600 hover:underline">
             {t("results")}
           </Link>
-          <button onClick={() => remove(q.id)} className="text-sm text-ink-muted hover:text-danger">
-            {t("delete")}
+          <button
+            onClick={() => remove(q.id)}
+            aria-label={t("delete")}
+            title={t("delete")}
+            className="-m-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-muted hover:text-danger md:min-h-8 md:min-w-8"
+          >
+            <Trash2 size={16} aria-hidden />
           </button>
         </li>
       ))}
