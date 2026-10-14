@@ -6,7 +6,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tip
 import katex from "katex";
 import { createMathField, focusAtEnd, hideKeyboard, inKeyboard, type MathFieldEl } from "./mathField";
 import { MatrixBar } from "./MatrixBar";
-import { hasMatrix, withoutPlaceholders } from "@/lib/matrixLatex";
+import { hasMatrix, tidyFormula } from "@/lib/matrixLatex";
 
 /**
  * A formula in the text. Clicked, it turns into a formula field right where
@@ -35,7 +35,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
     const finish = (keep: boolean) => {
       if (done || !mf) return;
       done = true;
-      const value = withoutPlaceholders(mf.value).trim();
+      const value = tidyFormula(mf.value).trim();
       if (outside) document.removeEventListener("pointerdown", outside, true);
       hideKeyboard();
       setEditing(false);

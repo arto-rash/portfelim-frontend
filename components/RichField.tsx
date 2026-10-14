@@ -44,7 +44,7 @@ import { CodeBlock, InlineCodeColours, setInlineCodeLanguage } from "./editor/co
 import { useCodeLanguage } from "./CodeLanguage";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
-import { augmentedLatex, identityLatex, matrixLatex, withoutPlaceholders, type Brackets as MatrixBrackets } from "@/lib/matrixLatex";
+import { augmentedLatex, identityLatex, matrixLatex, tidyFormula, type Brackets as MatrixBrackets } from "@/lib/matrixLatex";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
 import { useI18n } from "@/lib/i18n";
@@ -257,7 +257,7 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
     setEq({ open: true, editing: active, latex: active ? (e.getAttributes("mathInline").latex as string) || "" : "" });
   }
   function submitEquation() {
-    const latex = withoutPlaceholders(eq.latex).trim();
+    const latex = tidyFormula(eq.latex).trim();
     if (latex) {
       if (eq.editing) e.chain().focus().updateAttributes("mathInline", { latex }).run();
       else e.chain().focus().insertContent({ type: "mathInline", attrs: { latex } }).run();
