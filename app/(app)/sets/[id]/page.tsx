@@ -16,6 +16,7 @@ import {
   type QuestionType,
 } from "@/lib/api";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { passageRangeText, passageRunOf } from "@/lib/passages";
 import { useAuth } from "@/lib/auth";
 import { useChoice, useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
@@ -851,7 +852,14 @@ function Editor() {
               {q.passageOpen ? (
                 <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between">
-                    <span className="block text-xs font-semibold text-slate-500">{t("passage_label")}</span>
+                    <span className="block text-xs font-semibold text-slate-500">
+                      {t("passage_label")}
+                      {/* Which questions share it, so a move that splits the group shows. */}
+                      {(() => {
+                        const run = passageRunOf(questions, i);
+                        return run ? <span className="font-normal"> · {passageRangeText(t("passage_for_one"), t("passage_for_range"), run.from, run.to)}</span> : null;
+                      })()}
+                    </span>
                     <button
                       onClick={() => patchQuestion(i, { passage: "", passageOpen: false })}
                       className="-my-2 -mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-slate-500 hover:text-red-600 md:min-h-8"

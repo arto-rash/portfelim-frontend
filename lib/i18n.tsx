@@ -1798,6 +1798,10 @@ const en = {
   order_edit_hint: "Write the items in the CORRECT order – students see them shuffled.",
   // Quiz player
   read_passage: "Read the text",
+  passage_one: "Question {n} refers to this text.",
+  passage_range: "Questions {from}–{to} refer to this text.",
+  passage_for_one: "for question {n}",
+  passage_for_range: "for questions {from}–{to}",
   match_pick_hint: "Pick the matching item for each row.",
   order_pick_hint: "Drag the items into the correct order – or focus a handle and use the arrow keys.",
   order_move_handle: "Reorder item",
@@ -3883,6 +3887,10 @@ const az: Partial<Messages> = {
   order_edit_hint: "Bəndləri DÜZGÜN ardıcıllıqla yazın – şagirdlər qarışıq görür.",
   // Quiz player
   read_passage: "Mətni oxuyun",
+  passage_one: "{n_ord} sual bu mətnə aiddir.",
+  passage_range: "{from}–{to_ord} suallar bu mətnə aiddir.",
+  passage_for_one: "{n_ord} sual üçün",
+  passage_for_range: "{from}–{to_ord} suallar üçün",
   match_pick_hint: "Hər sətir üçün uyğun bəndi seçin.",
   order_pick_hint: "Bəndləri sürüşdürərək düzgün ardıcıllığa düzün – və ya tutacağı seçib ox düymələrindən istifadə edin.",
   order_move_handle: "Bəndin yerini dəyişin",
@@ -5955,6 +5963,10 @@ const ru: Partial<Messages> = {
   order_edit_hint: "Запишите элементы в ПРАВИЛЬНОМ порядке – ученики увидят их перемешанными.",
   // Quiz player
   read_passage: "Прочитайте текст",
+  passage_one: "Вопрос {n} относится к этому тексту.",
+  passage_range: "Вопросы {from}–{to} относятся к этому тексту.",
+  passage_for_one: "к вопросу {n}",
+  passage_for_range: "к вопросам {from}–{to}",
   match_pick_hint: "Выберите соответствие для каждой строки.",
   order_pick_hint: "Перетащите элементы в правильном порядке – или выберите маркер и используйте стрелки.",
   order_move_handle: "Переместить элемент",

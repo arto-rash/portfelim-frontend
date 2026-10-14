@@ -4,7 +4,7 @@ import { isNeutralCaption } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Clock } from "lucide-react";
 import { api, ApiError, type Integrity, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { deviceId, enterFullscreen, loadAttempt, saveAttempt, useIntegrity } from "@/lib/quizIntegrity";
@@ -14,6 +14,7 @@ import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { passageRangeText, passageRuns } from "@/lib/passages";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 type Step = "form" | "quiz" | "done";
@@ -50,6 +51,8 @@ export default function StudentQuizPage() {
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   // Inline code coloured as in the editor: the server sends each question's language (code_lang).
   const codeLangs = useCodeLanguages(questions);
+  // Each shared reading text, numbered as this student sees the questions.
+  const passageRunsShown = useMemo(() => passageRuns(questions), [questions]);
   const [answers, setAnswers] = useState<Record<number, QuizAnswerValue>>({});
   const [result, setResult] = useState<{ score?: number; max_score?: number; submitted?: boolean } | null>(null);
   const [alreadyDone, setAlreadyDone] = useState<string | null>(null);
@@ -312,12 +315,15 @@ export default function StudentQuizPage() {
               <CodeLanguage key={q.id} lang={codeLangs[qi]}>
               <div>
                 {/* Shared reading passage — shown once per consecutive group */}
-                {q.passage && q.passage !== questions[qi - 1]?.passage && (
+                {passageRunsShown.has(qi) && (
                   <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
                     <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                       {t("read_passage")}
                     </div>
-                    <Content source={q.passage} />
+                    <div className="mb-2 font-semibold text-slate-800">
+                      {passageRangeText(t("passage_one"), t("passage_range"), qi + 1, passageRunsShown.get(qi)! + 1)}
+                    </div>
+                    <Content source={q.passage ?? ""} />
                   </div>
                 )}
 
