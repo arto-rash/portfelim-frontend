@@ -1041,7 +1041,7 @@ function GroupSheet({
 /** A tool as a picture with its name under it (names may take two lines, never cut). */
 function ToolTile({ active, onClick, icon, label, small = false }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; small?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} title={label} className={`${tile(active)} ${small ? "w-[4.75rem]" : "w-[4.5rem]"} min-h-16 shrink-0 gap-1 px-1 py-1.5`}>
+    <button type="button" onClick={onClick} aria-pressed={active} title={label} className={`${tile(active)} ${small ? "min-w-[4.75rem]" : "min-w-[4.5rem]"} w-max max-w-[8.5rem] min-h-16 shrink-0 gap-1 px-1.5 py-1.5`}>
       {icon}
       <span className="text-center text-[10.5px] leading-tight">{label}</span>
     </button>
