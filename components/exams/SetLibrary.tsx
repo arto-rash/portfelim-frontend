@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, FileText, Trash2 } from "lucide-react";
+import { BookOpen, Copy, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -11,6 +12,8 @@ import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { StaggerItem, StaggerList } from "@/components/ui/motion";
@@ -46,6 +49,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
   const { refresh } = useAuth();
   const { t } = useI18n();
   const confirm = useConfirm();
+  const router = useRouter();
   const [sets, setSets] = useState<QuestionSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,26 +135,46 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         const processing = g.variants.some((v) => v.status === "processing");
         // The variant being made right now, with how far it has got.
         const making = g.variants.find((v) => v.status === "processing" && v.progress);
+        const openHref = !multi && first.status === "completed" ? `/sets/${first.id}` : null;
+        const likeHref = ready ? `/new?like=${ready.id}${purpose === "homework" ? "&purpose=homework" : ""}` : null;
 
         return (
           <StaggerItem key={g.key}>
-            <div className="flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card transition-shadow hover:shadow-lift">
+            {/* The whole card opens the test (its title's link covers it); the
+                buttons and the ⋯ menu sit above that, and deleting is two
+                deliberate taps away, never next to where a finger opens it. */}
+            <div className="relative flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-card transition-shadow hover:border-brand-200 hover:shadow-lift">
               <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 flex-1 font-semibold text-ink">{first.title}</span>
+                {openHref ? (
+                  <Link href={openHref} className="min-w-0 flex-1 font-semibold text-ink after:absolute after:inset-0 after:rounded-[inherit] hover:text-brand-700">
+                    {first.title}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 flex-1 font-semibold text-ink">{first.title}</span>
+                )}
                 {processing && (
                   <Badge tone="warning" className="shrink-0 animate-pulse">
                     {t("preparing")}
                   </Badge>
                 )}
-                {/* In the corner, apart from the everyday actions below. */}
-                <button
-                  onClick={() => deleteGroup(g)}
-                  aria-label={t("delete")}
-                  title={t("delete")}
-                  className="-m-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:text-danger md:min-h-8 md:min-w-8"
-                >
-                  <Trash2 size={16} aria-hidden />
-                </button>
+                <div className="relative z-10 -m-2 shrink-0">
+                  <Dropdown
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={t("more_actions")}
+                        title={t("more_actions")}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink md:min-h-9 md:min-w-9"
+                      >
+                        <MoreVertical size={18} aria-hidden />
+                      </button>
+                    }
+                    items={[
+                      ...(likeHref ? [{ label: t("like_make"), icon: <Copy size={15} aria-hidden />, onSelect: () => router.push(likeHref) }, "separator" as const] : []),
+                      { label: t("delete"), icon: <Trash2 size={15} aria-hidden />, danger: true, onSelect: () => deleteGroup(g) },
+                    ]}
+                  />
+                </div>
               </div>
               {making?.progress && making.progress.stage !== "plan" && (
                 <div className="mt-2">
@@ -216,7 +240,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 </p>
               )}
 
-              <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-4 text-sm">
+              <div className="relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-4 text-sm">
                 {multi ? (
                   groupId &&
                   anyReady && (
@@ -225,10 +249,10 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                       onSelect={(f) => downloadGroupZip(groupId, f, `${first.title || "exam"}-variants-${f}.zip`)}
                     />
                   )
-                ) : first.status === "completed" ? (
-                  <Link href={`/sets/${first.id}`} className="font-medium text-brand-600 hover:underline">
+                ) : openHref ? (
+                  <Button href={openHref} size="sm" iconLeft={<PencilLine size={15} aria-hidden />} className="min-h-11 md:min-h-9">
                     {t("open_edit")}
-                  </Link>
+                  </Button>
                 ) : first.status === "failed" ? (
                   <span className="inline-flex items-center gap-2">
                     <span className="text-danger" title={first.error_message ?? ""}>
@@ -239,18 +263,13 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 ) : (
                   <span className="text-warning">{t("preparing")}</span>
                 )}
-
-                {/* A new test modelled on this one ("like my X, but…"). */}
-                {ready && (
-                  <Link
-                    href={`/new?like=${ready.id}${purpose === "homework" ? "&purpose=homework" : ""}`}
-                    className="font-medium text-brand-600 hover:underline"
-                  >
-                    {t("like_make")}
-                  </Link>
-                )}
                 {groupId && anyReady && (
-                  <ShareButton groupId={groupId} hasOpenQuestions={first.num_open > 0} />
+                  <ShareButton
+                    groupId={groupId}
+                    hasOpenQuestions={first.num_open > 0}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink md:min-h-9"
+                    icon={<Share2 size={15} aria-hidden />}
+                  />
                 )}
               </div>
             </div>

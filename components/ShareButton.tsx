@@ -16,7 +16,18 @@ import { Switch } from "@/components/ui/Switch";
  * default) or as a public link (password by default). One share per audience
  * — the backend is idempotent, so every settings change just re-shares.
  */
-export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: string; hasOpenQuestions?: boolean }) {
+export function ShareButton({
+  groupId,
+  hasOpenQuestions = false,
+  className = "font-medium text-brand-600 hover:underline",
+  icon,
+}: {
+  groupId: string;
+  hasOpenQuestions?: boolean;
+  /** The trigger's look (a link-like text by default). */
+  className?: string;
+  icon?: React.ReactNode;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -120,7 +131,8 @@ export function ShareButton({ groupId, hasOpenQuestions = false }: { groupId: st
 
   return (
     <>
-      <button onClick={openModal} disabled={busy} className="font-medium text-brand-600 hover:underline">
+      <button onClick={openModal} disabled={busy} className={className}>
+        {icon}
         {busy && !open ? "…" : t("share")}
       </button>
 
