@@ -11,7 +11,7 @@ export const tile = (on: boolean) =>
 
 /** One button of a joined segment group. */
 export const seg = (on: boolean) =>
-  `grid h-11 min-w-11 place-items-center px-2.5 transition-colors md:h-9 md:min-w-9 ${on ? "bg-brand-50 text-brand-700" : "bg-surface text-ink-secondary hover:bg-surface-subtle"}`;
+  `grid h-11 min-w-10 place-items-center px-2 transition-colors md:h-9 md:min-w-9 ${on ? "bg-brand-50 text-brand-700" : "bg-surface text-ink-secondary hover:bg-surface-subtle"}`;
 
 /** A small grey heading over a group of controls, when one is needed at all. */
 export const HEAD = "text-[11px] font-semibold uppercase tracking-wide text-ink-muted";

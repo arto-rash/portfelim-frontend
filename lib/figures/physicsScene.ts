@@ -1,4 +1,6 @@
 import type { ConstructionFigure, ConstructionObject } from "./types";
+import type { LookColor } from "./look";
+import type { FillName } from "./svg";
 
 /**
  * A school physics drawing described by what it shows — a body on a slope
@@ -11,7 +13,7 @@ import type { ConstructionFigure, ConstructionObject } from "./types";
 
 export type ForceDirection = "down" | "up" | "left" | "right" | "normal" | "along_up" | "along_down";
 /** A force by a named direction, or — once dragged in the editor — by its angle (degrees from the right, counter-clockwise), which then wins. */
-export type Force = { label: string; direction: ForceDirection; size?: number; angle?: number };
+export type Force = { label: string; direction: ForceDirection; size?: number; angle?: number; color?: LookColor };
 export type SceneName = "incline" | "floor" | "hanging" | "lens" | "mirror";
 
 export type PhysicsParams = {
@@ -19,6 +21,8 @@ export type PhysicsParams = {
   angle?: number;
   angle_label?: string;
   body_label?: string;
+  /** The body's tint (a figure fill); its usual pale blue when unset. */
+  body_fill?: FillName;
   /** Where the body stands along its slope or floor: 0 at the start, 1 at the end. */
   position?: number;
   forces?: Force[];
@@ -63,7 +67,7 @@ function forces(list: Force[] | undefined, angleDeg: number): ConstructionObject
     if (!d) return;
     const len = num(f.size, 2.4, 0.6, 5);
     const label = text(f.label);
-    out.push({ id: `f${i + 1}`, type: "vector", refs: ["body"], x: round3(d[0] * len), y: round3(d[1] * len), ...(label ? { label } : {}) });
+    out.push({ id: `f${i + 1}`, type: "vector", refs: ["body"], x: round3(d[0] * len), y: round3(d[1] * len), ...(label ? { label } : {}), ...(f.color ? { style: { color: f.color } } : {}) });
   });
   return out;
 }
@@ -81,7 +85,7 @@ function body(p: PhysicsParams, incline: boolean): ConstructionObject[] {
   const bodyLabel = text(p.body_label ?? "m");
   o.push(
     { id: "P", type: "glider", refs: [surface], value: round3(typeof p.position === "number" && Number.isFinite(p.position) ? Math.max(0.1, Math.min(0.9, p.position)) : 0.5), style: { hidden: true } },
-    { id: "body", type: "body", refs: ["P", surface], value: 1.6, ...(bodyLabel ? { label: bodyLabel } : {}) },
+    { id: "body", type: "body", refs: ["P", surface], value: 1.6, ...(bodyLabel ? { label: bodyLabel } : {}), ...(p.body_fill ? { style: { fill: p.body_fill } } : {}) },
   );
   return [...o, ...forces(p.forces, incline ? angle : 0)];
 }
@@ -97,7 +101,7 @@ function hanging(p: PhysicsParams): ConstructionObject[] {
     point("P", 0, 1.6, true),
     { id: "thread", type: "segment", refs: ["T", "P"] },
     point("Q", 0, 1.6 - 0.56, true),
-    { id: "body", type: "body", refs: ["Q"], value: 1.6, ...(bodyLabel ? { label: bodyLabel } : {}) },
+    { id: "body", type: "body", refs: ["Q"], value: 1.6, ...(bodyLabel ? { label: bodyLabel } : {}), ...(p.body_fill ? { style: { fill: p.body_fill } } : {}) },
     ...forces(p.forces, 0),
   ];
 }

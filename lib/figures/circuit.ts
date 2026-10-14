@@ -85,8 +85,11 @@ export function circuitLayout(fig: CircuitFigure): Layout {
   return { slots, wires, dots, meters: across, box: [-0.6, top, width + 0.6, low] };
 }
 
-export function renderCircuit(fig: CircuitFigure, width = CIRCUIT_SIZE.width, height = CIRCUIT_SIZE.height): Rendered {
-  const { slots, wires, dots, meters, box } = circuitLayout(fig);
+export function renderCircuit(fig: CircuitFigure, width = CIRCUIT_SIZE.width, height = CIRCUIT_SIZE.height, icon?: CircuitPart): Rendered {
+  // One part's symbol alone (the editor's picker), drawn by the same code as the circuit.
+  const { slots, wires, dots, meters, box } = icon
+    ? { slots: [{ part: { ...icon, label: undefined }, x1: 0, y1: 0, x2: SLOT, y2: 0, outside: -1 as const }], wires: [], dots: [] as [number, number][], meters: [], box: [0, -0.55, SLOT, 0.55] as const }
+    : circuitLayout(fig);
   const [bx0, by0, bx1, by1] = box;
   const scale = Math.min(width / (bx1 - bx0), height / (by1 - by0), 46);
   const ox = (width - (bx1 - bx0) * scale) / 2 - bx0 * scale;
@@ -194,6 +197,20 @@ export function renderCircuit(fig: CircuitFigure, width = CIRCUIT_SIZE.width, he
 
   for (const s of slots) part(s.part, P(s.x1, s.y1), P(s.x2, s.y2), s.outside);
 
+  // A finger-sized target on each part, for tapping it in the editor: "main:2", "b1:0".
+  const where = new Map<CircuitPart, string>();
+  (fig.main ?? []).forEach((pt, i) => where.set(pt, `part:main:${i}`));
+  (fig.branches ?? []).forEach((b, k) => b.forEach((pt, i) => where.set(pt, `part:b${k}:${i}`)));
+  const targets: string[] = [];
+  if (!icon) {
+    for (const s of slots) {
+      const id = where.get(s.part);
+      if (!id) continue;
+      const [cx, cy] = P((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2);
+      targets.push(`<rect x="${r2(cx - 20)}" y="${r2(cy - 20)}" width="40" height="40" fill="transparent" data-el="${id}"/>`);
+    }
+  }
+
   // Voltmeters across their parts: a bracket on the outside with the meter in its middle.
   for (const m of meters) {
     const { x1, y1, x2 } = m.across;
@@ -210,7 +227,7 @@ export function renderCircuit(fig: CircuitFigure, width = CIRCUIT_SIZE.width, he
     shapes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="3" fill="${INK}"/>`);
   }
 
-  const body = `<path d="${lines.join("")}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="square"/>` + shapes.join("") + texts.join("");
+  const body = `<path d="${lines.join("")}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="square"/>` + shapes.join("") + texts.join("") + targets.join("");
 
   return { svg: svgDocument(width, height, `<g font-family="${FONT}">${body}</g>`, fig.alt), width, height };
 }

@@ -236,3 +236,21 @@ export const FractionIcon: Record<"bar" | "circle", () => React.ReactElement> = 
   bar: () => (<Svg><rect x="2" y="8" width="20" height="8" /><path d="M7 8V16M12 8V16M17 8V16" /><rect x="2" y="8" width="10" height="8" fill="currentColor" fillOpacity={0.45} stroke="none" /></Svg>),
   circle: () => FigureKindIcon.fraction(),
 };
+
+/** Physics scenes. */
+export const SceneIcon: Record<"incline" | "floor" | "hanging" | "lens" | "mirror", () => React.ReactElement> = {
+  incline: () => FigureKindIcon.physics(),
+  floor: () => (<Svg><path d="M2 18H22" /><path d="M4 21L6 18M9 21L11 18M14 21L16 18M19 21L21 18" strokeWidth={1.2} /><rect x="8" y="10" width="7" height="8" /><path d="M15 14H21M19 12L21 14L19 16" /></Svg>),
+  hanging: () => (<Svg><path d="M4 3H20" /><path d="M6 1L8 3M11 1L13 3M16 1L18 3" strokeWidth={1.2} /><path d="M12 3V11" /><rect x="8.5" y="11" width="7" height="7" /></Svg>),
+  lens: () => (<Svg><path d="M2 12H22" strokeWidth={1.2} /><path d="M12 3C14.5 7 14.5 17 12 21C9.5 17 9.5 7 12 3Z" /></Svg>),
+  mirror: () => (<Svg><path d="M14 3V21" strokeWidth={2.4} /><path d="M17 5L15 7M17 10L15 12M17 15L15 17M17 20L15 22" strokeWidth={1.2} /><path d="M4 16L11 9" /><path d="M3 18V14" /></Svg>),
+};
+
+/** A converging (convex) or diverging (concave) lens. */
+export function LensIcon({ kind }: { kind: "converging" | "diverging" }) {
+  return (
+    <Svg>
+      {kind === "converging" ? <path d="M12 3C15 7 15 17 12 21C9 17 9 7 12 3Z" /> : <path d="M8 3H16C13.5 7 13.5 17 16 21H8C10.5 17 10.5 7 8 3Z" />}
+    </Svg>
+  );
+}

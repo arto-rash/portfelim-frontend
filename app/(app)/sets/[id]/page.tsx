@@ -1170,9 +1170,9 @@ function Editor() {
                   value={q.meta.bloom ?? ""}
                   onChange={(e) => patchMeta(i, { bloom: (e.target.value || undefined) as QuestionMeta["bloom"] })}
                   className="rounded border border-slate-200 px-1.5 py-1 text-xs text-slate-600 outline-none focus:border-brand-500"
-                  title={t("bloom_mix")}
+                  title={t("bloom_level_hint")}
                 >
-                  <option value="">Bloom –</option>
+                  <option value="">{t("bloom_level")} –</option>
                   {(["remember", "understand", "apply", "analyze", "evaluate", "create"] as const).map((b) => (
                     <option key={b} value={b}>
                       {t(`bloom_${b}` as MessageKey)}

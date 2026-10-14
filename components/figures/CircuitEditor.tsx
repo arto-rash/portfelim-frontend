@@ -1,7 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
-import { Plus, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { X } from "lucide-react";
+import { Sheet } from "./kit/Sheet";
+import { IconSegment } from "./kit/IconSegment";
+import { AddButton } from "./kit/Buttons";
+import { tile } from "./kit/controls";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { renderCircuit } from "@/lib/figures/circuit";
 import type { CircuitFigure, CircuitPart, CircuitPartType } from "@/lib/figures/types";
@@ -28,42 +32,61 @@ export const CIRCUIT_STARTER: CircuitFigure = {
   ],
 };
 
-function PartRow({ part, onChange, onRemove }: { part: CircuitPart; onChange: (p: CircuitPart) => void; onRemove: () => void }) {
+/** A part's symbol, drawn by the circuit's own code, so the picker shows exactly what the drawing will. */
+function PartSymbol({ part, size = 40 }: { part: CircuitPart; size?: number }) {
+  const svg = useMemo(() => renderCircuit({ v: 1, kind: "circuit", main: [] }, 120, 56, part).svg, [part]);
+  return <span className="block [&>svg]:h-auto [&>svg]:w-full" style={{ width: size }} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+/** Which part of the circuit is being changed: "main:2", "b1:0". */
+type Where = { list: "main" | number; i: number };
+
+/** The 7 parts as their symbols, one tap each; a switch also open or closed. */
+function PartPicker({ part, onChange, onClose }: { part: CircuitPart; onChange: (p: CircuitPart) => void; onClose: () => void }) {
   const { t } = useI18n();
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1 py-0.5">
-      <select value={part.type} onChange={(e) => onChange({ type: e.target.value as CircuitPartType, label: part.label })} className="bg-transparent text-xs text-slate-600 outline-none">
+    <Sheet title={part.label || t(`fig_part_${part.type}` as MessageKey)} onClose={onClose}>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
         {TYPES.map((type) => (
-          <option key={type} value={type}>
-            {t(`fig_part_${type}` as MessageKey)}
-          </option>
+          <button key={type} type="button" onClick={() => onChange({ type, label: part.label, ...(type === "switch" ? { open: part.open } : {}) })} className={`${tile(part.type === type)} h-[4.5rem] gap-1 px-1 py-1.5`}>
+            <PartSymbol part={{ type }} />
+            <span className="text-center text-[11px] leading-tight">{t(`fig_part_${type}` as MessageKey)}</span>
+          </button>
         ))}
-      </select>
-      <input value={part.label ?? ""} onChange={(e) => onChange({ ...part, label: e.target.value || undefined })} placeholder="R₁" className={`${input} w-12`} />
+      </div>
       {part.type === "switch" && (
-        <button type="button" onClick={() => onChange({ ...part, open: !part.open || undefined })} className="text-xs text-slate-500 hover:text-brand-600">
-          {part.open ? t("fig_part_open") : t("fig_part_closed")}
-        </button>
+        <div className="pt-1">
+          <IconSegment
+            label={t("fig_part_switch")}
+            value={part.open ? "open" : "closed"}
+            onChange={(v) => onChange({ ...part, open: v === "open" || undefined })}
+            options={[
+              { id: "closed", label: t("fig_part_closed"), icon: <PartSymbol part={{ type: "switch" }} size={36} /> },
+              { id: "open", label: t("fig_part_open"), icon: <PartSymbol part={{ type: "switch", open: true }} size={36} /> },
+            ]}
+          />
+        </div>
       )}
-      <button type="button" aria-label={t("fig_remove")} onClick={onRemove} className="text-slate-400 hover:text-red-600">
-        <X size={12} />
-      </button>
-    </span>
+    </Sheet>
   );
 }
 
-function PartList({ parts, onChange }: { parts: CircuitPart[]; onChange: (parts: CircuitPart[]) => void }) {
+function PartList({ parts, list, onChange, onPick }: { parts: CircuitPart[]; list: Where["list"]; onChange: (parts: CircuitPart[]) => void; onPick: (w: Where) => void }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {parts.map((p, i) => (
-        <PartRow key={i} part={p} onChange={(next) => onChange(parts.map((x, k) => (k === i ? next : x)))} onRemove={() => onChange(parts.filter((_, k) => k !== i))} />
+        <span key={i} className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+          <button type="button" onClick={() => onPick({ list, i })} aria-label={t(`fig_part_${p.type}` as MessageKey)} title={t(`fig_part_${p.type}` as MessageKey)} className="grid h-11 w-14 place-items-center rounded-lg hover:bg-surface-subtle md:h-9">
+            <PartSymbol part={p} size={48} />
+          </button>
+          <input value={p.label ?? ""} onChange={(e) => onChange(parts.map((x, k) => (k === i ? { ...x, label: e.target.value || undefined } : x)))} placeholder="R₁" className={`${input} w-14`} />
+          <button type="button" aria-label={t("fig_remove")} onClick={() => onChange(parts.filter((_, k) => k !== i))} className="grid h-11 w-7 place-items-center text-ink-muted hover:text-danger md:h-8">
+            <X size={14} />
+          </button>
+        </span>
       ))}
-      {parts.length < 8 && (
-        <button type="button" onClick={() => onChange([...parts, { type: "resistor" }])} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600">
-          <Plus size={12} /> {t("fig_part_add")}
-        </button>
-      )}
+      {parts.length < 8 && <AddButton label={t("fig_part_add")} onClick={() => onChange([...parts, { type: "resistor" }])} />}
     </div>
   );
 }
@@ -78,44 +101,56 @@ export function CircuitEditor({ figure, onChange }: { figure: CircuitFigure; onC
   const labels = parts.map((p) => p.label!);
   // A new voltmeter goes across something that has a voltage worth reading: a resistor or a lamp first.
   const firstLoad = parts.find((p) => ["resistor", "lamp", "rheostat"].includes(p.type))?.label ?? labels[0] ?? "";
+  /** The part whose kind is being chosen: tapped on the drawing or in a list. */
+  const [picking, setPicking] = useState<Where | null>(null);
+  const listOf = (w: Where) => (w.list === "main" ? figure.main : branches[w.list] ?? []);
+  const picked = picking ? listOf(picking)[picking.i] : undefined;
+  const replace = (w: Where, next: CircuitPart) =>
+    w.list === "main" ? set({ main: figure.main.map((x, k) => (k === w.i ? next : x)) }) : set({ branches: branches.map((b, k) => (k === w.list ? b.map((x, j) => (j === w.i ? next : x)) : b)) });
+
+  // A tap on a symbol in the drawing picks that part.
+  const onTap = (e: React.MouseEvent) => {
+    const hit = (e.target as Element).closest?.("[data-el]")?.getAttribute("data-el");
+    const m = hit && /^part:(main|b(\d+)):(\d+)$/.exec(hit);
+    if (m) setPicking({ list: m[1] === "main" ? "main" : Number(m[2]), i: Number(m[3]) });
+  };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div
         data-figure-editor="circuit"
-        className="max-w-[480px] overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+        onClick={onTap}
+        className="max-w-[480px] cursor-pointer overflow-hidden rounded-lg border border-line bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: rendered.svg }}
       />
+      {picking && picked && <PartPicker part={picked} onChange={(p) => replace(picking, p)} onClose={() => setPicking(null)} />}
+      <p className="text-xs text-ink-muted">{t("fig_circuit_tap_hint")}</p>
 
       <div>
-        <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_circuit_series")}</div>
-        <PartList parts={figure.main} onChange={(main) => set({ main })} />
+        <div className="mb-1 text-xs font-semibold text-ink-muted">{t("fig_circuit_series")}</div>
+        <PartList parts={figure.main} list="main" onChange={(main) => set({ main })} onPick={setPicking} />
       </div>
 
       <div>
-        <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_circuit_parallel")}</div>
+        <div className="mb-1 text-xs font-semibold text-ink-muted">{t("fig_circuit_parallel")}</div>
         <div className="space-y-1.5">
           {branches.map((b, i) => (
             <div key={i} className="flex items-start gap-2">
-              <span className="mt-1 text-xs text-slate-400">{i + 1}.</span>
-              <PartList parts={b} onChange={(parts) => set({ branches: parts.length ? branches.map((x, k) => (k === i ? parts : x)) : branches.filter((_, k) => k !== i) })} />
+              <span className="mt-3 text-xs text-ink-muted">{i + 1}.</span>
+              <PartList parts={b} list={i} onPick={setPicking} onChange={(ps) => set({ branches: ps.length ? branches.map((x, k) => (k === i ? ps : x)) : branches.filter((_, k) => k !== i) })} />
             </div>
           ))}
         </div>
-        {branches.length < 4 && (
-          <button type="button" onClick={() => set({ branches: [...branches, [{ type: "resistor", label: `R${branches.length + 1}` }]] })} className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600">
-            <Plus size={12} /> {t("fig_circuit_add_branch")}
-          </button>
-        )}
+        {branches.length < 4 && <AddButton label={t("fig_circuit_add_branch")} onClick={() => set({ branches: [...branches, [{ type: "resistor", label: `R${branches.length + 1}` }]] })} />}
       </div>
 
       <div>
-        <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_circuit_voltmeters")}</div>
+        <div className="mb-1 text-xs font-semibold text-ink-muted">{t("fig_circuit_voltmeters")}</div>
         <div className="flex flex-wrap items-center gap-1.5">
           {meters.map((m, i) => (
-            <span key={i} className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1 py-0.5 text-xs text-slate-600">
-              V
-              <select value={m.across} onChange={(e) => set({ meters: meters.map((x, k) => (k === i ? { ...x, across: e.target.value } : x)) })} className="bg-transparent outline-none">
+            <span key={i} className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface p-1 text-sm text-ink-secondary">
+              <PartSymbol part={{ type: "voltmeter" }} size={40} />
+              <select value={m.across} onChange={(e) => set({ meters: meters.map((x, k) => (k === i ? { ...x, across: e.target.value } : x)) })} className={`${input} min-h-9`}>
                 <option value="">{t("fig_circuit_source")}</option>
                 {labels.map((l) => (
                   <option key={l} value={l}>
@@ -123,16 +158,12 @@ export function CircuitEditor({ figure, onChange }: { figure: CircuitFigure; onC
                   </option>
                 ))}
               </select>
-              <button type="button" aria-label={t("fig_remove")} onClick={() => set({ meters: meters.filter((_, k) => k !== i) })} className="text-slate-400 hover:text-red-600">
-                <X size={12} />
+              <button type="button" aria-label={t("fig_remove")} onClick={() => set({ meters: meters.filter((_, k) => k !== i) })} className="grid h-11 w-7 place-items-center text-ink-muted hover:text-danger md:h-8">
+                <X size={14} />
               </button>
             </span>
           ))}
-          {meters.length < 3 && (
-            <button type="button" onClick={() => set({ meters: [...meters, { across: firstLoad }] })} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600">
-              <Plus size={12} /> {t("fig_circuit_add_voltmeter")}
-            </button>
-          )}
+          {meters.length < 3 && <AddButton label={t("fig_circuit_add_voltmeter")} onClick={() => set({ meters: [...meters, { across: firstLoad }] })} />}
         </div>
       </div>
     </div>

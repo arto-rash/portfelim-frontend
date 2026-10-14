@@ -1,7 +1,17 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
+import { lookOf } from "@/lib/figures/look";
+import { FillPicker } from "./FillPicker";
+import { IconTabs, type EditorTab } from "./kit/IconTabs";
+import { IconSegment } from "./kit/IconSegment";
+import { IconToggle } from "./kit/IconToggle";
+import { KindTiles } from "./kit/KindTiles";
+import { StyleSheet } from "./kit/StyleSheet";
+import { AddButton, ElementList } from "./kit/Buttons";
+import type { FigEl } from "./kit/elements";
+import { LensIcon, SceneIcon } from "./kit/icons";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { CONSTRUCTION_SIZE, bodyShape, constructionLayout, paramOn, renderConstruction } from "@/lib/figures/construction";
 import { snapTip } from "@/lib/figures/constructionGrab";
@@ -40,8 +50,6 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 const input = controlCompactClasses;
 
-const chip = (on: boolean) =>
-  `rounded-full border px-2.5 py-1 text-xs ${on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;
 
 export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure; onChange: (next: ConstructionFigure) => void }) {
   const { t } = useI18n();
@@ -55,6 +63,11 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
   const [handle, setHandle] = useState<Handle | null>(null);
   const [over, setOver] = useState<Handle | null>(null);
   const [readout, setReadout] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [tab, setTab] = useState<EditorTab>("data");
+  /** The force whose colour is being chosen. */
+  const [styling, setStyling] = useState<string | null>(null);
+  /** Whether the pointer moved since it went down: a still press on a force tip is a tap. */
+  const moved = useRef(false);
   const { width, height } = CONSTRUCTION_SIZE;
   const set = (patch: Partial<PhysicsParams>) => onChange(buildScene({ ...p, ...patch }, figure.alt));
   const forces = p.forces ?? [];
@@ -98,6 +111,7 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
     const h = handleAt(...toPx(e));
     if (!h) return;
     setHandle(h);
+    moved.current = false;
     setHeld(layout.view);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
@@ -109,6 +123,7 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
       setOver(handleAt(x, y));
       return;
     }
+    moved.current = true;
     const at = layout.unpx(x, y);
     if (h.kind === "force") {
       const v = layout.values.get(`f${h.i + 1}`);
@@ -135,6 +150,7 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
   }
 
   function onPointerUp() {
+    if (handle?.kind === "force" && !moved.current) setStyling(`force:${handle.i}`);
     setHandle(null);
     setHeld(null);
     setReadout(null);
@@ -167,16 +183,18 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, over, readout, body, forces.length, p.scene, handle]);
 
-  return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <div className="flex flex-wrap gap-1.5">
-        {SCENES.map((scene) => (
-          <button key={scene} type="button" onClick={() => onChange(buildScene(SCENE_DEFAULTS[scene], figure.alt))} className={chip(p.scene === scene)}>
-            {t(`fig_ph_${scene}` as MessageKey)}
-          </button>
-        ))}
-      </div>
+  // A force tip pressed and let go without moving is a tap: it opens the force's colour.
+  const forceEls: FigEl[] = forces.map((f, i) => ({ key: `force:${i}`, name: f.label || `F${i + 1}`, rows: ["color"], look: { color: f.color }, base: { color: "black" }, index: i }));
+  const active = forceEls.find((e) => e.key === styling);
+  const tabs: EditorTab[] = body ? ["data", "look"] : ["data", "show"];
+  const current = tabs.includes(tab) ? tab : "data";
 
+  /** The way a force points, as an arrow turned to it (the slope's own directions follow its angle). */
+  const dirAngle = (d: ForceDirection) => ({ right: 0, up: 90, left: 180, down: 270, normal: 90 + slope, along_up: slope, along_down: 180 + slope })[d];
+  const arrow = (deg: number) => <ArrowRight size={18} style={{ transform: `rotate(${-deg}deg)` }} aria-hidden />;
+
+  return (
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div className="relative max-w-[480px]">
         <div
           ref={box}
@@ -186,21 +204,36 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onPointerLeave={() => setOver(null)}
-          className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${held ? "cursor-grabbing" : over ? "cursor-grab" : ""}`}
+          className={`touch-none select-none overflow-hidden rounded-lg border border-line bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${held ? "cursor-grabbing" : over ? "cursor-grab" : ""}`}
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
         <svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: overlay }} />
       </div>
-      <p className="text-xs text-slate-400">{t(body ? "fig_ph_drag_hint" : "fig_ph_drag_hint_optics")}</p>
+      {active && (
+        <StyleSheet name={active.name} rows={active.rows} look={lookOf(active.look, active.index, active.base)} onChange={(patch) => setForce(active.index, { color: patch.color })} onClose={() => setStyling(null)} />
+      )}
+      <p className="text-xs text-ink-muted">{t(body ? "fig_ph_drag_hint" : "fig_ph_drag_hint_optics")}</p>
 
-      {body && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+      <KindTiles
+        label={t("fig_kind")}
+        value={p.scene}
+        onChange={(scene) => {
+          setStyling(null);
+          onChange(buildScene(SCENE_DEFAULTS[scene], figure.alt));
+        }}
+        items={SCENES.map((scene) => ({ id: scene, label: t(`fig_ph_${scene}` as MessageKey), icon: SceneIcon[scene]() }))}
+      />
+
+      <IconTabs value={current} onChange={setTab} tabs={tabs} />
+
+      {current === "data" && body && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-ink-secondary">
             {p.scene === "incline" && (
               <>
                 <label className="flex items-center gap-1">
                   {t("fig_ph_angle")}
-                  <NumberField value={p.angle} min={5} max={70} onChange={(angle) => set({ angle })} className="w-14" ariaLabel={t("fig_ph_angle")} />°
+                  <NumberField value={p.angle} min={5} max={70} onChange={(angle) => set({ angle })} className="w-16" ariaLabel={t("fig_ph_angle")} />°
                 </label>
                 <label className="flex items-center gap-1">
                   {t("fig_ph_angle_label")}
@@ -214,99 +247,99 @@ export function PhysicsEditor({ figure, onChange }: { figure: ConstructionFigure
             </label>
           </div>
 
-          <div>
-            <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_ph_forces")}</div>
-            <div className="space-y-1.5">
-              {forces.map((f, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <div className="space-y-2.5">
+            {forces.map((f, i) => (
+              <div key={i} className="space-y-1.5 rounded-xl border border-line bg-surface p-2">
+                <div className="flex items-center gap-2">
                   <input value={f.label} onChange={(e) => setForce(i, { label: e.target.value })} placeholder="F" className={`${input} w-20`} aria-label={t("fig_ph_force_label")} />
-                  <select
-                    value={f.angle !== undefined ? "custom" : f.direction}
-                    onChange={(e) => e.target.value !== "custom" && setForce(i, { direction: e.target.value as Force["direction"], angle: undefined })}
-                    className={input}
-                  >
-                    {f.angle !== undefined && <option value="custom">{t("fig_ph_dir_custom").replace("{deg}", String(f.angle))}</option>}
-                    {DIRECTIONS.filter((d) => p.scene === "incline" || !["normal", "along_up", "along_down"].includes(d)).map((d) => (
-                      <option key={d} value={d}>
-                        {t(`fig_ph_dir_${d}` as MessageKey)}
-                      </option>
-                    ))}
-                  </select>
-                  <label className="flex items-center gap-1">
-                    {t("fig_ph_size")}
-                    <input
-                      type="range"
-                      min={0.6}
-                      max={5}
-                      step={0.1}
-                      value={f.size ?? 2.4}
-                      onChange={(e) => setForce(i, { size: Number(e.target.value) })}
-                      className="w-24 accent-brand-600"
-                    />
-                  </label>
-                  <button type="button" aria-label={t("fig_remove")} onClick={() => set({ forces: forces.filter((_, k) => k !== i) })} className="text-slate-400 hover:text-red-600">
-                    <X size={14} />
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={5}
+                    step={0.1}
+                    value={f.size ?? 2.4}
+                    onChange={(e) => setForce(i, { size: Number(e.target.value) })}
+                    aria-label={t("fig_ph_size")}
+                    title={t("fig_ph_size")}
+                    className="min-w-0 flex-1 accent-brand-600"
+                  />
+                  <button type="button" aria-label={t("fig_remove")} onClick={() => set({ forces: forces.filter((_, k) => k !== i) })} className="grid h-11 w-9 place-items-center text-ink-muted hover:text-danger md:h-8">
+                    <X size={15} />
                   </button>
                 </div>
-              ))}
-            </div>
-            {forces.length < 6 && (
-              <button
-                type="button"
-                onClick={() => set({ forces: [...forces, { label: "F", direction: "right" }] })}
-                className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand-600"
-              >
-                <Plus size={12} /> {t("fig_ph_add_force")}
-              </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <IconSegment
+                    label={t("fig_ph_forces")}
+                    value={f.angle !== undefined ? undefined : f.direction}
+                    onChange={(direction) => setForce(i, { direction, angle: undefined })}
+                    options={DIRECTIONS.filter((d) => p.scene === "incline" || !["normal", "along_up", "along_down"].includes(d)).map((d) => ({ id: d, label: t(`fig_ph_dir_${d}` as MessageKey), icon: arrow(dirAngle(d)) }))}
+                  />
+                  {f.angle !== undefined && <span className="rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">{t("fig_ph_dir_custom").replace("{deg}", String(f.angle))}</span>}
+                </div>
+              </div>
+            ))}
+            {forces.length < 6 && <AddButton label={t("fig_ph_add_force")} onClick={() => set({ forces: [...forces, { label: "F", direction: "right" }] })} />}
+          </div>
+          <FreeEdit onFree={() => onChange({ ...figure, scene: undefined })} />
+        </div>
+      )}
+
+      {current === "data" && !body && (
+        <div className="space-y-3">
+          {p.scene === "lens" && (
+            <IconSegment
+              label={t("fig_ph_lens")}
+              value={p.lens ?? "converging"}
+              onChange={(lens) => set({ lens })}
+              options={(["converging", "diverging"] as const).map((k) => ({ id: k, label: t(`fig_ph_${k}` as MessageKey), icon: <LensIcon kind={k} /> }))}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-3 text-sm text-ink-secondary">
+            {p.scene === "lens" && (
+              <label className="flex items-center gap-1">
+                F
+                <NumberField value={p.focal} min={0.5} max={20} onChange={(focal) => set({ focal })} className="w-16" ariaLabel="F" />
+              </label>
             )}
+            <label className="flex items-center gap-1">
+              {t("fig_ph_distance")}
+              <NumberField value={p.distance} min={0.2} max={60} onChange={(distance) => set({ distance })} className="w-16" ariaLabel={t("fig_ph_distance")} />
+            </label>
+            <label className="flex items-center gap-1">
+              {t("fig_ph_height")}
+              <NumberField value={p.height} min={0.1} max={30} onChange={(height) => set({ height })} className="w-16" ariaLabel={t("fig_ph_height")} />
+            </label>
+          </div>
+          <FreeEdit onFree={() => onChange({ ...figure, scene: undefined })} />
+        </div>
+      )}
+
+      {current === "look" && body && (
+        <div className="space-y-3">
+          <ElementList elements={forceEls} active={styling} onPick={setStyling} />
+          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+            {p.body_label || t("fig_ph_body_label")}
+            <FillPicker value={p.body_fill} onChange={(body_fill) => set({ body_fill })} />
           </div>
         </div>
       )}
 
-      {(p.scene === "lens" || p.scene === "mirror") && (
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-          {p.scene === "lens" && (
-            <>
-              <span className="inline-flex gap-1">
-                {(["converging", "diverging"] as const).map((k) => (
-                  <button key={k} type="button" onClick={() => set({ lens: k })} className={chip((p.lens ?? "converging") === k)}>
-                    {t(`fig_ph_${k}` as MessageKey)}
-                  </button>
-                ))}
-              </span>
-              <label className="flex items-center gap-1">
-                F
-                <NumberField value={p.focal} min={0.5} max={20} onChange={(focal) => set({ focal })} className="w-14" ariaLabel="F" />
-              </label>
-            </>
-          )}
-          <label className="flex items-center gap-1">
-            {t("fig_ph_distance")}
-            <NumberField value={p.distance} min={0.2} max={60} onChange={(distance) => set({ distance })} className="w-14" ariaLabel={t("fig_ph_distance")} />
-          </label>
-          <label className="flex items-center gap-1">
-            {t("fig_ph_height")}
-            <NumberField value={p.height} min={0.1} max={30} onChange={(height) => set({ height })} className="w-14" ariaLabel={t("fig_ph_height")} />
-          </label>
-          <label className="flex items-center gap-1.5 text-sm text-slate-600">
-            <input type="checkbox" checked={p.rays !== false} onChange={(e) => set({ rays: e.target.checked })} />
-            {t("fig_ph_rays")}
-          </label>
-          <label className="flex items-center gap-1.5 text-sm text-slate-600">
-            <input type="checkbox" checked={!!p.show_image} onChange={(e) => set({ show_image: e.target.checked })} />
-            {t("fig_ph_show_image")}
-          </label>
+      {current === "show" && (
+        <div className="flex flex-wrap gap-1.5">
+          <IconToggle on={p.rays !== false} onChange={(rays) => set({ rays })} symbol="↗" label={t("fig_ph_rays")} />
+          <IconToggle on={!!p.show_image} onChange={(show_image) => set({ show_image })} symbol="⇵" label={t("fig_ph_show_image")} />
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={() => onChange({ ...figure, scene: undefined })}
-        className="text-xs text-slate-500 hover:text-brand-600"
-        title={t("fig_ph_free_hint")}
-      >
-        {t("fig_ph_free")} →
-      </button>
     </div>
+  );
+}
+
+/** "Sərbəst redaktə →": the drawing handed to the free construction canvas. */
+function FreeEdit({ onFree }: { onFree: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" onClick={onFree} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-600 md:min-h-8" title={t("fig_ph_free_hint")}>
+      {t("fig_ph_free")} →
+    </button>
   );
 }

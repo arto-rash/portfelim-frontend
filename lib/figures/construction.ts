@@ -1,3 +1,4 @@
+import { LOOK_COLORS } from "./look";
 import type { ConstructionFigure, ConstructionObject, GraphView, Rendered } from "./types";
 import { FONT, INK, LabelPlacer, MUTED, fillOf, prettyLabel, r2, rightMarkPath, svgDocument, type Spot } from "./svg";
 
@@ -597,12 +598,14 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
     }
   };
 
+  /** An object's own colour (a coloured force, a highlighted segment), else ink. */
+  const inkOf = (o: ConstructionObject) => (o.style?.color ? LOOK_COLORS[o.style.color].ink : INK);
   const stroke = (o: ConstructionObject, d: string, extra = "") =>
-    `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}${extra}/>`;
+    `<path d="${d}" fill="none" stroke="${inkOf(o)}" stroke-width="${o.style?.bold ? 2.6 : 1.6}" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}${extra}/>`;
 
   /** A filled arrowhead with its tip at (x, y), pointing along (ux, uy). */
-  const head = (x: number, y: number, ux: number, uy: number, size = 10) =>
-    `<path d="M${r2(x)} ${r2(y)}L${r2(x - ux * size - uy * size * 0.42)} ${r2(y - uy * size + ux * size * 0.42)}L${r2(x - ux * size + uy * size * 0.42)} ${r2(y - uy * size - ux * size * 0.42)}Z" fill="${INK}"/>`;
+  const head = (x: number, y: number, ux: number, uy: number, size = 10, color = INK) =>
+    `<path d="M${r2(x)} ${r2(y)}L${r2(x - ux * size - uy * size * 0.42)} ${r2(y - uy * size + ux * size * 0.42)}L${r2(x - ux * size + uy * size * 0.42)} ${r2(y - uy * size - ux * size * 0.42)}Z" fill="${color}"/>`;
   /** Short slanted strokes along a surface, on the right of a→b: under the ground, behind a mirror. */
   const hatch = (x0: number, y0: number, x1: number, y1: number) => {
     const len = Math.hypot(x1 - x0, y1 - y0) || 1;
@@ -674,7 +677,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
       if (o.type === "vector") {
         // A force: thick, with its head at the tip and its name beside the tip.
-        strokes.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(bx - ux * 6)} ${r2(by - uy * 6)}" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`, head(bx, by, ux, uy, 11));
+        strokes.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(bx - ux * 6)} ${r2(by - uy * 6)}" stroke="${inkOf(o)}" stroke-width="2.4" stroke-linecap="round"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""} data-el="${o.id}"/>`, head(bx, by, ux, uy, 11, inkOf(o)));
         keepOff(ax, ay, bx, by);
         if (o.label) later.push(() => placer.place(bx, by, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: ux * 10 + 4, dy: uy * 10 + 5, anchor: ux >= 0 ? "start" : "end" }, { dx: 8, dy: -6, anchor: "start" }, { dx: -8, dy: -6, anchor: "end" }, { dx: 8, dy: 16, anchor: "start" }, { dx: -8, dy: 16, anchor: "end" }] }));
       } else if (o.type === "incline") {

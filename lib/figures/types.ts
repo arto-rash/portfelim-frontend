@@ -139,7 +139,7 @@ export type ConstructionObject = {
   y?: number;
   value?: number;
   label?: string;
-  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean; fill?: FillName; measure?: boolean };
+  style?: { dashed?: boolean; bold?: boolean; hidden?: boolean; arrow?: boolean; fill?: FillName; measure?: boolean; color?: LookColor };
 };
 
 /** Olympiad-style geometry: objects built from one another, redrawn when a free point moves. */
