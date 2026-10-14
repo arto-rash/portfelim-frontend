@@ -140,7 +140,11 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
           ["number", <Hash key="n" size={20} aria-hidden />],
           ["marker", <MapPin key="m" size={20} aria-hidden />],
         ] as const).map(([k, icon]) => (
-          <button key={k} type="button" onClick={() => setTool(k)} aria-pressed={tool === k} className={`${tile(tool === k)} h-16 min-w-16 gap-1 px-2 py-1.5 md:h-14 md:min-w-14`}>
+          <button key={k} type="button" onClick={() => {
+              setTool(k);
+              // Numbers and markers are listed under Məlumat, right below: open it, so what was placed is in sight.
+              if (k !== "fill") setTab("data");
+            }} aria-pressed={tool === k} className={`${tile(tool === k)} h-16 min-w-16 gap-1 px-2 py-1.5 md:h-14 md:min-w-14`}>
             {icon}
             <span className="whitespace-nowrap text-[10.5px] leading-none">{t(`fig_map_tool_${k}` as MessageKey)}</span>
           </button>

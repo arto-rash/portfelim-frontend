@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { Figure } from "@/lib/figures/types";
@@ -20,6 +20,7 @@ import { SolidEditor } from "./SolidEditor";
 import { STATS_STARTER, StatsEditor } from "./StatsEditor";
 import { FigureKindIcon } from "./kit/icons";
 import { tile } from "./kit/controls";
+import { FigureHistoryContext, historyKey, useFigureHistory } from "./kit/history";
 
 /**
  * One place a figure can go — under a question, as an answer choice, in the
@@ -34,6 +35,9 @@ import { tile } from "./kit/controls";
 /** "+ Fiqur əlavə et" and its siblings ("+ Variantlara fiqur"): one look, easy to tap. */
 export const FIGURE_ADD_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white px-3.5 text-sm text-slate-600 hover:border-brand-500 hover:text-brand-700 sm:min-h-9";
+
+const HISTORY_BUTTON =
+  "grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink-secondary hover:text-brand-600 disabled:opacity-35 sm:h-9 sm:w-9";
 
 const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
@@ -66,6 +70,11 @@ export function FigureSlot({
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
+  // Edits go through the history, so every editor can be undone and redone.
+  const history = useFigureHistory<Figure | null>(figure ?? null, onChange);
+  const edit = history.change;
+  // The construction editor shows undo and redo in its own toolbar, by the drawing.
+  const ownHistory = figure?.kind === "construction" && !figure.scene;
 
   /** Starts the kind chosen: its starter figure, open in its editor. */
   const start = (kind: string) => {
@@ -120,32 +129,34 @@ export function FigureSlot({
   }
 
   return (
-    <div className={className}>
+    <div className={className} onKeyDown={(e) => editing && historyKey(e, history)}>
+      <FigureHistoryContext.Provider value={history}>
       {editing && figure.kind === "graph" ? (
-        <GraphEditor figure={figure} onChange={onChange} />
+        <GraphEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "solid" ? (
-        <SolidEditor figure={figure} onChange={onChange} />
+        <SolidEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "shape" ? (
-        <ShapeEditor figure={figure} onChange={onChange} onConstruction={onChange} />
+        <ShapeEditor figure={figure} onChange={edit} onConstruction={edit} />
       ) : editing && figure.kind === "circuit" ? (
-        <CircuitEditor figure={figure} onChange={onChange} />
+        <CircuitEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "chart" ? (
-        <ChartEditor figure={figure} onChange={onChange} />
+        <ChartEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "stats" ? (
-        <StatsEditor figure={figure} onChange={onChange} />
+        <StatsEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "fraction" ? (
-        <FractionEditor figure={figure} onChange={onChange} />
+        <FractionEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "construction" && figure.scene ? (
-        <PhysicsEditor figure={figure} onChange={onChange} />
+        <PhysicsEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "construction" ? (
-        <ConstructionEditor figure={figure} onChange={onChange} />
+        <ConstructionEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "map" ? (
-        <MapEditor figure={figure} onChange={onChange} />
+        <MapEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "image" ? (
-        <ImagePicker figure={figure} onChange={onChange} />
+        <ImagePicker figure={figure} onChange={edit} />
       ) : (
         <FigureView figure={figure} className={small ? "max-w-[260px]" : ""} />
       )}
+      </FigureHistoryContext.Provider>
       {/* One row: edit (or "Hazır" while editing) in the brand colour, remove apart from it in red. */}
       <div className="mt-2 flex items-center gap-3">
         <button
@@ -160,6 +171,16 @@ export function FigureSlot({
           {editing ? <Check size={16} aria-hidden /> : <Pencil size={15} aria-hidden />}
           {editing ? t("fig_done") : t("fig_edit")}
         </button>
+        {editing && !ownHistory && (
+          <span className="flex gap-1">
+            <button type="button" title={t("fig_c_undo")} aria-label={t("fig_c_undo")} disabled={!history.canUndo} onClick={history.undo} className={HISTORY_BUTTON}>
+              <Undo2 size={17} />
+            </button>
+            <button type="button" title={t("fig_redo")} aria-label={t("fig_redo")} disabled={!history.canRedo} onClick={history.redo} className={HISTORY_BUTTON}>
+              <Redo2 size={17} />
+            </button>
+          </span>
+        )}
         <button
           type="button"
           onClick={async () => {

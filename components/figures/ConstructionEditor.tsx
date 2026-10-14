@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, EyeOff, Maximize2, Ruler, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, EyeOff, Maximize2, Redo2, Ruler, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { controlCompactClasses } from "@/components/ui/Field";
 import { lookOf } from "@/lib/figures/look";
 import { FillPicker } from "./FillPicker";
@@ -11,6 +11,7 @@ import { IconSegment } from "./kit/IconSegment";
 import { IconToggle } from "./kit/IconToggle";
 import { tile } from "./kit/controls";
 import { PlaneIcon, ToolIcon } from "./kit/icons";
+import { historyKey, useFigureHistoryControls } from "./kit/history";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
   CONSTRUCTION_SIZE,
@@ -161,7 +162,8 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const groups = physics ? [...GROUPS, PHYSICS_GROUP] : GROUPS;
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
-  const [history, setHistory] = useState<ConstructionObject[][]>([]);
+  // Undo and redo live in the figure slot (every editor has them); shown here by the drawing.
+  const history = useFigureHistoryControls();
   const [group, setGroup] = useState<string | null>(null);
   const [tool, setTool] = useState("move");
   const [picks, setPicks] = useState<{ id: string; at: [number, number] }[]>([]);
@@ -200,7 +202,6 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
 
   function commit(next: ConstructionObject[], remember = true) {
     if (remember) {
-      setHistory((h) => [...h.slice(-49), objects]);
       // Something new that reaches past the paper (a big circle) widens the view; nothing else moves it.
       const fit = constructionLayout({ ...figure, objects: next, view: undefined }).view;
       if (!zoomed.current && fit.xmin < view.xmin || fit.xmax > view.xmax || fit.ymin < view.ymin || fit.ymax > view.ymax) {
@@ -210,10 +211,13 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     onChange({ ...figure, objects: next });
   }
 
+  // Half-made objects point at what was picked, which an undo may take away.
   function undo() {
-    const prev = history[history.length - 1];
-    if (prev) onChange({ ...figure, objects: prev });
-    setHistory(history.slice(0, -1));
+    history?.undo();
+    setPicks([]);
+  }
+  function redo() {
+    history?.redo();
     setPicks([]);
   }
 
@@ -322,8 +326,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
         session.current = { kind: "pan", x, y, view: layout.view, scale: layout.scale };
         setDragging(true);
       } else if (grab.kind !== "fixed") {
-        setHistory((h) => [...h.slice(-49), objects]);
-        session.current = { kind: "grab", grab, from: layout.unpx(x, y), start: objects, values: layout.values };
+          session.current = { kind: "grab", grab, from: layout.unpx(x, y), start: objects, values: layout.values };
         setDragging(true);
       }
       return;
@@ -536,9 +539,8 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     } else if (e.key === "Escape") {
       setPicks([]);
       setSelected(null);
-    } else if ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey) && history.length) {
-      e.preventDefault();
-      undo();
+    } else {
+      historyKey(e, { undo, redo });
     }
   }
 
@@ -653,7 +655,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
 
   return (
     <div className="space-y-2 rounded-xl border border-line bg-surface-muted p-3">
-      {/* The tools as pictures: the pointer, the groups, then undo and zoom. */}
+      {/* The tools as pictures: the pointer and the groups, then undo and redo. */}
       <div className="flex items-start gap-2">
         <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           <ToolTile active={tool === "move"} onClick={() => (choose("move"), setGroup(null))} icon={ToolIcon.move()} label={t("fig_c_move")} />
@@ -661,24 +663,12 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
             <ToolTile key={g} active={group === g || tools.includes(tool)} onClick={() => (setGroup(group === g ? null : g), choose(tools[0]))} icon={ToolIcon[`g_${g}`]()} label={t(`fig_cg_${g}` as MessageKey)} />
           ))}
         </div>
-        <span className="grid shrink-0 grid-cols-2 gap-1">
-          <IconButton title={t("fig_c_undo")} disabled={!history.length} onClick={undo}>
+        <span className="flex shrink-0 flex-col gap-1">
+          <IconButton title={t("fig_c_undo")} disabled={!history?.canUndo} onClick={undo}>
             <Undo2 size={16} />
           </IconButton>
-          <IconButton
-            title={t("fig_c_fit")}
-            onClick={() => {
-              zoomed.current = false;
-              setView(constructionLayout({ ...figure, view: undefined }).view);
-            }}
-          >
-            <Maximize2 size={16} />
-          </IconButton>
-          <IconButton title={t("fig_c_zoom_out")} onClick={() => zoomBy(1 / 1.25)}>
-            <ZoomOut size={16} />
-          </IconButton>
-          <IconButton title={t("fig_c_zoom_in")} onClick={() => zoomBy(1.25)}>
-            <ZoomIn size={16} />
+          <IconButton title={t("fig_redo")} disabled={!history?.canRedo} onClick={redo}>
+            <Redo2 size={16} />
           </IconButton>
         </span>
       </div>
@@ -739,6 +729,24 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
         <svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: overlay }} />
+        {/* Zoom and fit on the drawing's corner, as on the map. */}
+        <span className="absolute right-2 top-2 flex flex-col gap-1">
+          <IconButton title={t("fig_c_zoom_in")} onClick={() => zoomBy(1.25)}>
+            <ZoomIn size={16} />
+          </IconButton>
+          <IconButton title={t("fig_c_zoom_out")} onClick={() => zoomBy(1 / 1.25)}>
+            <ZoomOut size={16} />
+          </IconButton>
+          <IconButton
+            title={t("fig_c_fit")}
+            onClick={() => {
+              zoomed.current = false;
+              setView(constructionLayout({ ...figure, view: undefined }).view);
+            }}
+          >
+            <Maximize2 size={16} />
+          </IconButton>
+        </span>
       </div>
       <p className="text-xs text-slate-400">{hint}</p>
 
