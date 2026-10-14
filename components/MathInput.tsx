@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { createMathField, focusAtEnd, hideKeyboard, type MathFieldEl } from "./editor/mathField";
+import { MatrixBar } from "./editor/MatrixBar";
+import { hasMatrix } from "@/lib/matrixLatex";
 
 type Props = { value: string; onChange: (latex: string) => void; onSubmit?: () => void };
 
@@ -47,5 +49,11 @@ export function MathInput({ value, onChange, onSubmit }: Props) {
     if (mf && mf.value !== value) mf.value = value;
   }, [value]);
 
-  return <div ref={containerRef} className="rounded-lg border border-slate-300 bg-white" />;
+  return (
+    <div>
+      {/* A matrix grows and shrinks here: + / − row and column. */}
+      {hasMatrix(value) && <MatrixBar field={() => fieldRef.current} />}
+      <div ref={containerRef} className="overflow-x-auto rounded-lg border border-slate-300 bg-white" />
+    </div>
+  );
 }

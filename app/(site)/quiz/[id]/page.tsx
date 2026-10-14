@@ -361,7 +361,19 @@ export default function StudentQuizPage() {
                     </div>
                   )}
 
-                  {q.type === "fill_blank" && (
+                  {q.type === "fill_blank" && q.matrix && (
+                    <>
+                      <textarea
+                        value={(answers[q.id] as string) ?? ""}
+                        onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                        placeholder={"1 2\n3 4"}
+                        rows={4}
+                        className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm outline-none focus:border-brand-500"
+                      />
+                      <p className="mt-1 text-xs text-slate-500">{t("matrix_answer_hint")}</p>
+                    </>
+                  )}
+                  {q.type === "fill_blank" && !q.matrix && (
                     <input
                       value={(answers[q.id] as string) ?? ""}
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}

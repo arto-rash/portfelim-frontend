@@ -224,6 +224,18 @@ img {
   display: inline;
   white-space: nowrap;
 }
+/* A matrix wider than a phone scrolls sideways inside itself, never the page.
+   Only formulas holding one (KaTeX's .mtable): an inline-block with its own
+   scroll sits on its bottom edge, which plain formulas must not. */
+.fa-content .katex:has(.mtable),
+.math-node:has(.mtable) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  padding: 2px 0;
+}
 
 /* hide MathLive's (untranslated) menu toggle */
 math-field::part(menu-toggle) {

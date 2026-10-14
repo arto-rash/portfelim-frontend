@@ -5,6 +5,8 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import katex from "katex";
 import { createMathField, focusAtEnd, hideKeyboard, inKeyboard, type MathFieldEl } from "./mathField";
+import { MatrixBar } from "./MatrixBar";
+import { hasMatrix, withoutPlaceholders } from "@/lib/matrixLatex";
 
 /**
  * A formula in the text. Clicked, it turns into a formula field right where
@@ -20,6 +22,8 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
   const latex = (node.attrs.latex as string) || "";
   const [editing, setEditing] = useState(false);
   const host = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const fieldRef = useRef<MathFieldEl | null>(null);
 
   useEffect(() => {
     if (!editing) return;
@@ -31,7 +35,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
     const finish = (keep: boolean) => {
       if (done || !mf) return;
       done = true;
-      const value = mf.value.trim();
+      const value = withoutPlaceholders(mf.value).trim();
       if (outside) document.removeEventListener("pointerdown", outside, true);
       hideKeyboard();
       setEditing(false);
@@ -55,6 +59,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
     }).then((field) => {
       if (!active || !host.current) return;
       mf = field;
+      fieldRef.current = field;
       mf.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -72,7 +77,7 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
       // While the keyboard holds focus, a press elsewhere on the page still ends the edit.
       outside = (e: PointerEvent) => {
         const target = e.target as HTMLElement | null;
-        if (inKeyboard(e.target) || (target && (mf?.contains(target) || target === mf || host.current?.contains(target)))) return;
+        if (inKeyboard(e.target) || (target && (mf?.contains(target) || target === mf || box.current?.contains(target)))) return;
         finish(true);
       };
       document.addEventListener("pointerdown", outside, true);
@@ -90,7 +95,10 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
   if (editing) {
     return (
       <NodeViewWrapper as="span" className="math-node-wrap">
-        <span ref={host} contentEditable={false} className="math-node math-node--editing" />
+        <span ref={box} contentEditable={false} className={hasMatrix(latex) ? "inline-flex max-w-full flex-col align-middle" : "contents"}>
+          {hasMatrix(latex) && <MatrixBar field={() => fieldRef.current} />}
+          <span ref={host} className="math-node math-node--editing" />
+        </span>
       </NodeViewWrapper>
     );
   }

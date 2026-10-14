@@ -207,7 +207,7 @@ export type QuestionMeta = {
   skill?: string;
   accept?: string[];
   /** The answer check after generation: the key was confirmed by running the code. */
-  verified?: "run";
+  verified?: "run" | "stats" | "calc";
   /** …and corrected to what the code really prints. */
   key_fixed?: boolean;
   /** The AI solved it again and confidently disagrees with the key: the teacher decides. */
@@ -573,6 +573,8 @@ export type PublicQuestion = {
   /** matching only: the left column, in fixed order */
   left?: string[];
   points: number;
+  /** fill_blank whose answer is a matrix: typed row by row */
+  matrix?: boolean;
 };
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */

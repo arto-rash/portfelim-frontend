@@ -32,6 +32,7 @@ import {
   Link2,
   Minus,
   Sigma,
+  Brackets,
   Plus,
   Trash2,
   ImageIcon,
@@ -43,6 +44,7 @@ import { CodeBlock, InlineCodeColours, setInlineCodeLanguage } from "./editor/co
 import { useCodeLanguage } from "./CodeLanguage";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
+import { augmentedLatex, identityLatex, matrixLatex, withoutPlaceholders, type Brackets as MatrixBrackets } from "@/lib/matrixLatex";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
 import { useI18n } from "@/lib/i18n";
@@ -151,6 +153,7 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
   const [tableGrid, setTableGrid] = useState(false);
+  const [matrixGrid, setMatrixGrid] = useState(false);
   const [picture, setPicture] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
   const pictureInput = useRef<HTMLInputElement>(null);
   // The editor's paste and drop handlers are fixed when it is made; they reach the upload through this.
@@ -254,7 +257,7 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
     setEq({ open: true, editing: active, latex: active ? (e.getAttributes("mathInline").latex as string) || "" : "" });
   }
   function submitEquation() {
-    const latex = eq.latex.trim();
+    const latex = withoutPlaceholders(eq.latex).trim();
     if (latex) {
       if (eq.editing) e.chain().focus().updateAttributes("mathInline", { latex }).run();
       else e.chain().focus().insertContent({ type: "mathInline", attrs: { latex } }).run();
@@ -306,6 +309,7 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
         if (!ev.currentTarget.contains(ev.relatedTarget as Node)) {
           setFocused(false);
           setTableGrid(false);
+          setMatrixGrid(false);
         }
       }}
     >
@@ -318,6 +322,16 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
           // preventDefault on mousedown keeps the editor focused when a button
           // is pressed (so the toolbar doesn't vanish mid-click).
           <div className="order-last mt-1 flex min-w-0 flex-col-reverse items-start gap-1">
+            {matrixGrid && (
+              <MatrixPicker
+                onPick={(latex) => {
+                  // Opens in the formula window with empty cells: Tab goes cell to cell.
+                  setMatrixGrid(false);
+                  setEq({ open: true, editing: false, latex });
+                }}
+                onClose={() => setMatrixGrid(false)}
+              />
+            )}
             {tableGrid && (
               <TableGridPicker
                 onPick={(r, c) => {
@@ -357,6 +371,11 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
               <Btn active={e.isActive("mathInline")} onClick={openEquation} title={t("tt_equation")}>
                 <Sigma size={16} />
               </Btn>
+              <span data-matrix-toggle className="contents">
+                <Btn active={matrixGrid} onClick={() => setMatrixGrid((v) => !v)} title={t("tt_matrix")}>
+                  <Brackets size={16} />
+                </Btn>
+              </span>
               {pictures && (
                 <Btn active={pictureActive} onClick={() => pictureInput.current?.click()} title={t("tt_picture")}>
                   {picture.busy ? <Loader2 size={16} className="animate-spin" /> : <ImageIcon size={16} />}
@@ -548,6 +567,71 @@ function TableGridPicker({ onPick, onClose }: { onPick: (r: number, c: number) =
       <p className="mt-1.5 text-center text-xs text-slate-500">
         {hover.r} × {hover.c}
       </p>
+    </div>
+  );
+}
+
+/**
+ * A matrix by size, like the table grid: pick the brackets — ( ), [ ] or
+ * | | for a determinant — then the size. The usual shapes are one tap away.
+ */
+function MatrixPicker({ onPick, onClose }: { onPick: (latex: string) => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const [hover, setHover] = useState({ r: 2, c: 2 });
+  const [brackets, setBrackets] = useState<MatrixBrackets>("p");
+  const N = 5;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function onDoc(ev: MouseEvent) {
+      const target = ev.target as Element | null;
+      if (target?.closest?.("[data-matrix-toggle]")) return;
+      if (ref.current && !ref.current.contains(target as Node)) onClose();
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [onClose]);
+  const chip = (on: boolean) =>
+    `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-2 text-sm md:min-h-8 md:min-w-8 ${on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600"}`;
+  return (
+    <div ref={ref} className="rounded-lg border border-slate-200 bg-white p-2 shadow-lg" onMouseDown={(ev) => ev.preventDefault()}>
+      <div className="mb-2 flex gap-1">
+        {([["p", "( )"], ["b", "[ ]"], ["v", "| |"]] as const).map(([k, label]) => (
+          <button key={k} type="button" title={k === "v" ? t("mx_det") : undefined} onClick={() => setBrackets(k)} className={chip(brackets === k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[repeat(5,2.25rem)] gap-1 md:grid-cols-[repeat(5,1.25rem)]">
+        {Array.from({ length: N * N }).map((_, i) => {
+          const r = Math.floor(i / N) + 1;
+          const c = (i % N) + 1;
+          const on = r <= hover.r && c <= hover.c;
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={`${r} × ${c}`}
+              onMouseEnter={() => setHover({ r, c })}
+              onClick={() => onPick(matrixLatex(r, c, brackets))}
+              className={`h-9 w-9 rounded-[3px] border md:h-5 md:w-5 ${on ? "border-brand-500 bg-brand-300" : "border-slate-200 bg-white"}`}
+            />
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-center text-xs text-slate-500">
+        {hover.r} × {hover.c}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1 border-t border-slate-100 pt-2">
+        <button type="button" className={chip(false)} onClick={() => onPick(matrixLatex(3, 1, brackets))}>
+          {t("mx_vector")}
+        </button>
+        <button type="button" className={chip(false)} onClick={() => onPick(augmentedLatex(3, 3))}>
+          {t("mx_augmented")}
+        </button>
+        <button type="button" className={chip(false)} onClick={() => onPick(identityLatex(3, brackets === "v" ? "p" : brackets))}>
+          {t("mx_identity")}
+        </button>
+      </div>
     </div>
   );
 }

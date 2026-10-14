@@ -97,12 +97,18 @@ export async function createMathField(
   return mf;
 }
 
-/** Focus the field with the caret after the formula (not the whole formula selected). */
+/**
+ * Focus the field with the caret after the formula (not the whole formula
+ * selected) — or, in a new matrix with empty cells, in its first cell.
+ */
 export function focusAtEnd(mf: MathFieldEl) {
   requestAnimationFrame(() => {
     mf.focus();
     try {
-      mf.executeCommand?.("moveToMathfieldEnd");
+      if (mf.value.includes("\\placeholder")) {
+        mf.executeCommand?.("moveToMathfieldStart");
+        mf.executeCommand?.("moveToNextPlaceholder");
+      } else mf.executeCommand?.("moveToMathfieldEnd");
     } catch {
       /* noop */
     }
