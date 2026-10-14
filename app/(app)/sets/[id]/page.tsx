@@ -455,6 +455,8 @@ function Editor() {
   }
 
   async function handleNewVariant() {
+    // The AI writes a whole new test: ask first, so a stray tap costs nothing.
+    if (!(await confirm({ title: t("new_variant_confirm_title"), message: t("new_variant_hint"), confirmLabel: t("new_variant_confirm") }))) return;
     setMakingVariant(true);
     setError(null);
     setNotice(null);
