@@ -22,7 +22,7 @@ import { progressFraction } from "@/lib/oneBox";
 
 // The API stores the generation language as an English name; show the
 // native name regardless of UI language (standard for language labels).
-const LANGUAGE_NATIVE: Record<string, string> = {
+export const LANGUAGE_NATIVE: Record<string, string> = {
   Azerbaijani: "Azərbaycanca",
   Russian: "Русский",
   English: "English",

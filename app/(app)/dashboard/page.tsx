@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { FadeIn } from "@/components/ui/motion";
+import { LANGUAGE_NATIVE } from "@/components/exams/SetLibrary";
 
 /** The three AI creators — the heart of the product, front and center. */
 const CREATORS: {
@@ -88,7 +89,7 @@ function RecentColumn({
 }) {
   const { t } = useI18n();
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="flex h-full min-w-0 flex-col">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Icon size={15} className="text-brand-600" /> {t(titleKey)}
@@ -123,7 +124,7 @@ function RecentColumn({
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-ink">{item.title}</div>
                 <div className="text-xs text-ink-muted">
-                  {item.language}
+                  {LANGUAGE_NATIVE[item.language] ?? item.language}
                   {item.variant_count > 1 ? ` · ${item.variant_count} ${t("variants")}` : ""}
                 </div>
               </div>
@@ -288,7 +289,8 @@ function TeacherHome() {
       )}
 
       {/* Recent work — two balanced columns */}
-      <div className="mt-6 grid items-stretch gap-4 md:grid-cols-2">
+      {/* grid-cols-1 is minmax(0, 1fr): a long title is cut with "…" instead of widening the page. */}
+      <div className="mt-6 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <RecentColumn
           icon={FileText}
           titleKey="recent_exams"
