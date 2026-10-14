@@ -4,6 +4,8 @@
  * word. Stroke in the current colour: they follow the button's state.
  */
 
+import { GLYPHS, type GlyphName } from "@/lib/figures/musicGlyphs";
+
 const Svg = ({ children, size = 24 }: { children: React.ReactNode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {children}
@@ -144,6 +146,14 @@ export function ClassPlotIcon({ plot }: { plot: "histogram" | "polygon" | "ogive
 
 /** The kinds of figure, for the "+ Fiqur" picker: what each one draws. */
 export const FigureKindIcon: Record<string, () => React.ReactElement> = {
+  music: () => (
+    <Svg>
+      <path d="M2 7H22M2 10.5H22M2 14H22M2 17.5H22" strokeWidth={0.9} />
+      <G name="gClef" x={4.6} y={14.6} k={2.4} />
+      <G name="noteheadBlack" x={13.5} y={12.25} k={3.5} />
+      <path d="M17.55 12V3.5" strokeWidth={1.2} />
+    </Svg>
+  ),
   graph: () => (
     <Svg>
       <path d="M3 12H21M12 3V21" strokeWidth={1.3} />
@@ -317,4 +327,98 @@ export const MapStyleIcon: Record<"political" | "blank" | "physical", () => Reac
   political: () => (<Svg><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z" /><path d="M9 4V18L3 20Z" fill="currentColor" fillOpacity={0.25} stroke="none" /><path d="M15 6L21 4V18L15 20Z" fill="currentColor" fillOpacity={0.45} stroke="none" /><path d="M9 4V18M15 6V20" /></Svg>),
   blank: () => FigureKindIcon.map(),
   physical: () => (<Svg><path d="M2 19L8 9L12 15L15 11L22 19Z" /><path d="M6.5 11.5L8 9L9.5 11.5" strokeWidth={1.2} /></Svg>),
+};
+
+/** A Bravura symbol (lib/figures/musicGlyphs.ts) at (x, y) in the 24-unit box, one stave space = `k` units. */
+const G = ({ name, x, y, k = 4 }: { name: GlyphName; x: number; y: number; k?: number }) => (
+  <path d={GLYPHS[name].d} transform={`translate(${x} ${y}) scale(${k})`} fill="currentColor" stroke="none" />
+);
+/** A note of a value: head, stem, flags — as it looks on the stave. */
+const NoteIcon = ({ d }: { d: "w" | "h" | "q" | "e" | "s" }) => (
+  <Svg>
+    <G name={d === "w" ? "noteheadWhole" : d === "h" ? "noteheadHalf" : "noteheadBlack"} x={d === "w" ? 5 : 5.6} y={d === "w" ? 12 : 18.2} k={d === "w" ? 8.4 : 5.4} />
+    {d !== "w" && <path d="M11.6 17.6V2.6" strokeWidth={1.3} />}
+    {d === "e" && <G name="flag8thUp" x={11} y={2.6} k={4} />}
+    {d === "s" && <G name="flag16thUp" x={11} y={2.6} k={4} />}
+  </Svg>
+);
+/** Music: the three views, clefs, note values, signs. */
+export const MusicIcon: Record<string, () => React.ReactElement> = {
+  stave: () => (
+    <Svg>
+      <path d="M2 7H22M2 10.5H22M2 14H22M2 17.5H22" strokeWidth={1} />
+      <G name="noteheadBlack" x={13} y={12.25} k={3.5} />
+      <path d="M17.05 12V3" strokeWidth={1.2} />
+    </Svg>
+  ),
+  piano: () => (
+    <Svg>
+      <rect x="2.5" y="4" width="19" height="16" rx="1.5" strokeWidth={1.4} />
+      <path d="M7.25 4V20M12 4V20M16.75 4V20" strokeWidth={1.2} />
+      <path d="M5.6 4H8.9V13H5.6ZM10.4 4H13.6V13H10.4ZM15.1 4H18.4V13H15.1Z" fill="currentColor" strokeWidth={0} />
+    </Svg>
+  ),
+  guitar: () => (
+    <Svg>
+      <path d="M5 4.5H19" strokeWidth={2.6} />
+      <path d="M5 9H19M5 13.5H19M5 18H19" strokeWidth={1} />
+      <path d="M5 4.5V20M7.8 4.5V20M10.6 4.5V20M13.4 4.5V20M16.2 4.5V20M19 4.5V20" strokeWidth={1} />
+      <circle cx="10.6" cy="11.2" r="1.9" fill="currentColor" stroke="none" />
+      <circle cx="16.2" cy="6.8" r="1.9" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  treble: () => (
+    <Svg>
+      <G name="gClef" x={8.3} y={15.6} k={2.6} />
+    </Svg>
+  ),
+  bass: () => (
+    <Svg>
+      <G name="fClef" x={5.8} y={8.5} k={3.6} />
+    </Svg>
+  ),
+  w: () => <NoteIcon d="w" />,
+  h: () => <NoteIcon d="h" />,
+  q: () => <NoteIcon d="q" />,
+  e: () => <NoteIcon d="e" />,
+  s: () => <NoteIcon d="s" />,
+  rest: () => (
+    <Svg>
+      <G name="restQuarter" x={8.8} y={12} k={6.2} />
+    </Svg>
+  ),
+  dot: () => (
+    <Svg>
+      <G name="noteheadBlack" x={3.5} y={13} k={5.4} />
+      <circle cx="17.5" cy="13" r="2" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  sharp: () => (
+    <Svg>
+      <G name="accidentalSharp" x={9} y={12} k={5.6} />
+    </Svg>
+  ),
+  flat: () => (
+    <Svg>
+      <G name="accidentalFlat" x={9.4} y={15.5} k={5.6} />
+    </Svg>
+  ),
+  natural: () => (
+    <Svg>
+      <G name="accidentalNatural" x={10} y={12} k={5.6} />
+    </Svg>
+  ),
+  bar: () => (
+    <Svg>
+      <path d="M2 7H22M2 10.5H22M2 14H22M2 17.5H22" strokeWidth={1} />
+      <path d="M12 7V17.5" strokeWidth={2} />
+    </Svg>
+  ),
+  slot: () => (
+    <Svg>
+      <rect x="6" y="3.5" width="12" height="17" rx="2.5" strokeDasharray="2.5 2" strokeWidth={1.5} />
+      <path d="M10 9.5C10 7 14 7 14 9.5C14 11.5 12 11.5 12 13.5" strokeWidth={1.6} />
+      <circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
 };

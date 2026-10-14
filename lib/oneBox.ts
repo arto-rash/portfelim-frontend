@@ -17,7 +17,7 @@ export const MAX_REFS = 3;
 export const SUBJECT_KEYS: MessageKey[] = [
   "subj_math", "subj_azlang", "subj_azlit", "subj_english", "subj_russian",
   "subj_physics", "subj_chemistry", "subj_biology", "subj_history", "subj_geography",
-  "subj_informatics", "subj_science",
+  "subj_informatics", "subj_science", "subj_music",
 ];
 
 /**

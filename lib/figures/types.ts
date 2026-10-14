@@ -263,7 +263,45 @@ export type StatsFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure;
+/**
+ * Music (lib/figures/music.ts): a stave with notes, a piano keyboard with
+ * marked keys, or a guitar fretboard / chord box. Pitches are written as
+ * letter + accidental + octave ("G4", "F#5", "Bb3"); names are shown as
+ * solfège (do, re, mi…, the default) or letters. Nothing on it names what the
+ * student must find: a `slot` is the empty place they fill.
+ */
+export type MusicDuration = "w" | "h" | "q" | "e" | "s";
+export type MusicItem =
+  | { t: "note"; p: string[]; d: MusicDuration; dot?: boolean; label?: string }
+  | { t: "rest"; d: MusicDuration; dot?: boolean }
+  | { t: "bar" }
+  | { t: "slot" };
+export type MusicTime = "2/4" | "3/4" | "4/4" | "6/8" | "C";
+export type MusicStave = { clef: "treble" | "bass"; key: number; time?: MusicTime; items: MusicItem[]; labels?: "none" | "all" };
+export type MusicPiano = { from: string; octaves: number; marked: string[]; labels?: "none" | "marked" | "all" };
+export type MusicGuitar = {
+  view: "box" | "neck";
+  /** The first fret shown is start + 1 (0: from the nut). */
+  start: number;
+  frets: number;
+  marks: { s: number; f: number; label?: string }[];
+  open?: number[];
+  muted?: number[];
+  barre?: { f: number; from: number; to: number };
+};
+export type MusicFigure = {
+  v: 1;
+  kind: "music";
+  view: "stave" | "piano" | "guitar";
+  names?: "solfege" | "letters";
+  lang?: "az" | "ru" | "en";
+  stave?: MusicStave;
+  piano?: MusicPiano;
+  guitar?: MusicGuitar;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);
