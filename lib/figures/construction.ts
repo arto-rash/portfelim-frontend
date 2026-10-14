@@ -643,7 +643,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         keepOff(cx + rr * Math.cos(a), cy + rr * Math.sin(a), cx + rr * Math.cos(b), cy + rr * Math.sin(b));
       }
       if (o.style?.fill && o.style.fill !== "none") fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style.fill, "none")}"/>`);
-      strokes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.abs(ex - cx))}" fill="none" stroke="${INK}" stroke-width="${o.style?.bold ? 2.6 : 1.6}"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
+      strokes.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.abs(ex - cx))}" fill="none" stroke="${inkOf(o)}" stroke-width="${o.style?.bold ? 2.6 : 1.6}"${o.style?.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
       // A circle's name (ω) sits just outside it, upper right.
       const circleText = textOf(o);
       if (circleText) later.push(() => placer.place(cx + Math.abs(ex - cx) * 0.72, cy - Math.abs(ex - cx) * 0.72, prettyLabel(circleText), { italic: true, spots: [{ dx: 4, dy: -4, anchor: "start" }, { dx: -4, dy: -4, anchor: "end" }, { dx: 4, dy: 14, anchor: "start" }] }));
@@ -652,12 +652,12 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
       const shape = bodyShape(o, values, px, scale)!;
       if (shape.kind === "ball") {
         const { cx, cy, r: rr } = shape;
-        fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6"/>`);
+        fills.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(rr)}" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${inkOf(o)}" stroke-width="1.6"/>`);
         placer.block({ x0: cx - rr, y0: cy - rr, x1: cx + rr, y1: cy + rr });
         if (o.label) later.push(() => placer.place(cx, cy, prettyLabel(o.label!), { italic: true, size: 14, spots: [{ dx: -rr - 4, dy: -rr * 0.5, anchor: "end" }, { dx: rr + 4, dy: -rr * 0.5, anchor: "start" }, { dx: 0, dy: -rr - 6, anchor: "middle" }] }));
       } else {
         const { corners, bx, by, nx, ny, h, s } = shape;
-        fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        fills.push(`<path d="M${corners.map(([cx, cy]) => `${r2(cx)} ${r2(cy)}`).join("L")}Z" fill="${fillOf(o.style?.fill, "#e0e7ff")}" stroke="${inkOf(o)}" stroke-width="1.6" stroke-linejoin="round"/>`);
         const xs = corners.map((c) => c[0]);
         const ys = corners.map((c) => c[1]);
         placer.block({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
@@ -685,7 +685,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
         const base = values.get(o.refs?.[1] ?? "");
         const [cx, cy] = [bx, by];
         const [fx, fy] = base?.kind === "pt" ? px(base) : [bx, ay];
-        fills.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(fx)} ${r2(fy)}L${r2(cx)} ${r2(cy)}Z" fill="${fillOf(o.style?.fill, "#f1f5f9")}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`);
+        fills.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(fx)} ${r2(fy)}L${r2(cx)} ${r2(cy)}Z" fill="${fillOf(o.style?.fill, "#f1f5f9")}" stroke="${inkOf(o)}" stroke-width="1.6" stroke-linejoin="round"/>`);
         strokes.push(hatch(ax, ay, fx, fy));
         keepOff(ax, ay, cx, cy);
         keepOff(ax, ay, fx, fy);
@@ -828,7 +828,7 @@ export function renderConstruction(fig: ConstructionFigure, width = CONSTRUCTION
   for (const o of shownPoints) {
     const [x, y] = px(values.get(o.id) as Pt);
     if (x < -2 || x > width + 2 || y < -2 || y > height + 2) continue;
-    dots.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="${o.type === "point" || o.type === "glider" ? 3 : 2.6}" fill="${INK}"/>`);
+    dots.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="${o.type === "point" || o.type === "glider" ? 3 : 2.6}" fill="${inkOf(o)}"/>`);
     placer.block({ x0: x - 4, y0: y - 4, x1: x + 4, y1: y + 4 });
   }
   for (const o of shownPoints) {

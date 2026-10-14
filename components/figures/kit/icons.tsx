@@ -254,3 +254,66 @@ export function LensIcon({ kind }: { kind: "converging" | "diverging" }) {
     </Svg>
   );
 }
+
+/** Construction tools and their groups: the figure each one makes, its new part in the current colour. */
+const Dot = ({ x, y }: { x: number; y: number }) => <circle cx={x} cy={y} r="1.7" fill="currentColor" stroke="none" />;
+const TRI = "M4 19L12 5L20 19Z";
+export const ToolIcon: Record<string, () => React.ReactElement> = {
+  move: () => (<Svg><path d="M5 3L5 18L9 14L12 20L14.5 19L11.5 13H17Z" /></Svg>),
+  // Groups
+  g_shapes: () => (<Svg><path d="M3 20L9 8L15 20Z" /><circle cx="17" cy="8" r="4" /></Svg>),
+  g_point: () => (<Svg><Dot x={12} y={12} /><path d="M7 12H9M15 12H17M12 7V9M12 15V17" strokeWidth={1.2} /></Svg>),
+  g_line: () => (<Svg><path d="M3 19L21 5" /><Dot x={7} y={16} /><Dot x={17} y={8} /></Svg>),
+  g_circle: () => (<Svg><circle cx="12" cy="12" r="8" /><Dot x={12} y={12} /></Svg>),
+  g_triangle: () => (<Svg><path d={TRI} /><path d="M12 5V19" strokeDasharray="2 2" /></Svg>),
+  g_mark: () => (<Svg><path d="M4 18H20M4 18L14 6" /><path d="M9 18A5 5 0 0 0 7.2 14.3" /><path d="M11 10.5L13 12.5" /></Svg>),
+  g_physics: () => (<Svg><rect x="5" y="9" width="8" height="8" /><path d="M9 13H20M17 10L20 13L17 16" /></Svg>),
+  // Points
+  point: () => (<Svg><circle cx="12" cy="12" r="2.6" fill="currentColor" /></Svg>),
+  midpoint: () => (<Svg><path d="M3 12H21" strokeWidth={1.2} /><Dot x={3} y={12} /><Dot x={21} y={12} /><circle cx="12" cy="12" r="2.4" fill="currentColor" /></Svg>),
+  intersection: () => (<Svg><path d="M3 5L21 19M3 19L21 5" strokeWidth={1.2} /><circle cx="12" cy="12" r="2.4" fill="currentColor" /></Svg>),
+  foot: () => (<Svg><path d="M3 19H21" strokeWidth={1.2} /><path d="M12 4V19" strokeDasharray="2 2" /><Dot x={12} y={4} /><circle cx="12" cy="19" r="2.4" fill="currentColor" /></Svg>),
+  reflection: () => (<Svg><path d="M12 3V21" strokeWidth={1.2} /><Dot x={6} y={9} /><circle cx="18" cy="9" r="2.4" fill="currentColor" /><path d="M7.5 9H16" strokeDasharray="2 2" /></Svg>),
+  // Lines
+  segment: () => (<Svg><path d="M5 18L19 6" /><Dot x={5} y={18} /><Dot x={19} y={6} /></Svg>),
+  line: () => (<Svg><path d="M2 20L22 4" /><Dot x={8} y={15} /><Dot x={16} y={9} /></Svg>),
+  ray: () => (<Svg><path d="M5 18L22 4" /><Dot x={5} y={18} /></Svg>),
+  perpendicular: () => (<Svg><path d="M3 18H21M12 18V4" /><path d="M12 14H16V18" strokeWidth={1.2} /></Svg>),
+  parallel: () => (<Svg><path d="M3 9L21 5M3 19L21 15" /></Svg>),
+  bisector: () => (<Svg><path d="M4 19H21M4 19L16 4" /><path d="M4 19L21 11" strokeDasharray="2 2" /></Svg>),
+  perp_bisector: () => (<Svg><path d="M4 16H20" /><Dot x={4} y={16} /><Dot x={20} y={16} /><path d="M12 3V21" strokeDasharray="2 2" /></Svg>),
+  tangent: () => (<Svg><circle cx="11" cy="13" r="6" /><path d="M2 7L22 7" /><Dot x={11} y={7} /></Svg>),
+  polygon: () => (<Svg><path d="M5 18L4 9L11 4L19 8L18 17Z" /></Svg>),
+  // Circles
+  circle: () => (<Svg><circle cx="12" cy="12" r="8" /><Dot x={12} y={12} /><path d="M12 12H20" strokeWidth={1.2} /></Svg>),
+  circle_pt: () => (<Svg><circle cx="12" cy="12" r="8" /><Dot x={12} y={12} /><Dot x={17.6} y={6.4} /></Svg>),
+  circumcircle: () => (<Svg><circle cx="12" cy="12" r="9" /><path d="M5 16.5L12 3L19.5 15Z" strokeWidth={1.3} /></Svg>),
+  incircle: () => (<Svg><path d={TRI} strokeWidth={1.3} /><circle cx="12" cy="14.3" r="4.4" /></Svg>),
+  // Triangle elements
+  bisector_seg: () => (<Svg><path d={TRI} strokeWidth={1.3} /><path d="M4 19L15.7 11.5" /></Svg>),
+  median_seg: () => (<Svg><path d={TRI} strokeWidth={1.3} /><path d="M4 19L16 12" /><Dot x={16} y={12} /></Svg>),
+  altitude_seg: () => (<Svg><path d={TRI} strokeWidth={1.3} /><path d="M12 5V19" /><path d="M12 16H14.5V19" strokeWidth={1} /></Svg>),
+  centroid: () => (<Svg><path d={TRI} strokeWidth={1.3} /><path d="M4 19L16 12M20 19L8 12M12 5V19" strokeWidth={0.9} strokeDasharray="1.5 1.5" /><circle cx="12" cy="14.3" r="2" fill="currentColor" /></Svg>),
+  orthocenter: () => (<Svg><path d="M4 19L9 5L20 19Z" strokeWidth={1.3} /><path d="M9 5V19M4 19L15 9" strokeWidth={0.9} strokeDasharray="1.5 1.5" /><circle cx="9" cy="13" r="2" fill="currentColor" /></Svg>),
+  incenter: () => (<Svg><path d={TRI} strokeWidth={1.3} /><circle cx="12" cy="14.3" r="4.4" strokeWidth={0.9} strokeDasharray="1.5 1.5" /><circle cx="12" cy="14.3" r="2" fill="currentColor" /></Svg>),
+  circumcenter: () => (<Svg><circle cx="12" cy="12" r="9" strokeWidth={0.9} strokeDasharray="1.5 1.5" /><path d="M5 16.5L12 3L19.5 15Z" strokeWidth={1.3} /><circle cx="12" cy="12" r="2" fill="currentColor" /></Svg>),
+  // Marks
+  ticks: () => (<Svg><path d="M3 12H21" /><path d="M10 8L10 16M14 8L14 16" /></Svg>),
+  angle_mark: () => (<Svg><path d="M4 19H21M4 19L15 5" /><path d="M11 19A7 7 0 0 0 8.4 13.4" /></Svg>),
+  right_mark: () => (<Svg><path d="M4 20H21M4 20V3" /><path d="M4 14H10V20" /></Svg>),
+  // Physics
+  vector: () => (<Svg><path d="M4 18L19 6M14 6H19V11" /></Svg>),
+  body: () => (<Svg><rect x="6" y="7" width="12" height="10" /><path d="M3 17H21" /></Svg>),
+  ball: () => (<Svg><circle cx="12" cy="11" r="6" /><path d="M3 17H21" /></Svg>),
+  incline: () => (<Svg><path d="M3 19H21V6Z" /><path d="M8 19A5 5 0 0 0 7.6 17" /></Svg>),
+  ground: () => (<Svg><path d="M2 12H22" /><path d="M4 16L6 12M9 16L11 12M14 16L16 12M19 16L21 12" strokeWidth={1.2} /></Svg>),
+  lens: () => SceneIcon.lens(),
+  mirror: () => SceneIcon.mirror(),
+};
+
+/** Map styles: coloured countries, bare outlines, the relief. */
+export const MapStyleIcon: Record<"political" | "blank" | "physical", () => React.ReactElement> = {
+  political: () => (<Svg><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z" /><path d="M9 4V18L3 20Z" fill="currentColor" fillOpacity={0.25} stroke="none" /><path d="M15 6L21 4V18L15 20Z" fill="currentColor" fillOpacity={0.45} stroke="none" /><path d="M9 4V18M15 6V20" /></Svg>),
+  blank: () => FigureKindIcon.map(),
+  physical: () => (<Svg><path d="M2 19L8 9L12 15L15 11L22 19Z" /><path d="M6.5 11.5L8 9L9.5 11.5" strokeWidth={1.2} /></Svg>),
+};

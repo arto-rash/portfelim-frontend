@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EyeOff, Maximize2, MousePointer2, Ruler, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronDown, EyeOff, Maximize2, Ruler, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { controlCompactClasses } from "@/components/ui/Field";
+import { lookOf } from "@/lib/figures/look";
+import { FillPicker } from "./FillPicker";
+import { Sheet } from "./kit/Sheet";
+import { LookPicker } from "./kit/LookPicker";
+import { IconSegment } from "./kit/IconSegment";
+import { IconToggle } from "./kit/IconToggle";
+import { tile } from "./kit/controls";
+import { PlaneIcon, ToolIcon } from "./kit/icons";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
   CONSTRUCTION_SIZE,
@@ -21,7 +30,6 @@ import {
   type Value,
 } from "@/lib/figures/construction";
 import { dragTo, grabAt, segDist, snapTip, type Grab } from "@/lib/figures/constructionGrab";
-import { FILLS, FILL_NAMES, type FillName } from "@/lib/figures/svg";
 import { DEFAULT_SHAPE_DIMS } from "@/lib/figures/shape";
 import { PLACEABLE, shapeObjects } from "@/lib/figures/shapeToConstruction";
 import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView, PlaneShape } from "@/lib/figures/types";
@@ -171,6 +179,9 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   /** The plain wheel zooms only after a click on the paper, so scrolling the page past it still scrolls. */
   const engaged = useRef(false);
   const [listOpen, setListOpen] = useState(false);
+  /** The object whose settings are open: tapped on the drawing or in the list. */
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  const moved = useRef(false);
   /** The cursor over the paper, for the live preview of what the tool is making. */
   const [hover, setHover] = useState<[number, number] | null>(null);
   /** Sizes for the ready figures, as the teacher set them. */
@@ -306,6 +317,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     if (spec.type === "move") {
       const grab = grabAt(objects, layout, x, y, width, height);
       setSelected(grab?.id ?? null);
+      moved.current = false;
       if (!grab) {
         session.current = { kind: "pan", x, y, view: layout.view, scale: layout.scale };
         setDragging(true);
@@ -466,7 +478,11 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
 
   function onPointerMove(e: React.PointerEvent) {
     const [x, y] = toPx(e);
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, [x, y]);
+    if (pointers.current.has(e.pointerId)) {
+      const was = pointers.current.get(e.pointerId)!;
+      if (Math.hypot(x - was[0], y - was[1]) > 3) moved.current = true;
+      pointers.current.set(e.pointerId, [x, y]);
+    }
     const now = session.current;
 
     if (now?.kind === "pinch" && pointers.current.size === 2) {
@@ -504,6 +520,8 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   function onPointerUp(e: React.PointerEvent) {
+    // A still tap on an object (with the pointer tool) opens its settings.
+    if (spec.type === "move" && session.current?.kind !== "pinch" && !moved.current) setSheetFor(selected);
     pointers.current.delete(e.pointerId);
     session.current = null;
     setDragging(false);
@@ -525,7 +543,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   const edit = (id: string, patch: Partial<ConstructionObject>) => commit(objects.map((o) => (o.id === id ? { ...o, ...patch } : o)));
-  const style = (o: ConstructionObject, key: "dashed" | "hidden" | "arrow" | "measure") => {
+  const style = (o: ConstructionObject, key: "dashed" | "hidden" | "arrow" | "measure" | "bold") => {
     const s = { ...o.style, [key]: !o.style?.[key] };
     if (!s[key]) delete s[key];
     edit(o.id, { style: Object.keys(s).length ? s : undefined });
@@ -634,28 +652,18 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   const refsOf = (o: ConstructionObject) => (o.refs ?? []).map((r) => defaultLabel(byId.get(r) ?? { id: r, type: "point" }) || r).join(", ");
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <ToolButton active={tool === "move"} onClick={() => (choose("move"), setGroup(null))}>
-          <span className="inline-flex items-center gap-1">
-            <MousePointer2 size={12} /> {t("fig_c_move")}
-          </span>
-        </ToolButton>
-        <span className="mx-0.5 h-4 w-px bg-slate-200" />
-        {groups.map(([g, tools]) => (
-          <ToolButton key={g} active={group === g || tools.includes(tool)} onClick={() => (setGroup(group === g ? null : g), choose(tools[0]))}>
-            {t(`fig_cg_${g}` as MessageKey)}
-          </ToolButton>
-        ))}
-        <span className="ml-auto flex gap-1">
+    <div className="space-y-2 rounded-xl border border-line bg-surface-muted p-3">
+      {/* The tools as pictures: the pointer, the groups, then undo and zoom. */}
+      <div className="flex items-start gap-2">
+        <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          <ToolTile active={tool === "move"} onClick={() => (choose("move"), setGroup(null))} icon={ToolIcon.move()} label={t("fig_c_move")} />
+          {groups.map(([g, tools]) => (
+            <ToolTile key={g} active={group === g || tools.includes(tool)} onClick={() => (setGroup(group === g ? null : g), choose(tools[0]))} icon={ToolIcon[`g_${g}`]()} label={t(`fig_cg_${g}` as MessageKey)} />
+          ))}
+        </div>
+        <span className="grid shrink-0 grid-cols-2 gap-1">
           <IconButton title={t("fig_c_undo")} disabled={!history.length} onClick={undo}>
-            <Undo2 size={14} />
-          </IconButton>
-          <IconButton title={t("fig_c_zoom_out")} onClick={() => zoomBy(1 / 1.25)}>
-            <ZoomOut size={14} />
-          </IconButton>
-          <IconButton title={t("fig_c_zoom_in")} onClick={() => zoomBy(1.25)}>
-            <ZoomIn size={14} />
+            <Undo2 size={16} />
           </IconButton>
           <IconButton
             title={t("fig_c_fit")}
@@ -664,24 +672,32 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
               setView(constructionLayout({ ...figure, view: undefined }).view);
             }}
           >
-            <Maximize2 size={14} />
+            <Maximize2 size={16} />
+          </IconButton>
+          <IconButton title={t("fig_c_zoom_out")} onClick={() => zoomBy(1 / 1.25)}>
+            <ZoomOut size={16} />
+          </IconButton>
+          <IconButton title={t("fig_c_zoom_in")} onClick={() => zoomBy(1.25)}>
+            <ZoomIn size={16} />
           </IconButton>
         </span>
       </div>
-      {/* Always there, so choosing a group never moves the drawing under the cursor. */}
-      <div className="flex min-h-[1.375rem] flex-wrap gap-1">
-        {group &&
-          groups.find(([g]) => g === group)?.[1].map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => choose(name)}
-              className={`rounded border px-2 py-0.5 text-xs ${tool === name ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
-            >
-              {t(`fig_c_${name}` as MessageKey)}
-            </button>
-          ))}
-      </div>
+      {group && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          {groups
+            .find(([g]) => g === group)?.[1]
+            .map((name) => (
+              <ToolTile
+                key={name}
+                small
+                active={tool === name}
+                onClick={() => choose(name)}
+                icon={name.startsWith("shape_") ? PlaneIcon[name.slice(6)]?.() : ToolIcon[name]?.()}
+                label={t(`fig_c_${name}` as MessageKey)}
+              />
+            ))}
+        </div>
+      )}
 
       {/* The sizes of the figure about to be placed. */}
       {spec.type === "shape" && spec.shape && (
@@ -726,98 +742,51 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       </div>
       <p className="text-xs text-slate-400">{hint}</p>
 
+      {sheetFor && byId.get(sheetFor) && (
+        <ObjectSheet
+          o={byId.get(sheetFor)!}
+          title={`${label(byId.get(sheetFor)!)}${byId.get(sheetFor)!.label ? ` ${byId.get(sheetFor)!.label}` : ""}`}
+          measured={MEASURABLE.has(byId.get(sheetFor)!.type) ? measure(byId.get(sheetFor)!, layout.values) : null}
+          edit={(patch) => edit(sheetFor, patch)}
+          toggle={(key) => style(byId.get(sheetFor)!, key)}
+          remove={() => {
+            remove(sheetFor);
+            setSheetFor(null);
+            setSelected(null);
+          }}
+          onClose={() => setSheetFor(null)}
+        />
+      )}
+
       <div>
-        <button type="button" onClick={() => setListOpen(!listOpen)} className="text-xs text-slate-500 hover:text-brand-600">
-          {listOpen ? "▾" : "▸"} {t("fig_c_objects")} ({objects.length})
+        <button type="button" onClick={() => setListOpen(!listOpen)} aria-expanded={listOpen} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink md:min-h-8">
+          <ChevronDown size={16} className={`transition-transform ${listOpen ? "rotate-180" : ""}`} aria-hidden />
+          {t("fig_c_objects")} ({objects.length})
         </button>
         {listOpen && (
-          <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto pr-1">
-            {objects.map((o) => (
-              <li key={o.id} className="flex items-center gap-2 text-xs text-slate-600">
-                <input
-                  value={o.label ?? (isPointType(o.type) ? defaultLabel(o) : "")}
-                  onChange={(e) => edit(o.id, { label: e.target.value === (isPointType(o.type) ? o.id : "") ? undefined : e.target.value })}
-                  placeholder={isPointType(o.type) ? "" : o.type.includes("circle") ? "ω" : ""}
-                  className="w-14 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-sm outline-none focus:border-brand-500"
-                />
-                <span className="min-w-0 flex-1 truncate" title={refsOf(o)}>
-                  {label(o)}
-                  {o.refs?.length ? <span className="text-slate-400"> · {refsOf(o)}</span> : null}
-                  {!layout.values.has(o.id) && !["ticks", "angle_mark", "right_mark"].includes(o.type) && <span className="text-amber-600"> · {t("fig_c_undefined")}</span>}
-                </span>
-                {(() => {
-                  const m = MEASURABLE.has(o.type) ? measure(o, layout.values) : null;
-                  return m ? <span className="shrink-0 tabular-nums text-slate-500">{measureText(m)}</span> : null;
-                })()}
-                {MEASURABLE.has(o.type) && (
-                  <button type="button" title={t("fig_c_measure")} onClick={() => style(o, "measure")} className={`rounded p-0.5 ${o.style?.measure ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
-                    <Ruler size={13} />
-                  </button>
-                )}
-                {["segment", "ray", "line"].includes(o.type) && (o.refs?.length ?? 0) === 2 && (
-                  <select
-                    value={o.type}
-                    aria-label={t("fig_c_kind_segment")}
-                    onChange={(e) => edit(o.id, { type: e.target.value as ConstructionType })}
-                    className="rounded border border-slate-200 bg-white px-1 py-0.5"
-                  >
-                    {(["segment", "ray", "line"] as const).map((k) => (
-                      <option key={k} value={k}>
-                        {t(`fig_c_kind_${k}`)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {COUNTED.has(o.type) && (
-                  <select value={o.value ?? 1} onChange={(e) => edit(o.id, { value: Number(e.target.value) })} className="rounded border border-slate-200 bg-white px-1 py-0.5">
-                    {[1, 2, 3].map((n) => (
-                      <option key={n} value={n}>
-                        {o.type === "ticks" ? "|".repeat(n) : "◠".repeat(n)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {VALUED[o.type] && (
-                  <label className="flex items-center gap-0.5 text-slate-400">
-                    {VALUED[o.type]!.unit === "°" ? "" : VALUED[o.type]!.unit}
-                    <NumberField value={o.value} onChange={(value) => edit(o.id, { value })} className="w-16 !px-1 !py-0.5" ariaLabel={VALUED[o.type]!.unit || o.type} />
-                    {VALUED[o.type]!.unit === "°" ? "°" : ""}
-                  </label>
-                )}
-                {FILLABLE.has(o.type) && (
-                  <button
-                    type="button"
-                    title={t("fig_fill")}
-                    onClick={() => {
-                      // Through the tints and "none", back to the usual colour.
-                      const order: (FillName | undefined)[] = [undefined, ...FILL_NAMES];
-                      const next = order[(order.indexOf(o.style?.fill) + 1) % order.length];
-                      const st = { ...o.style, fill: next };
-                      if (!next) delete st.fill;
-                      edit(o.id, { style: Object.keys(st).length ? st : undefined });
-                    }}
-                    className="h-4 w-4 shrink-0 rounded-full border border-slate-300 hover:border-slate-500"
-                    style={o.style?.fill === "none" ? { background: "linear-gradient(135deg, #fff 45%, #ef4444 45%, #ef4444 55%, #fff 55%)" } : { background: o.style?.fill ? FILLS[o.style.fill] : o.type.includes("circle") ? "#fff" : "#eef2ff" }}
+          <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto pr-1">
+            {objects.map((o) => {
+              const m = MEASURABLE.has(o.type) ? measure(o, layout.values) : null;
+              return (
+                <li key={o.id} className={`flex items-center gap-2 rounded-xl border px-2 py-1 text-sm ${sheetFor === o.id ? "border-brand-500 bg-brand-50" : "border-line bg-surface"} ${o.style?.hidden ? "opacity-60" : ""}`}>
+                  <input
+                    value={o.label ?? (isPointType(o.type) ? defaultLabel(o) : "")}
+                    onChange={(e) => edit(o.id, { label: e.target.value === (isPointType(o.type) ? o.id : "") ? undefined : e.target.value })}
+                    placeholder={isPointType(o.type) ? "" : o.type.includes("circle") ? "ω" : ""}
+                    className={`${controlCompactClasses} w-14`}
                   />
-                )}
-                {["segment", "ray", "line"].includes(o.type) && (
-                  <button type="button" title={t("fig_c_arrow")} onClick={() => style(o, "arrow")} className={`rounded px-1 ${o.style?.arrow ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
-                    →
+                  <button type="button" onClick={() => (setSheetFor(o.id), setSelected(o.id))} className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 text-left text-ink-secondary">
+                    <span className="shrink-0 text-ink-muted">{ToolIcon[o.type]?.() ?? null}</span>
+                    <span className="min-w-0 truncate" title={refsOf(o)}>
+                      {label(o)}
+                      {o.refs?.length ? <span className="text-ink-muted"> · {refsOf(o)}</span> : null}
+                      {!layout.values.has(o.id) && !["ticks", "angle_mark", "right_mark"].includes(o.type) && <span className="text-warning"> · {t("fig_c_undefined")}</span>}
+                    </span>
+                    {m && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{measureText(m)}</span>}
                   </button>
-                )}
-                {!isPointType(o.type) && !["ticks", "angle_mark", "right_mark", "polygon", "body", "ball", "incline", "lens", "ground", "mirror"].includes(o.type) && (
-                  <button type="button" title={t("fig_c_dashed")} onClick={() => style(o, "dashed")} className={`rounded px-1 font-mono ${o.style?.dashed ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
-                    ┄
-                  </button>
-                )}
-                <button type="button" title={t("fig_c_hidden")} onClick={() => style(o, "hidden")} className={`rounded p-0.5 ${o.style?.hidden ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600"}`}>
-                  <EyeOff size={13} />
-                </button>
-                <button type="button" title={t("fig_remove")} onClick={() => remove(o.id)} className="p-0.5 text-slate-400 hover:text-red-600">
-                  <Trash2 size={13} />
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -825,21 +794,107 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   );
 }
 
-function ToolButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+/**
+ * One object's settings, in a sheet: its colour, its line (dashed, bold, an
+ * arrow, its kind), a fill, the marks it carries, its number, whether its
+ * measure is written, hidden, or removed.
+ */
+function ObjectSheet({
+  o,
+  title,
+  measured,
+  edit,
+  toggle,
+  remove,
+  onClose,
+}: {
+  o: ConstructionObject;
+  title: string;
+  measured: ReturnType<typeof measure> | null;
+  edit: (patch: Partial<ConstructionObject>) => void;
+  toggle: (key: "dashed" | "hidden" | "arrow" | "measure" | "bold") => void;
+  remove: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const stroked = !isPointType(o.type) && !["ticks", "angle_mark", "right_mark"].includes(o.type);
+  const line = ["segment", "ray", "line"].includes(o.type);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-2.5 py-1 text-xs ${active ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
-    >
-      {children}
+    <Sheet title={title} onClose={onClose}>
+      <div className="space-y-3">
+        <LookPicker
+          look={lookOf({ color: o.style?.color }, 0, { color: "black" })}
+          rows={["color"]}
+          onChange={(patch) => {
+            const st = { ...o.style, color: patch.color === "black" ? undefined : patch.color };
+            if (!st.color) delete st.color;
+            edit({ style: Object.keys(st).length ? st : undefined });
+          }}
+        />
+        {line && (o.refs?.length ?? 0) === 2 && (
+          <IconSegment
+            label={t("fig_c_kind_segment")}
+            value={o.type as "segment" | "ray" | "line"}
+            onChange={(type) => edit({ type })}
+            options={(["segment", "ray", "line"] as const).map((k) => ({ id: k, label: t(`fig_c_kind_${k}`), icon: ToolIcon[k]() }))}
+          />
+        )}
+        {COUNTED.has(o.type) && (
+          <IconSegment
+            label={t(`fig_c_${o.type}` as MessageKey)}
+            value={String(o.value ?? 1) as "1" | "2" | "3"}
+            onChange={(v) => edit({ value: Number(v) })}
+            options={(["1", "2", "3"] as const).map((n) => ({ id: n, label: n, icon: <span className="font-semibold">{o.type === "ticks" ? "|".repeat(Number(n)) : "◠".repeat(Number(n))}</span> }))}
+          />
+        )}
+        {VALUED[o.type] && (
+          <label className="flex items-center gap-1 text-sm text-ink-secondary">
+            {VALUED[o.type]!.unit === "°" ? "" : VALUED[o.type]!.unit}
+            <NumberField value={o.value} onChange={(value) => edit({ value })} className="w-20" ariaLabel={VALUED[o.type]!.unit || o.type} />
+            {VALUED[o.type]!.unit === "°" ? "°" : ""}
+          </label>
+        )}
+        {FILLABLE.has(o.type) && (
+          <FillPicker
+            value={o.style?.fill}
+            fallback={o.type.includes("circle") ? "none" : "blue"}
+            onChange={(fill) => {
+              const st = { ...o.style, fill };
+              if (!fill) delete st.fill;
+              edit({ style: Object.keys(st).length ? st : undefined });
+            }}
+          />
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {stroked && !["polygon", "body", "ball", "incline", "lens", "ground", "mirror"].includes(o.type) && (
+            <IconToggle on={!!o.style?.dashed} onChange={() => toggle("dashed")} symbol="- -" label={t("fig_c_dashed")} />
+          )}
+          {stroked && <IconToggle on={!!o.style?.bold} onChange={() => toggle("bold")} symbol="━" label={t("fig_c_bold")} />}
+          {line && <IconToggle on={!!o.style?.arrow} onChange={() => toggle("arrow")} symbol="→" label={t("fig_c_arrow")} />}
+          {measured && <IconToggle on={!!o.style?.measure} onChange={() => toggle("measure")} symbol={<Ruler size={17} />} label={`${t("fig_c_measure")}: ${measureText(measured)}`} />}
+          <IconToggle on={!!o.style?.hidden} onChange={() => toggle("hidden")} symbol={<EyeOff size={17} />} label={t("fig_c_hidden")} />
+        </div>
+        <button type="button" onClick={remove} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-medium text-danger hover:bg-danger-bg md:min-h-9">
+          <Trash2 size={15} /> {t("fig_remove")}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** A tool as a picture with its name under it (names may take two lines, never cut). */
+function ToolTile({ active, onClick, icon, label, small = false }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; small?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} title={label} className={`${tile(active)} ${small ? "w-[4.75rem]" : "w-[4.5rem]"} min-h-16 shrink-0 gap-1 px-1 py-1.5`}>
+      {icon}
+      <span className="text-center text-[10.5px] leading-tight">{label}</span>
     </button>
   );
 }
 
 function IconButton({ title, onClick, disabled, children }: { title: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:text-brand-600 disabled:opacity-40">
+    <button type="button" title={title} aria-label={title} onClick={onClick} disabled={disabled} className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-ink-secondary hover:text-brand-600 disabled:opacity-40 md:h-8 md:w-8">
       {children}
     </button>
   );
