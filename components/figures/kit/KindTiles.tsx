@@ -12,9 +12,9 @@ export function KindTiles<T extends string>({ items, value, onChange, label }: {
   return (
     <div role="radiogroup" aria-label={label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
       {items.map((k) => (
-        <button key={k.id} type="button" role="radio" aria-checked={value === k.id} onClick={() => onChange(k.id)} className={`${tile(value === k.id)} h-16 w-16 gap-0.5 py-1.5 md:h-14 md:w-14`}>
+        <button key={k.id} type="button" role="radio" aria-checked={value === k.id} onClick={() => onChange(k.id)} className={`${tile(value === k.id)} h-16 min-w-16 gap-0.5 px-2 py-1.5 md:h-14 md:min-w-14`}>
           {k.icon}
-          <span className="max-w-full truncate px-0.5 text-[10.5px] leading-none">{k.label}</span>
+          <span className="whitespace-nowrap text-[10.5px] leading-none">{k.label}</span>
         </button>
       ))}
     </div>
