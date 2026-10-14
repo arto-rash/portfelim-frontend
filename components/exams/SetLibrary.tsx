@@ -12,7 +12,6 @@ import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/Skeleton";
@@ -30,6 +29,9 @@ const LANGUAGE_NATIVE: Record<string, string> = {
 };
 
 type Group = { key: string; variants: QuestionSet[] };
+
+/** A card's footer action: soft, thumb-sized, quieter than the page's one main button. */
+const ACTION = "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 font-semibold transition-colors md:min-h-9";
 
 function groupSets(sets: QuestionSet[]): Group[] {
   const map = new Map<string, QuestionSet[]>();
@@ -135,7 +137,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         const processing = g.variants.some((v) => v.status === "processing");
         // The variant being made right now, with how far it has got.
         const making = g.variants.find((v) => v.status === "processing" && v.progress);
-        const openHref = !multi && first.status === "completed" ? `/sets/${first.id}` : null;
+        const openHref = ready ? `/sets/${ready.id}` : null;
         const likeHref = ready ? `/new?like=${ready.id}${purpose === "homework" ? "&purpose=homework" : ""}` : null;
 
         return (
@@ -203,33 +205,35 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
               {multi && typeLine(ready ?? first) && <p className="mt-1 text-xs text-ink-muted">{typeLine(ready ?? first)}</p>}
 
               {multi ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                // Each variant one tap: big numbered squares, a failed one red with its retry.
+                <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-xs font-medium text-ink-muted">{t("variants_label")}</span>
                   {g.variants.map((v) =>
                     v.status === "completed" ? (
                       <Link
                         key={v.id}
                         href={`/sets/${v.id}`}
-                        className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle"
+                        aria-label={`${t("variants")} ${v.variant_number}`}
+                        className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-surface-subtle px-2 text-sm font-semibold text-ink-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 md:h-9 md:min-w-9"
                       >
-                        {t("variants")} {v.variant_number}
+                        {v.variant_number}
                       </Link>
                     ) : v.status === "failed" ? (
                       <span
                         key={v.id}
-                        className="inline-flex items-center gap-1 rounded-md border border-danger/30 px-2 py-1 text-xs font-medium text-danger"
+                        title={v.error_message ?? ""}
+                        className="inline-flex h-11 items-center gap-1 rounded-lg border border-danger/30 bg-danger-bg px-2 text-sm font-semibold text-danger md:h-9"
                       >
-                        <span title={v.error_message ?? ""}>
-                          {t("variants")} {v.variant_number} ✕
-                        </span>
+                        {v.variant_number}
                         <RetryButton id={v.id} onDone={load} compact />
                       </span>
                     ) : (
                       <span
                         key={v.id}
-                        title={v.error_message ?? ""}
-                        className="rounded-md border border-warning/30 px-2 py-1 text-xs font-medium text-warning"
+                        title={t("preparing")}
+                        className="inline-flex h-11 min-w-11 animate-pulse items-center justify-center rounded-lg border border-warning/30 px-2 text-sm font-semibold text-warning md:h-9 md:min-w-9"
                       >
-                        {t("variants")} {v.variant_number} ⏳
+                        {v.variant_number}
                       </span>
                     ),
                   )}
@@ -240,37 +244,40 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                 </p>
               )}
 
-              <div className="relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-4 text-sm">
-                {multi ? (
-                  groupId &&
-                  anyReady && (
-                    <DownloadMenu
-                      label={t("download_all")}
-                      onSelect={(f) => downloadGroupZip(groupId, f, `${first.title || "exam"}-variants-${f}.zip`)}
-                    />
-                  )
-                ) : openHref ? (
-                  <Button href={openHref} size="sm" iconLeft={<PencilLine size={15} aria-hidden />} className="min-h-11 md:min-h-9">
-                    {t("open_edit")}
-                  </Button>
-                ) : first.status === "failed" ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span className="text-danger" title={first.error_message ?? ""}>
-                      {t("failed_status")}
+              <div className="mt-auto pt-4">
+                <div className="relative z-10 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
+                  {multi ? (
+                    groupId &&
+                    anyReady && (
+                      <DownloadMenu
+                        label={t("download_all")}
+                        onSelect={(f) => downloadGroupZip(groupId, f, `${first.title || "exam"}-variants-${f}.zip`)}
+                      />
+                    )
+                  ) : openHref ? (
+                    <Link href={openHref} className={`${ACTION} bg-brand-50 text-brand-700 hover:bg-brand-100`}>
+                      <PencilLine size={15} aria-hidden />
+                      {t("open_edit")}
+                    </Link>
+                  ) : first.status === "failed" ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="text-danger" title={first.error_message ?? ""}>
+                        {t("failed_status")}
+                      </span>
+                      <RetryButton id={first.id} onDone={load} />
                     </span>
-                    <RetryButton id={first.id} onDone={load} />
-                  </span>
-                ) : (
-                  <span className="text-warning">{t("preparing")}</span>
-                )}
-                {groupId && anyReady && (
-                  <ShareButton
-                    groupId={groupId}
-                    hasOpenQuestions={first.num_open > 0}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink md:min-h-9"
-                    icon={<Share2 size={15} aria-hidden />}
-                  />
-                )}
+                  ) : (
+                    <span className="text-warning">{t("preparing")}</span>
+                  )}
+                  {groupId && anyReady && (
+                    <ShareButton
+                      groupId={groupId}
+                      hasOpenQuestions={first.num_open > 0}
+                      className={`${ACTION} text-ink-secondary hover:bg-surface-subtle hover:text-ink`}
+                      icon={<Share2 size={15} aria-hidden />}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </StaggerItem>
