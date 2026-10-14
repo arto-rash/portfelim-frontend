@@ -98,7 +98,15 @@ export function CircuitEditor({ figure, onChange }: { figure: CircuitFigure; onC
   const branches = figure.branches ?? [];
   const meters = figure.meters ?? [];
   const parts = [...figure.main, ...branches.flat()].filter((p) => p.label && p.type !== "battery");
-  const labels = parts.map((p) => p.label!);
+  // Each name once: two parts typed with the same name read as one in the voltmeter list.
+  const labels = [...new Set(parts.map((p) => p.label!))];
+  /** The lowest Rₙ no part is called yet, for a new branch's resistor. */
+  const freeR = () => {
+    const used = new Set([...figure.main, ...branches.flat()].map((p) => p.label));
+    let n = 1;
+    while (used.has(`R${n}`)) n++;
+    return `R${n}`;
+  };
   // A new voltmeter goes across something that has a voltage worth reading: a resistor or a lamp first.
   const firstLoad = parts.find((p) => ["resistor", "lamp", "rheostat"].includes(p.type))?.label ?? labels[0] ?? "";
   /** The part whose kind is being chosen: tapped on the drawing or in a list. */
@@ -141,7 +149,7 @@ export function CircuitEditor({ figure, onChange }: { figure: CircuitFigure; onC
             </div>
           ))}
         </div>
-        {branches.length < 4 && <AddButton label={t("fig_circuit_add_branch")} onClick={() => set({ branches: [...branches, [{ type: "resistor", label: `R${branches.length + 1}` }]] })} />}
+        {branches.length < 4 && <AddButton label={t("fig_circuit_add_branch")} onClick={() => set({ branches: [...branches, [{ type: "resistor", label: freeR() }]] })} />}
       </div>
 
       <div>
