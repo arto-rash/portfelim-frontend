@@ -1,12 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Table2, X } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { PIE_COLORS, PIE_PATTERNS, piePattern, pieStyle, renderStats } from "@/lib/figures/stats";
+import { renderStats, scatterGroups } from "@/lib/figures/stats";
+import { lookOf } from "@/lib/figures/look";
+import { Switch } from "@/components/ui/Switch";
+import { IconTabs, type EditorTab } from "./kit/IconTabs";
+import { IconSegment } from "./kit/IconSegment";
+import { IconToggle } from "./kit/IconToggle";
+import { KindTiles, type KindTile } from "./kit/KindTiles";
+import { MoreSection } from "./kit/MoreSection";
+import { StyleSheet } from "./kit/StyleSheet";
+import { elementKey, statsElements, withStatsLook, type FigEl } from "./kit/elements";
+import { AddButton, ElementList, SwatchButton } from "./kit/Buttons";
+import { BarShadeIcon, ClassPlotIcon, KindIcon, ShadeIcon, ShapeIcon } from "./kit/icons";
 import { mean, median, modes, skewPlacement } from "@/lib/figures/statsMath";
 import { formatNumber } from "@/lib/figures/svg";
-import type { StatsColor, StatsDist, StatsFigure, StatsPattern, StatsParams, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
+import type { StatsDist, StatsFigure, StatsParams, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
 import { CONTINUOUS, DISCRETE, distParams, isDiscrete } from "@/lib/figures/distMath";
 import { controlCompactClasses } from "@/components/ui/Field";
 import { NumberField } from "./NumberField";
@@ -24,8 +35,6 @@ const MAX_GROUPS = 4;
 const MAX_ROWS = 12;
 
 const input = controlCompactClasses;
-const CHIP = "inline-flex min-h-10 items-center rounded-full border px-3 text-sm sm:min-h-8";
-const chip = (on: boolean) => `${CHIP} ${on ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;
 
 export const STATS_STARTER: StatsFigure = {
   v: 1,
@@ -33,8 +42,6 @@ export const STATS_STARTER: StatsFigure = {
   plot: "box",
   data: [13, 9, 18, 15, 14, 21, 7, 10, 11, 20, 5, 18, 37, 16, 17],
 };
-
-const DATA_PLOTS: StatsPlot[] = ["histogram", "box", "dot", "stem", "pie", "scatter"];
 
 /**
  * Numbers as people type them: "13 9 18", "13, 9, 18", one per line, or
@@ -171,11 +178,50 @@ function showFor(fig: StatsFigure): (keyof StatsShow)[] {
   }
 }
 
+/** The symbol each "show" toggle carries: the books' own notation, so no word is needed. */
+const SHOW_SYMBOL: Partial<Record<keyof StatsShow, string>> = {
+  values: "12", percents: "%", degrees: "°", mean: "x̄", median: "Me", mode: "Mo", quartiles: "Q", outliers: "∘",
+  polygon: "⟋", relative: "⅟", sigma: "σ", rule: "68", area: "P", critical: "α", trend: "↗",
+};
+
+type Kind = "histogram" | "box" | "dot" | "stem" | "pie" | "scatter" | "normal" | "skew" | "more";
+
+/** The tile a figure belongs under. */
+function kindOf(fig: StatsFigure): Kind {
+  if (fig.plot === "dist") return fig.dist === "skew" ? "skew" : isOther(fig.dist) ? "more" : "normal";
+  return fig.plot === "polygon" || fig.plot === "ogive" ? "histogram" : fig.plot;
+}
+
+/** The editor's tab, remembered per kind of figure for the next time. */
+function useTab(kind: Kind): [EditorTab, (t: EditorTab) => void] {
+  const key = `fig-tab-stats-${kind}`;
+  const [chosen, setChosen] = useState<Partial<Record<Kind, EditorTab>>>({});
+  const stored = useMemo(() => {
+    try {
+      return typeof window === "undefined" ? null : localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }, [key]);
+  const tab = chosen[kind] ?? (stored === "look" || stored === "show" ? stored : "data");
+  return [
+    tab,
+    (t) => {
+      setChosen((c) => ({ ...c, [kind]: t }));
+      try {
+        localStorage.setItem(key, t);
+      } catch {
+        /* storage blocked */
+      }
+    },
+  ];
+}
+
 export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChange: (next: StatsFigure) => void }) {
   const { t } = useI18n();
   const rendered = useMemo(() => renderStats(figure), [figure]);
   const set = (patch: Partial<StatsFigure>) => onChange({ ...figure, ...patch });
-  // The Mo, Me, x̄ numbers decide which way the shape leans: the chip follows them.
+  // The Mo, Me, x̄ numbers decide which way the shape leans: the shape follows them.
   const setAt = (at: NonNullable<StatsFigure["params"]>["at"]) => {
     const kept = Object.fromEntries(Object.entries(at ?? {}).filter(([, v]) => Number.isFinite(v)));
     const params = { ...figure.params, at: Object.keys(kept).length ? kept : undefined };
@@ -185,10 +231,20 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
     set({ params });
   };
   const show = figure.show ?? {};
-  /** The pie slice whose colour and pattern are being picked. */
-  const [styling, setStyling] = useState<number | null>(null);
   const isDist = figure.plot === "dist";
   const grouped = figure.plot !== "dist" && ["histogram", "polygon", "ogive"].includes(figure.plot);
+  const kind = kindOf(figure);
+  const [tab, setTab] = useTab(kind);
+  /** The element whose look is being chosen: tapped on the drawing or picked from the list. */
+  const [styling, setStyling] = useState<string | null>(null);
+
+  const names = {
+    group: (n: number) => t("fig_el_group").replace("{n}", String(n)),
+    slice: (n: number) => t("fig_el_slice").replace("{n}", String(n)),
+    bars: t("fig_el_bars"), line: t("fig_el_line"), dots: t("fig_el_dots"), curve: t("fig_el_curve"), trend: t("fig_el_trend"),
+  };
+  const elements = statsElements(figure, names);
+  const active = elements.find((e) => e.key === styling);
 
   /** Another kind of drawing, keeping whatever data it can still use. */
   const switchTo = (plot: StatsPlot, dist?: StatsDist) => {
@@ -206,328 +262,342 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
     else if (plot === "box" && figure.groups?.length) next.groups = figure.groups;
     else if (grouped && figure.freq && ["histogram", "polygon", "ogive"].includes(plot)) next.freq = figure.freq;
     else next.data = raw;
+    setStyling(null);
     onChange(next);
+  };
+  const pickKind = (k: Kind) => {
+    if (k === kindOf(figure)) return;
+    if (k === "normal") switchTo("dist", "normal");
+    else if (k === "skew") switchTo("dist", "skew");
+    else if (k === "more") switchTo("dist", "binomial");
+    else switchTo(k);
   };
 
   const shade = figure.shade;
   const setShade = (patch: Partial<StatsShade> | null) => set({ shade: patch === null ? undefined : ({ mode: "between", ...shade, ...patch } as StatsShade) });
 
+  // A tap on the drawing styles what was tapped: a dot's group, a bar's series, a slice.
+  const onTap = (e: React.MouseEvent) => {
+    const hit = (e.target as Element).closest?.("[data-el]")?.getAttribute("data-el");
+    if (!hit) return;
+    const key = elementKey(hit);
+    if (elements.some((el) => el.key === key)) setStyling(key);
+  };
+
+  const kinds: KindTile<Kind>[] = [
+    { id: "histogram", label: t("fig_k_histogram"), icon: <KindIcon.histogram /> },
+    { id: "box", label: t("fig_k_box"), icon: <KindIcon.box /> },
+    { id: "dot", label: t("fig_k_dot"), icon: <KindIcon.dot /> },
+    { id: "stem", label: t("fig_k_stem"), icon: <KindIcon.stem /> },
+    { id: "pie", label: t("fig_k_pie"), icon: <KindIcon.pie /> },
+    { id: "scatter", label: t("fig_k_scatter"), icon: <KindIcon.scatter /> },
+    { id: "normal", label: t("fig_k_normal"), icon: <KindIcon.normal /> },
+    { id: "skew", label: t("fig_k_skew"), icon: <KindIcon.skew /> },
+    { id: "more", label: t("fig_k_more"), icon: <KindIcon.more /> },
+  ];
+  const tabs: EditorTab[] = showFor(figure).length ? ["data", "look", "show"] : ["data", "look"];
+  const current = tabs.includes(tab) ? tab : "data";
+
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       {rendered && (
         <div
           data-figure-editor="stats"
-          className="max-w-[480px] overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+          onClick={onTap}
+          className="max-w-[480px] cursor-pointer overflow-hidden rounded-lg border border-line bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
       )}
-
-      {/* What to draw: data in one row, distributions in the next. */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_data")}</span>
-          {DATA_PLOTS.map((p) => (
-            <button key={p} type="button" onClick={() => switchTo(p)} className={chip(figure.plot === p || (p === "histogram" && grouped))}>
-              {t(`fig_stats_${p}` as MessageKey)}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_dists")}</span>
-          <button type="button" onClick={() => switchTo("dist", "normal")} className={chip(isDist && (figure.dist === "normal" || !figure.dist))}>
-            {t("fig_stats_normal")}
-          </button>
-          <button type="button" onClick={() => switchTo("dist", "skew")} className={chip(isDist && figure.dist === "skew")}>
-            {t("fig_stats_skew")}
-          </button>
-          <button type="button" onClick={() => !isOther(figure.dist) && switchTo("dist", "binomial")} className={chip(isDist && isOther(figure.dist))}>
-            {t("fig_stats_other")}
-          </button>
-        </div>
-        {/* Every other distribution: one plain list, discrete first. */}
-        {isDist && isOther(figure.dist) && (
-          <select
-            value={figure.dist}
-            onChange={(e) => switchTo("dist", e.target.value as StatsDist)}
-            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 md:min-h-9 md:w-auto"
-          >
-            <optgroup label={t("fig_dist_group_discrete")}>
-              {DISCRETE.map((d) => (
-                <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
-              ))}
-            </optgroup>
-            <optgroup label={t("fig_dist_group_continuous")}>
-              {CONTINUOUS.map((d) => (
-                <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
-              ))}
-            </optgroup>
-          </select>
-        )}
-      </div>
-
-      {/* Histogram family: bars, polygon or the cumulative curve; raw numbers or a class table. */}
-      {grouped && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-1.5">
-            {(["histogram", "polygon", "ogive"] as const).map((p) => (
-              <button key={p} type="button" onClick={() => set({ plot: p })} className={chip(figure.plot === p)}>
-                {t(`fig_stats_${p}` as MessageKey)}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => set({ freq: undefined, data: figure.data?.length ? figure.data : STATS_STARTER.data })} className={chip(!figure.freq)}>
-              {t("fig_stats_as_numbers")}
-            </button>
-            <button type="button" onClick={() => set({ data: undefined, freq: figure.freq ?? { from: 0, width: 10, counts: [2, 5, 8, 4] } })} className={chip(!!figure.freq)}>
-              {t("fig_stats_as_table")}
-            </button>
-          </div>
-          {figure.freq ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                {t("fig_stats_from")}
-                <NumberField value={figure.freq.from} onChange={(from) => set({ freq: { ...figure.freq!, from } })} className="w-20" />
-                {t("fig_stats_width")}
-                <NumberField value={figure.freq.width} min={0.0001} onChange={(width) => set({ freq: { ...figure.freq!, width } })} className="w-20" />
-              </div>
-              <Rows
-                rows={figure.freq.counts}
-                head={[t("fig_stats_class"), t("fig_stats_count")]}
-                blank={() => 0}
-                onChange={(counts) => set({ freq: { ...figure.freq!, counts } })}
-                cells={(count, setCount, i) => [
-                  <span key="a" className="text-sm text-slate-600">
-                    {formatNumber(figure.freq!.from + i * figure.freq!.width)}–{formatNumber(figure.freq!.from + (i + 1) * figure.freq!.width)}
-                  </span>,
-                  <NumberField key="b" value={count} min={0} onChange={setCount} className="w-20" />,
-                ]}
-              />
-            </div>
-          ) : (
-            <NumbersBox key="hist" data={figure.data} onChange={(data) => set({ data })} />
-          )}
-        </div>
-      )}
-
-      {/* Box plots: one or several groups to compare. */}
-      {figure.plot === "box" && (
-        <div className="space-y-2">
-          {(figure.groups?.length ? figure.groups : [{ data: figure.data ?? [] }]).map((g, i, all) => (
-            <div key={i} className="space-y-1">
-              {all.length > 1 || figure.groups?.length ? (
-                <div className="flex items-center gap-2">
-                  <input value={g.label ?? ""} onChange={(e) => set({ groups: all.map((x, k) => (k === i ? { ...x, label: e.target.value || undefined } : x)), data: undefined })} placeholder={t("fig_stats_group_ph")} className={`${input} w-32`} />
-                  {all.length > 1 && (
-                    <button type="button" aria-label={t("fig_remove")} onClick={() => set({ groups: all.filter((_, k) => k !== i) })} className="text-slate-400 hover:text-red-600">
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-              ) : null}
-              <NumbersBox
-                key={`box${i}-${all.length}`}
-                data={g.data}
-                onChange={(data) => (figure.groups?.length ? set({ groups: all.map((x, k) => (k === i ? { ...x, data } : x)) }) : set({ data }))}
-              />
-            </div>
-          ))}
-          {(figure.groups?.length ?? 1) < MAX_GROUPS && (
-            <button
-              type="button"
-              onClick={() => set({ groups: [...(figure.groups?.length ? figure.groups : [{ label: "A", data: figure.data ?? [] }]), { label: String.fromCharCode(65 + (figure.groups?.length || 1)), data: [] }], data: undefined })}
-              className="inline-flex min-h-9 items-center gap-1 text-sm text-slate-600 hover:text-brand-600"
-            >
-              <Plus size={14} /> {t("fig_stats_add_group")}
-            </button>
-          )}
-        </div>
-      )}
-
-      {(figure.plot === "dot" || figure.plot === "stem") && <NumbersBox key={figure.plot} data={figure.data} onChange={(data) => set({ data })} />}
-
-      {figure.plot === "pie" && (
-        <>
-          <Rows
-            rows={figure.cats ?? []}
-            head={[t("fig_stats_name"), t("fig_stats_value")]}
-            blank={(): NonNullable<StatsFigure["cats"]>[number] => ({ label: "", value: 1 })}
-            onChange={(cats) => set({ cats })}
-            cells={(row, setRow, i) => [
-              <span key="a" className="flex items-center gap-1.5">
-                {/* The slice's look: tap to pick its colour and pattern below. */}
-                <button
-                  type="button"
-                  aria-label={t("fig_stats_style")}
-                  title={t("fig_stats_style")}
-                  onClick={() => setStyling(styling === i ? null : i)}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border md:h-9 md:w-9 ${styling === i ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 bg-white"}`}
-                >
-                  <Swatch {...pieStyle(row, i)} />
-                </button>
-                <input value={row.label} onChange={(e) => setRow({ ...row, label: e.target.value })} className={`${input} w-full`} />
-              </span>,
-              <NumberField key="b" value={row.value} min={0} onChange={(value) => setRow({ ...row, value })} className="w-full" />,
-            ]}
-          />
-          {styling !== null && figure.cats?.[styling] && (
-            <SliceStyle
-              name={figure.cats[styling].label || String(styling + 1)}
-              style={pieStyle(figure.cats[styling], styling)}
-              onChange={(style) => set({ cats: figure.cats!.map((c, k) => (k === styling ? { ...c, ...style } : c)) })}
-              onClose={() => setStyling(null)}
-            />
-          )}
-        </>
-      )}
-
-      {figure.plot === "scatter" && (
-        <Rows
-          rows={figure.xy ?? []}
-          head={["x", "y"]}
-          blank={() => [0, 0] as [number, number]}
-          onChange={(xy) => set({ xy })}
-          cells={(row, setRow) => [
-            <NumberField key="a" value={row[0]} onChange={(v) => setRow([v, row[1]])} className="w-full" />,
-            <NumberField key="b" value={row[1]} onChange={(v) => setRow([row[0], v])} className="w-full" />,
-          ]}
+      {active && (
+        <StyleSheet
+          name={active.name}
+          rows={active.rows}
+          look={lookOf(active.look, active.index, active.base)}
+          onChange={(patch) => onChange(withStatsLook(figure, active.key, patch))}
+          onClose={() => setStyling(null)}
         />
       )}
 
-      {isDist && isOther(figure.dist) && <OtherDistFields figure={figure} set={set} t={t} />}
-
-      {/* The normal curve: its centre and spread, what is shaded. */}
-      {isDist && !isOther(figure.dist) && figure.dist !== "skew" && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            μ <NumberField value={figure.params?.mu ?? 0} onChange={(mu) => set({ params: { ...figure.params, mu } })} className="w-20" />
-            σ <NumberField value={figure.params?.sigma ?? 1} min={0.0001} onChange={(sigma) => set({ params: { ...figure.params, sigma } })} className="w-20" />
-            <button type="button" onClick={() => set({ axis: figure.axis === "z" ? undefined : "z" })} className={chip(figure.axis === "z")}>
-              {t("fig_stats_z_axis")}
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_shade")}</span>
-            <button type="button" onClick={() => setShade(null)} className={chip(!shade)}>
-              {t("fig_stats_shade_none")}
-            </button>
-            {(["between", "left", "right", "tails"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => {
-                  const { mu, sigma } = { mu: figure.params?.mu ?? 0, sigma: figure.params?.sigma ?? 1 };
-                  const [c, s] = figure.axis === "z" ? [0, 1] : [mu, sigma];
-                  setShade({ mode, a: shade?.a ?? c - s, b: mode === "left" || mode === "right" ? undefined : (shade?.b ?? c + s) });
-                }}
-                className={chip(shade?.mode === mode)}
-              >
-                {t(`fig_stats_shade_${mode}` as MessageKey)}
-              </button>
+      <KindTiles items={kinds} value={kind} onChange={pickKind} label={t("fig_kind")} />
+      {/* Every other distribution: one plain list, discrete first. */}
+      {kind === "more" && (
+        <select value={figure.dist} onChange={(e) => switchTo("dist", e.target.value as StatsDist)} className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand-500 md:min-h-9 md:w-auto">
+          <optgroup label={t("fig_dist_group_discrete")}>
+            {DISCRETE.map((d) => (
+              <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
             ))}
-          </div>
-          {shade && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-              a <NumberField value={shade.a} onChange={(a) => setShade({ a })} className="w-20" />
-              {(shade.mode === "between" || shade.mode === "tails") && (
-                <>
-                  b <NumberField value={shade.b} onChange={(b) => setShade({ b })} className="w-20" />
-                </>
+          </optgroup>
+          <optgroup label={t("fig_dist_group_continuous")}>
+            {CONTINUOUS.map((d) => (
+              <option key={d} value={d}>{t(`fig_dist_${d}` as MessageKey)}</option>
+            ))}
+          </optgroup>
+        </select>
+      )}
+
+      <IconTabs value={current} onChange={setTab} tabs={tabs} />
+
+      {current === "data" && (
+        <div className="space-y-3">
+          {/* Histogram family: raw numbers or a class table. */}
+          {grouped && (
+            <div className="space-y-2">
+              <IconSegment
+                label={t("fig_stats_data")}
+                value={figure.freq ? "table" : "numbers"}
+                onChange={(v) => (v === "table" ? set({ data: undefined, freq: figure.freq ?? { from: 0, width: 10, counts: [2, 5, 8, 4] } }) : set({ freq: undefined, data: figure.data?.length ? figure.data : STATS_STARTER.data }))}
+                options={[
+                  { id: "numbers", label: t("fig_stats_as_numbers"), icon: <span className="text-sm font-semibold">1,2,3</span> },
+                  { id: "table", label: t("fig_stats_as_table"), icon: <Table2 size={18} aria-hidden /> },
+                ]}
+              />
+              {figure.freq ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+                    {t("fig_stats_from")}
+                    <NumberField value={figure.freq.from} onChange={(from) => set({ freq: { ...figure.freq!, from } })} className="w-20" />
+                    {t("fig_stats_width")}
+                    <NumberField value={figure.freq.width} min={0.0001} onChange={(width) => set({ freq: { ...figure.freq!, width } })} className="w-20" />
+                  </div>
+                  <Rows
+                    rows={figure.freq.counts}
+                    head={[t("fig_stats_class"), t("fig_stats_count")]}
+                    blank={() => 0}
+                    onChange={(counts) => set({ freq: { ...figure.freq!, counts } })}
+                    cells={(count, setCount, i) => [
+                      <span key="a" className="text-sm text-ink-secondary">
+                        {formatNumber(figure.freq!.from + i * figure.freq!.width)}–{formatNumber(figure.freq!.from + (i + 1) * figure.freq!.width)}
+                      </span>,
+                      <NumberField key="b" value={count} min={0} onChange={setCount} className="w-20" />,
+                    ]}
+                  />
+                </div>
+              ) : (
+                <NumbersBox key="hist" data={figure.data} onChange={(data) => set({ data })} />
+              )}
+            </div>
+          )}
+
+          {/* Box plots: one or several groups to compare. */}
+          {figure.plot === "box" && (
+            <div className="space-y-2">
+              {(figure.groups?.length ? figure.groups : [{ data: figure.data ?? [] } as NonNullable<StatsFigure["groups"]>[number]]).map((g, i, all) => (
+                <div key={i} className="space-y-1">
+                  {all.length > 1 || figure.groups?.length ? (
+                    <div className="flex items-center gap-2">
+                      <SwatchButton el={elements[i]} onPick={setStyling} />
+                      <input value={g.label ?? ""} onChange={(e) => set({ groups: all.map((x, k) => (k === i ? { ...x, label: e.target.value || undefined } : x)), data: undefined })} placeholder={t("fig_stats_group_ph")} className={`${input} w-32`} />
+                      {all.length > 1 && (
+                        <button type="button" aria-label={t("fig_remove")} onClick={() => set({ groups: all.filter((_, k) => k !== i) })} className="grid h-11 w-9 place-items-center text-ink-muted hover:text-danger md:h-8">
+                          <X size={15} />
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+                  <NumbersBox key={`box${i}-${all.length}`} data={g.data} onChange={(data) => (figure.groups?.length ? set({ groups: all.map((x, k) => (k === i ? { ...x, data } : x)) }) : set({ data }))} />
+                </div>
+              ))}
+              {(figure.groups?.length ?? 1) < MAX_GROUPS && (
+                <AddButton
+                  label={t("fig_add_group")}
+                  onClick={() => set({ groups: [...(figure.groups?.length ? figure.groups : [{ label: "A", data: figure.data ?? [] }]), { label: String.fromCharCode(65 + (figure.groups?.length || 1)), data: [] }], data: undefined })}
+                />
+              )}
+            </div>
+          )}
+
+          {(figure.plot === "dot" || figure.plot === "stem") && <NumbersBox key={figure.plot} data={figure.data} onChange={(data) => set({ data })} />}
+
+          {figure.plot === "pie" && (
+            <Rows
+              rows={figure.cats ?? []}
+              head={[t("fig_stats_name"), t("fig_stats_value")]}
+              blank={(): NonNullable<StatsFigure["cats"]>[number] => ({ label: "", value: 1 })}
+              onChange={(cats) => set({ cats })}
+              cells={(row, setRow, i) => [
+                <span key="a" className="flex items-center gap-1.5">
+                  <SwatchButton el={elements[i]} onPick={setStyling} />
+                  <input value={row.label} onChange={(e) => setRow({ ...row, label: e.target.value })} className={`${input} w-full`} />
+                </span>,
+                <NumberField key="b" value={row.value} min={0} onChange={(value) => setRow({ ...row, value })} className="w-full" />,
+              ]}
+            />
+          )}
+
+          {figure.plot === "scatter" && <ScatterData figure={figure} set={set} elements={elements} onPick={setStyling} />}
+
+          {isDist && isOther(figure.dist) && <OtherDistFields figure={figure} set={set} t={t} />}
+
+          {/* The normal curve: its centre and spread, what is shaded. */}
+          {isDist && !isOther(figure.dist) && figure.dist !== "skew" && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+                μ <NumberField value={figure.params?.mu ?? 0} onChange={(mu) => set({ params: { ...figure.params, mu } })} className="w-20" />
+                σ <NumberField value={figure.params?.sigma ?? 1} min={0.0001} onChange={(sigma) => set({ params: { ...figure.params, sigma } })} className="w-20" />
+              </div>
+              <ShadePicker
+                value={shade?.mode}
+                onChange={(mode) => {
+                  if (mode === "none") return setShade(null);
+                  const [c, sd] = figure.axis === "z" ? [0, 1] : [figure.params?.mu ?? 0, figure.params?.sigma ?? 1];
+                  setShade({ mode, a: shade?.a ?? c - sd, b: mode === "left" || mode === "right" ? undefined : (shade?.b ?? c + sd) });
+                }}
+              />
+              {shade && (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+                  a <NumberField value={shade.a} onChange={(a) => setShade({ a })} className="w-20" />
+                  {(shade.mode === "between" || shade.mode === "tails") && (
+                    <>
+                      b <NumberField value={shade.b} onChange={(b) => setShade({ b })} className="w-20" />
+                    </>
+                  )}
+                </div>
+              )}
+              <MoreSection>
+                <Switch checked={figure.axis === "z"} onChange={(on) => set({ axis: on ? "z" : undefined })} label={t("fig_stats_z_axis")} />
+              </MoreSection>
+            </div>
+          )}
+
+          {isDist && figure.dist === "skew" && (
+            <div className="space-y-2">
+              <IconSegment
+                label={t("fig_stats_skew")}
+                value={figure.params?.shape ?? "symmetric"}
+                onChange={(shape) => {
+                  // Numbers that lean the other way no longer describe this shape.
+                  const place = skewPlacement(figure.params);
+                  const at = place?.ok && place.dir !== shape ? undefined : figure.params?.at;
+                  set({ params: { ...figure.params, shape, at, strength: shape === "left" || shape === "right" ? figure.params?.strength : undefined } });
+                }}
+                options={(["right", "left", "symmetric", "bimodal", "uniform"] as const).map((shape) => ({ id: shape, label: t(`fig_stats_shape_${shape}` as MessageKey), icon: <ShapeIcon shape={shape} /> }))}
+              />
+              {/* Numbers under the marks, for "Mo = 40, x̄ = 50: where is the median?" */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-secondary">
+                {(["mode", "median", "mean"] as const).map((k) => (
+                  <span key={k} className="flex items-center gap-1">
+                    {t(`fig_stats_show_${k}` as MessageKey)}
+                    <NumberField
+                      value={figure.params?.at?.[k]}
+                      onChange={(v) => setAt({ ...figure.params?.at, [k]: v })}
+                      onClear={() => {
+                        const { [k]: _gone, ...rest } = figure.params?.at ?? {};
+                        void _gone;
+                        setAt(rest);
+                      }}
+                      className="w-20"
+                    />
+                  </span>
+                ))}
+              </div>
+              {skewPlacement(figure.params)?.ok === false ? <p className="text-xs text-danger">{t("fig_stats_at_order")}</p> : <p className="text-xs text-ink-muted">{t("fig_stats_at_hint")}</p>}
+              {(figure.params?.shape === "left" || figure.params?.shape === "right") && (
+                <MoreSection>
+                  <IconSegment
+                    label={t("fig_stats_strength")}
+                    value={figure.params?.strength ?? "medium"}
+                    onChange={(strength) => set({ params: { ...figure.params, strength: strength === "medium" ? undefined : strength } })}
+                    options={(["weak", "medium", "strong"] as const).map((s) => ({ id: s, label: t(`fig_stats_strength_${s}` as MessageKey), icon: <span className="text-xs font-medium">{t(`fig_stats_strength_${s}` as MessageKey)}</span> }))}
+                  />
+                </MoreSection>
               )}
             </div>
           )}
         </div>
       )}
 
-      {isDist && figure.dist === "skew" && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-1.5">
-            {(["right", "left", "symmetric", "bimodal", "uniform"] as const).map((shape) => (
-              <button
-                key={shape}
-                type="button"
-                onClick={() => {
-                  // Numbers that lean the other way no longer describe this shape.
-                  const place = skewPlacement(figure.params);
-                  const at = place?.ok && place.dir !== shape ? undefined : figure.params?.at;
-                  set({ params: { ...figure.params, shape, at, strength: shape === "left" || shape === "right" ? figure.params?.strength : undefined } });
-                }}
-                className={chip((figure.params?.shape ?? "symmetric") === shape)}
-              >
-                {t(`fig_stats_shape_${shape}` as MessageKey)}
-              </button>
-            ))}
-          </div>
-          {(figure.params?.shape === "left" || figure.params?.shape === "right") && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_strength")}</span>
-              {(["weak", "medium", "strong"] as const).map((strength) => (
-                <button
-                  key={strength}
-                  type="button"
-                  onClick={() => set({ params: { ...figure.params, strength: strength === "medium" ? undefined : strength } })}
-                  className={chip((figure.params?.strength ?? "medium") === strength)}
-                >
-                  {t(`fig_stats_strength_${strength}` as MessageKey)}
-                </button>
-              ))}
-            </div>
+      {current === "look" && (
+        <div className="space-y-3">
+          {grouped && (
+            <IconSegment
+              label={t("fig_k_histogram")}
+              value={figure.plot as "histogram" | "polygon" | "ogive"}
+              onChange={(plot) => set({ plot })}
+              options={(["histogram", "polygon", "ogive"] as const).map((p) => ({ id: p, label: t(`fig_stats_${p}` as MessageKey), icon: <ClassPlotIcon plot={p} /> }))}
+            />
           )}
-          {/* Numbers under the marks, for "Mo = 40, x̄ = 50: where is the median?" */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
-            {(["mode", "median", "mean"] as const).map((k) => (
-              <span key={k} className="flex items-center gap-1">
-                {t(`fig_stats_show_${k}` as MessageKey)}
-                <NumberField
-                  value={figure.params?.at?.[k]}
-                  onChange={(v) => setAt({ ...figure.params?.at, [k]: v })}
-                  onClear={() => {
-                    const { [k]: _gone, ...rest } = figure.params?.at ?? {};
-                    void _gone;
-                    setAt(rest);
-                  }}
-                  className="w-20"
-                />
-              </span>
-            ))}
-          </div>
-          {skewPlacement(figure.params)?.ok === false ? (
-            <p className="text-xs text-red-600">{t("fig_stats_at_order")}</p>
-          ) : (
-            <p className="text-xs text-slate-500">{t("fig_stats_at_hint")}</p>
+          <ElementList elements={elements} active={styling} onPick={setStyling} />
+          {figure.plot !== "stem" && figure.plot !== "pie" && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+              {t("fig_axes")}:
+              <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder={t("fig_stats_xlabel_ph")} className={`${input} w-36`} />
+              {!isDist && figure.plot !== "box" && figure.plot !== "dot" && (
+                <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder={t("fig_stats_ylabel_ph")} className={`${input} w-36`} />
+              )}
+            </div>
           )}
         </div>
       )}
 
       {/* What the drawing may tell: off for anything the student has to find. */}
-      {showFor(figure).length > 0 && (
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_show")}</span>
+      {current === "show" && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
             {showFor(figure).map((k) => (
-              <button key={k} type="button" onClick={() => set({ show: { ...show, [k]: !show[k] || undefined } })} className={chip(!!show[k])}>
-                {t(`fig_stats_show_${k}` as MessageKey)}
-              </button>
+              <IconToggle key={k} on={!!show[k]} onChange={(on) => set({ show: { ...show, [k]: on || undefined } })} symbol={SHOW_SYMBOL[k] ?? k} label={t(`fig_stats_show_${k}` as MessageKey)} />
             ))}
           </div>
           {isDist && show.critical && (
-            <label className="flex items-center gap-2 text-sm text-slate-600">
-              {t("fig_stats_level")}
+            <label className="flex items-center gap-2 text-sm text-ink-secondary">
+              α
               <NumberField value={figure.params?.level ?? 0.05} min={0.0001} onChange={(level) => set({ params: { ...figure.params, level } })} className="w-20" />
             </label>
           )}
-          <p className="text-xs text-slate-500">{t("fig_stats_show_hint")}</p>
+          <p className="text-xs text-ink-muted">{t("fig_stats_show_hint")}</p>
         </div>
       )}
+    </div>
+  );
+}
 
-      {figure.plot !== "stem" && figure.plot !== "pie" && (
-        <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-          {t("fig_axes")}:
-          <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder={t("fig_stats_xlabel_ph")} className={`${input} w-36`} />
-          {!isDist && figure.plot !== "box" && figure.plot !== "dot" && (
-            <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder={t("fig_stats_ylabel_ph")} className={`${input} w-36`} />
+/** Where a curve is shaded, as pictures. */
+function ShadePicker({ value, onChange }: { value: StatsShade["mode"] | undefined; onChange: (m: "none" | "between" | "left" | "right" | "tails") => void }) {
+  const { t } = useI18n();
+  return (
+    <IconSegment
+      label={t("fig_stats_shade")}
+      value={value === "points" ? "none" : (value ?? "none")}
+      onChange={onChange}
+      options={(["none", "left", "between", "right", "tails"] as const).map((m) => ({ id: m, label: t(`fig_stats_shade_${m}` as MessageKey), icon: <ShadeIcon mode={m} /> }))}
+    />
+  );
+}
+
+/** A scatter's points, in one or more groups, each with its own look. */
+function ScatterData({ figure, set, elements, onPick }: { figure: StatsFigure; set: (patch: Partial<StatsFigure>) => void; elements: FigEl[]; onPick: (key: string) => void }) {
+  const { t } = useI18n();
+  const groups = scatterGroups(figure);
+  const several = (figure.series?.length ?? 0) > 0;
+  const write = (next: typeof groups) => (next.length === 1 && !next[0].label && !several ? set({ xy: next[0].points, look: next[0].look, series: undefined }) : set({ series: next, xy: undefined, look: undefined }));
+  return (
+    <div className="space-y-3">
+      {groups.map((g, gi) => (
+        <div key={gi} className="space-y-1.5">
+          {(several || groups.length > 1) && (
+            <div className="flex items-center gap-2">
+              <SwatchButton el={elements[gi]} onPick={onPick} />
+              <input value={g.label ?? ""} onChange={(e) => write(groups.map((x, k) => (k === gi ? { ...x, label: e.target.value || undefined } : x)))} placeholder={t("fig_el_group").replace("{n}", String(gi + 1))} className={`${input} w-32`} />
+              {groups.length > 1 && (
+                <button type="button" aria-label={t("fig_remove")} onClick={() => write(groups.filter((_, k) => k !== gi))} className="grid h-11 w-9 place-items-center text-ink-muted hover:text-danger md:h-8">
+                  <X size={15} />
+                </button>
+              )}
+            </div>
           )}
-        </span>
+          <Rows
+            rows={g.points}
+            head={["x", "y"]}
+            blank={() => [0, 0] as [number, number]}
+            onChange={(points) => write(groups.map((x, k) => (k === gi ? { ...x, points } : x)))}
+            cells={(row, setRow) => [
+              <NumberField key="a" value={row[0]} onChange={(v) => setRow([v, row[1]])} className="w-full" />,
+              <NumberField key="b" value={row[1]} onChange={(v) => setRow([row[0], v])} className="w-full" />,
+            ]}
+          />
+        </div>
+      ))}
+      {groups.length < MAX_GROUPS && (
+        <AddButton label={t("fig_add_group")} onClick={() => set({ series: [...groups, { label: undefined, points: [[1, 1], [2, 2]] }], xy: undefined, look: undefined })} />
       )}
     </div>
   );
@@ -541,7 +611,7 @@ function defaultParams(dist: StatsDist): StatsParams {
 
 /**
  * The fields of any other distribution: its numbers, what is shaded (k for a
- * discrete one, a region for a curve), and its overlays.
+ * discrete one, a region for a curve), and, folded away, its rarer options.
  */
 function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch: Partial<StatsFigure>) => void; t: (k: MessageKey) => string }) {
   const dist = figure.dist!;
@@ -551,13 +621,18 @@ function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch:
   const [kText, setKText] = useState((shade?.k ?? []).join(", "));
   const setShade = (next: StatsShade | undefined) => set({ shade: next });
   const centre = disc ? Math.round(q.n * q.p) || 1 : dist === "t" ? 0 : 1;
-  const modes: { mode: StatsShade["mode"]; label: string }[] = disc
-    ? [{ mode: "points", label: "X = k" }, { mode: "left", label: "X ≤ a" }, { mode: "right", label: "X ≥ a" }, { mode: "between", label: "a ≤ X ≤ b" }]
-    : (["between", "left", "right", "tails"] as const).map((mode) => ({ mode, label: t(`fig_stats_shade_${mode}` as MessageKey) }));
   const overlayOn = (figure.overlay ?? []).some((o) => o.dist === "normal");
+  const pick = (mode: "none" | StatsShade["mode"]) => {
+    if (mode === "none") return setShade(undefined);
+    if (mode === "points") {
+      setKText(String(centre));
+      return setShade({ mode, k: [centre] });
+    }
+    setShade({ mode, a: shade?.a ?? centre, b: mode === "left" || mode === "right" ? undefined : (shade?.b ?? centre + (disc ? 2 : 1)) });
+  };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
         {(PARAM_FIELDS[dist] ?? []).map((f) => (
           <span key={f.key} className="flex items-center gap-1">
             {f.label}
@@ -573,29 +648,24 @@ function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch:
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold text-slate-500">{t("fig_stats_shade")}</span>
-        <button type="button" onClick={() => setShade(undefined)} className={chip(!shade)}>
-          {t("fig_stats_shade_none")}
-        </button>
-        {modes.map(({ mode, label }) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => {
-              if (mode === "points") {
-                setKText(String(centre));
-                setShade({ mode, k: [centre] });
-              } else setShade({ mode, a: shade?.a ?? centre, b: mode === "left" || mode === "right" ? undefined : (shade?.b ?? centre + (disc ? 2 : 1)) });
-            }}
-            className={chip(shade?.mode === mode)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {disc ? (
+        <IconSegment
+          label={t("fig_stats_shade")}
+          value={shade?.mode ?? "none"}
+          onChange={pick}
+          options={[
+            { id: "none", label: t("fig_stats_shade_none"), icon: <BarShadeIcon mode="none" /> },
+            { id: "points", label: "X = k", icon: <BarShadeIcon mode="points" /> },
+            { id: "left", label: "X ≤ a", icon: <BarShadeIcon mode="left" /> },
+            { id: "between", label: "a ≤ X ≤ b", icon: <BarShadeIcon mode="between" /> },
+            { id: "right", label: "X ≥ a", icon: <BarShadeIcon mode="right" /> },
+          ]}
+        />
+      ) : (
+        <ShadePicker value={shade?.mode} onChange={pick} />
+      )}
       {shade?.mode === "points" ? (
-        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <label className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
           k
           <input
             value={kText}
@@ -607,11 +677,11 @@ function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch:
             }}
             className={`${controlCompactClasses} w-32`}
           />
-          <span className="text-xs text-slate-500">{t("fig_stats_points_hint")}</span>
+          <span className="text-xs text-ink-muted">{t("fig_stats_points_hint")}</span>
         </label>
       ) : (
         shade && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
             a <NumberField value={shade.a} onChange={(a) => setShade({ ...shade, a: disc ? Math.round(a) : a })} className="w-20" />
             {(shade.mode === "between" || shade.mode === "tails") && (
               <>
@@ -621,66 +691,12 @@ function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch:
           </div>
         )
       )}
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => set({ cumulative: figure.cumulative ? undefined : true })} className={chip(!!figure.cumulative)}>
-          {t("fig_stats_cumulative")}
-        </button>
+      <MoreSection>
+        <Switch checked={!!figure.cumulative} onChange={(on) => set({ cumulative: on || undefined })} label={t("fig_stats_cumulative")} />
         {(dist === "binomial" || dist === "t") && (
-          <button type="button" onClick={() => set({ overlay: overlayOn ? undefined : [{ dist: "normal" }] })} className={chip(overlayOn)}>
-            {t(dist === "binomial" ? "fig_stats_normal_approx" : "fig_stats_vs_normal")}
-          </button>
+          <Switch checked={overlayOn} onChange={(on) => set({ overlay: on ? [{ dist: "normal" }] : undefined })} label={t(dist === "binomial" ? "fig_stats_normal_approx" : "fig_stats_vs_normal")} />
         )}
-      </div>
-    </div>
-  );
-}
-
-/** A slice's look in a small square, as the chart draws it. */
-function Swatch({ color, pattern }: { color: StatsColor; pattern: StatsPattern }) {
-  const id = `sw-${color}-${pattern}`;
-  return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden dangerouslySetInnerHTML={{ __html: `<defs>${piePattern(id, color, pattern)}</defs><rect x="1" y="1" width="20" height="20" rx="3" fill="url(#${id})" stroke="#1f2937" stroke-width="1"/>` }} />
-  );
-}
-
-/** Colour and pattern for one slice: two rows of big squares, one tap each. */
-function SliceStyle({
-  name,
-  style,
-  onChange,
-  onClose,
-}: {
-  name: string;
-  style: { color: StatsColor; pattern: StatsPattern };
-  onChange: (next: { color?: StatsColor; pattern?: StatsPattern }) => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const pick = (on: boolean) => `grid h-11 w-11 place-items-center rounded-lg border md:h-9 md:w-9 ${on ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 bg-white"}`;
-  return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-        <span>{name}</span>
-        <button type="button" onClick={onClose} aria-label={t("close")} className="grid h-9 w-9 place-items-center text-slate-400 hover:text-slate-700">
-          <X size={16} />
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-14 text-xs text-slate-500">{t("fig_stats_color")}</span>
-        {(Object.keys(PIE_COLORS) as StatsColor[]).map((color) => (
-          <button key={color} type="button" aria-label={color} onClick={() => onChange({ color })} className={pick(style.color === color)}>
-            <Swatch color={color} pattern="plain" />
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-14 text-xs text-slate-500">{t("fig_stats_pattern")}</span>
-        {PIE_PATTERNS.map((pattern) => (
-          <button key={pattern} type="button" aria-label={pattern} onClick={() => onChange({ pattern })} className={pick(style.pattern === pattern)}>
-            <Swatch color={style.color} pattern={pattern} />
-          </button>
-        ))}
-      </div>
+      </MoreSection>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { ChartFigure, Rendered } from "./types";
-import { CURVES, FONT, GRID, INK, LabelPlacer, MUTED, formatNumber, label, niceStep, prettyLabel, r2, svgDocument, textWidth } from "./svg";
+import { figureUid, freeColors, legendKey, lookOf, markerSvg, patternSvg } from "./look";
+import { FONT, GRID, INK, LabelPlacer, MUTED, formatNumber, label, niceStep, prettyLabel, r2, svgDocument, textWidth } from "./svg";
 
 /**
  * A chart of a data table — "lung capacity by group", "rainfall by month" —
@@ -10,7 +11,6 @@ import { CURVES, FONT, GRID, INK, LabelPlacer, MUTED, formatNumber, label, niceS
 
 export const CHART_SIZE = { width: 480, height: 340 };
 
-const MARKERS = ["circle", "square", "triangle", "diamond"] as const;
 
 export function renderChart(fig: ChartFigure, width = CHART_SIZE.width, height = CHART_SIZE.height): Rendered {
   const cats = fig.categories ?? [];
@@ -60,38 +60,29 @@ export function renderChart(fig: ChartFigure, width = CHART_SIZE.width, height =
   parts.push(`<path d="M${left} ${top - 6}V${bottom}M${left} ${r2(y(0))}H${right}" stroke="${INK}" stroke-width="1.3" fill="none"/>`);
   for (const t of ticks) parts.push(label(left - 6, y(t) + 4, formatNumber(t), { anchor: "end", size: 11, fill: MUTED }));
 
-  // Hatching for the second and later bar series: colour plus texture.
-  const defs = series
-    .map((_, i) =>
-      i === 0
-        ? ""
-        : `<pattern id="h${i}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(${[45, -45, 0][(i - 1) % 3]})"><rect width="6" height="6" fill="${CURVES[i % CURVES.length]}" fill-opacity="0.25"/><path d="M0 0V6" stroke="${CURVES[i % CURVES.length]}" stroke-width="2.2"/></pattern>`,
-    )
-    .join("");
-  if (defs) parts.push(`<defs>${defs}</defs>`);
+  // Each series' look: as chosen, else the first solid and the rest hatched
+  // (bars), or solid then dashed with their own markers (lines).
+  const line = fig.chart === "line";
+  const colors = freeColors(series.map((s) => s.look));
+  const looks = series.map((s, i) => lookOf(s.look, i, line ? { color: colors[i] } : { color: colors[i], pattern: i === 0 ? "solid" : (["diagonal", "back", "vertical"] as const)[(i - 1) % 3] }));
+  const uid = figureUid(fig);
+  if (!line) parts.push(`<defs>${looks.map((lk, i) => patternSvg(`${uid}h${i}`, lk.color, lk.pattern)).join("")}</defs>`);
+  const valueLabel = (v: number, cx: number, cy: number) => (fig.show?.values ? label(cx, cy - 6, formatNumber(v), { anchor: "middle", size: 11 }) : "");
 
-  const fillOf = (i: number) => (i === 0 ? CURVES[0] : `url(#h${i})`);
-  const markerOf = (i: number, cx: number, cy: number) => {
-    const c = CURVES[i % CURVES.length];
-    switch (MARKERS[i % MARKERS.length]) {
-      case "circle":
-        return `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="3.8" fill="${c}"/>`;
-      case "square":
-        return `<rect x="${r2(cx - 3.5)}" y="${r2(cy - 3.5)}" width="7" height="7" fill="${c}"/>`;
-      case "triangle":
-        return `<path d="M${r2(cx)} ${r2(cy - 4.5)}l4.5 8h-9z" fill="${c}"/>`;
-      default:
-        return `<path d="M${r2(cx)} ${r2(cy - 5)}l5 5l-5 5l-5-5z" fill="${c}"/>`;
-    }
-  };
-
-  if (fig.chart === "line") {
+  if (line) {
     series.forEach((s, i) => {
+      const lk = looks[i];
       // A missing value is a gap in the line, never a straight bridge over it.
       const at = cats.map((_, k) => (known(s.values[k]) ? ([left + slot * (k + 0.5), y(s.values[k] as number)] as const) : null));
       const d = at.map((p, k) => (p ? `${k && at[k - 1] ? "L" : "M"}${r2(p[0])} ${r2(p[1])}` : "")).join("");
-      parts.push(`<path d="${d}" fill="none" stroke="${CURVES[i % CURVES.length]}" stroke-width="2.2" stroke-linejoin="round"${i ? ` stroke-dasharray="${["7 5", "2 4", "10 4 2 4"][(i - 1) % 3]}"` : ""}/>`);
-      for (const p of at) if (p) parts.push(markerOf(i, p[0], p[1]));
+      const out: string[] = [];
+      if (lk.line !== "none") out.push(`<path d="${d}" fill="none" stroke="${lk.ink}" stroke-width="2.2" stroke-linejoin="round"${lk.dash ? ` stroke-dasharray="${lk.dash}"` : ""}/>`);
+      at.forEach((p, k) => {
+        if (!p) return;
+        out.push(markerSvg(lk.marker === "none" && lk.line === "none" ? "circle" : lk.marker, p[0], p[1], 3.8, lk.ink));
+        out.push(`<circle cx="${r2(p[0])}" cy="${r2(p[1])}" r="11" fill="transparent" data-el="point:${i}:${k}"/>`, valueLabel(s.values[k] as number, p[0], p[1] - 2));
+      });
+      parts.push(`<g data-el="series:${i}">${out.join("")}</g>`);
     });
   } else {
     const group = slot * 0.72;
@@ -102,7 +93,8 @@ export function renderChart(fig: ChartFigure, width = CHART_SIZE.width, height =
         if (!known(v)) return;
         const x = left + slot * k + (slot - group) / 2 + bar * i;
         const [y0, y1] = [y(Math.max(0, v)), y(Math.min(0, v))];
-        parts.push(`<rect x="${r2(x)}" y="${r2(y0)}" width="${r2(bar - 1)}" height="${r2(Math.max(0.5, y1 - y0))}" fill="${fillOf(i)}" stroke="${CURVES[i % CURVES.length]}" stroke-width="1"/>`);
+        parts.push(`<rect x="${r2(x)}" y="${r2(y0)}" width="${r2(bar - 1)}" height="${r2(Math.max(0.5, y1 - y0))}" fill="url(#${uid}h${i})" stroke="${looks[i].ink}" stroke-width="1" data-el="bar:${i}:${k}"/>`);
+        parts.push(valueLabel(v, x + (bar - 1) / 2, y0));
       });
     });
   }
@@ -126,9 +118,7 @@ export function renderChart(fig: ChartFigure, width = CHART_SIZE.width, height =
     let x = left;
     series.forEach((s, i) => {
       const name = prettyLabel(s.label ?? `${i + 1}`);
-      const swatch = fig.chart === "line"
-        ? `<path d="M${r2(x)} 14h18" stroke="${CURVES[i % CURVES.length]}" stroke-width="2.2"${i ? ` stroke-dasharray="${["7 5", "2 4", "10 4 2 4"][(i - 1) % 3]}"` : ""}/>${markerOf(i, x + 9, 14)}`
-        : `<rect x="${r2(x)}" y="8" width="14" height="12" fill="${fillOf(i)}" stroke="${CURVES[i % CURVES.length]}"/>`;
+      const swatch = legendKey(x, 14, looks[i], line ? "line" : "box", line ? undefined : `${uid}h${i}`);
       parts.push(swatch, label(x + 22, 18, name, { size: 12 }));
       x += 22 + textWidth(name, 12) + 16;
     });

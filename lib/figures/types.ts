@@ -1,3 +1,4 @@
+import type { Look, LookColor, Pattern } from "./look";
 /**
  * A question's figure, as stored (mirrors backend App\Support\FigureSpec,
  * which cleans whatever is saved). Drawn by render.ts — inline on the web,
@@ -153,8 +154,8 @@ export type ConstructionFigure = {
 };
 
 /** A data table drawn as bars or lines: one value per category in each series. */
-export type ChartSeries = { label?: string; values: (number | null)[] };
-export type ChartFigure = { v: 1; kind: "chart"; chart: "bar" | "line"; categories: string[]; series: ChartSeries[]; xlabel?: string; ylabel?: string; alt?: string };
+export type ChartSeries = { label?: string; values: (number | null)[]; look?: Look };
+export type ChartFigure = { v: 1; kind: "chart"; chart: "bar" | "line"; categories: string[]; series: ChartSeries[]; xlabel?: string; ylabel?: string; alt?: string; show?: { values?: boolean } };
 
 /** A part of a circuit; a switch may be open. */
 export type CircuitPartType = "battery" | "resistor" | "rheostat" | "lamp" | "switch" | "ammeter" | "voltmeter" | "capacitor";
@@ -215,8 +216,8 @@ export type StatsPlot = "histogram" | "polygon" | "ogive" | "box" | "dot" | "ste
 export type StatsDist =
   | "normal" | "skew" | "t" | "chi2" | "uniform" | "exponential" | "f" | "lognormal" | "gamma" | "beta"
   | "binomial" | "poisson" | "geometric" | "hypergeometric" | "negbinomial" | "duniform" | "bernoulli";
-export type StatsColor = "blue" | "red" | "green" | "purple" | "orange" | "gray" | "yellow" | "teal";
-export type StatsPattern = "plain" | "diagonal" | "back" | "horizontal" | "vertical" | "cross" | "dots" | "dashed";
+export type StatsColor = LookColor;
+export type StatsPattern = Pattern;
 export type StatsShape = "left" | "right" | "symmetric" | "bimodal" | "uniform";
 export type StatsParams = {
   mu?: number; sigma?: number; n?: number; p?: number; lambda?: number; df?: number; df2?: number;
@@ -238,16 +239,21 @@ export type StatsFigure = {
   kind: "stats";
   plot: StatsPlot;
   data?: number[];
-  groups?: { label?: string; data: number[] }[];
+  groups?: { label?: string; data: number[]; look?: Look }[];
   /** Classes [from + i·width, from + (i+1)·width) with their counts. */
   freq?: { from: number; width: number; counts: number[] };
   /** Categories; a pie slice may pick its colour and its fill pattern. */
   cats?: { label: string; value: number; color?: StatsColor; pattern?: StatsPattern }[];
   xy?: [number, number][];
+  /** Scatter groups, each with its own dots and, when it has a line, joined in x order. */
+  series?: { label?: string; points: [number, number][]; look?: Look }[];
+  /** The look of the main data (histogram bars, the dot plot's dots, the first scatter group, the curve). */
+  look?: Look;
+  trendLook?: Look;
   dist?: StatsDist;
   params?: StatsParams;
   /** Up to two more curves drawn dashed over the first (t against the normal, σ = 1 against σ = 2). */
-  overlay?: (StatsParams & { dist?: StatsDist })[];
+  overlay?: (StatsParams & { dist?: StatsDist; look?: Look })[];
   cumulative?: boolean;
   shade?: StatsShade;
   show?: StatsShow;

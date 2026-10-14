@@ -1,4 +1,5 @@
 import type { Rendered, StatsColor, StatsDist, StatsFigure, StatsParams, StatsPattern } from "./types";
+import { LOOK_COLORS, PATTERNS, figureUid, freeColors, legendKey, lookOf, markerSvg, patternSvg, type Look } from "./look";
 import {
   barRange,
   cdf,
@@ -79,8 +80,10 @@ function withNamed(ticks: number[], named: number[], toPx: number, size = 11): n
 }
 
 /** A value axis on the left with grid lines; returns the scale. */
-function valueAxis(parts: string[], b: Box, lo: number, hi: number, whole = false, fmt = formatNumber) {
-  const ticks = ticksFor(lo, hi, 6, whole);
+function valueAxis(parts: string[], b: Box, lo: number, hi: number, whole = false, fmt = formatNumber, given?: number[]) {
+  // Ticks worked out once: recomputing them over an already rounded range
+  // could start below it, under the x axis.
+  const ticks = given ?? ticksFor(lo, hi, 6, whole);
   const top = Math.max(hi, ticks[ticks.length - 1] ?? hi);
   const y = (v: number) => b.bottom - ((v - lo) / (top - lo || 1)) * (b.bottom - b.top);
   parts.push(`<path d="${ticks.map((t) => `M${b.left} ${r2(y(t))}H${b.right}`).join("")}" stroke="${GRID}" stroke-width="1"/>`);
@@ -139,22 +142,29 @@ function renderClasses(fig: StatsFigure, width: number, height: number): string 
   const x = numberAxis(parts, b, lo, hi, discrete ? c.counts.map((_, i) => c.from + 0.5 + i) : wide ? [lo, ...edges, hi] : edges);
 
   if (fig.plot === "histogram") {
+    // The bars' look: hatched blue unless chosen.
+    const lk = lookOf(fig.look, 0, { color: "blue", pattern: "diagonal" });
+    parts.push(`<defs>${patternSvg(`${figureUid(fig)}bars`, lk.color, lk.pattern)}</defs>`);
     c.counts.forEach((_, i) => {
       const [x0, x1] = [x(edges[i]), x(edges[i + 1])];
-      parts.push(`<rect x="${r2(x0)}" y="${r2(y(heights[i]))}" width="${r2(x1 - x0)}" height="${r2(b.bottom - y(heights[i]))}" fill="url(#st-hatch)" stroke="${BAR}" stroke-width="1.2"/>`);
+      parts.push(`<rect x="${r2(x0)}" y="${r2(y(heights[i]))}" width="${r2(x1 - x0)}" height="${r2(b.bottom - y(heights[i]))}" fill="url(#${figureUid(fig)}bars)" stroke="${lk.pattern === "solid" ? "#ffffff" : lk.ink}" stroke-width="1.2" data-el="series:0"/>`);
       if (fig.show?.values && heights[i] > 0) parts.push(label((x0 + x1) / 2 + (fig.show?.polygon ? 10 : 0), y(heights[i]) - 6, formatNumber(Math.round(heights[i] * 1000) / 1000), { anchor: "middle", size: 11 }));
     });
   }
   if (polygon || (fig.plot === "histogram" && fig.show?.polygon)) {
     const visible: [number, number][] = [[c.from - c.width / 2, 0], ...c.counts.map((_, i) => [edges[i] + c.width / 2, heights[i]] as [number, number]), [edges[edges.length - 1] + c.width / 2, 0]];
-    parts.push(`<path d="${visible.map(([px, py], i) => `${i ? "L" : "M"}${r2(x(px))} ${r2(y(py))}`).join("")}" fill="none" stroke="${CURVES[1]}" stroke-width="2.2" stroke-linejoin="round"/>`);
-    for (const [px, py] of visible.slice(1, -1)) parts.push(`<circle cx="${r2(x(px))}" cy="${r2(y(py))}" r="3.6" fill="${CURVES[1]}"/>`);
+    // A polygon drawn alone is the figure's own line; over a histogram it is red.
+    const lk = lookOf(polygon ? fig.look : undefined, 0, { color: "red", marker: "circle", line: "solid" });
+    const el = polygon ? ` data-el="series:0"` : "";
+    parts.push(`<path d="${visible.map(([px, py], i) => `${i ? "L" : "M"}${r2(x(px))} ${r2(y(py))}`).join("")}" fill="none" stroke="${lk.ink}" stroke-width="2.2" stroke-linejoin="round"${lk.dash ? ` stroke-dasharray="${lk.dash}"` : ""}${el}/>`);
+    for (const [px, py] of visible.slice(1, -1)) parts.push(markerSvg(lk.marker, x(px), y(py), 3.6, lk.ink, el.trim()));
     if (polygon && fig.show?.values) c.counts.forEach((_, i) => parts.push(label(x(edges[i] + c.width / 2), y(heights[i]) - 8, formatNumber(Math.round(heights[i] * 1000) / 1000), { anchor: "middle", size: 11 })));
   }
   if (ogive) {
     const pts: [number, number][] = [[edges[0], 0], ...heights.map((h, i) => [edges[i + 1], h] as [number, number])];
-    parts.push(`<path d="${pts.map(([px, py], i) => `${i ? "L" : "M"}${r2(x(px))} ${r2(y(py))}`).join("")}" fill="none" stroke="${BAR}" stroke-width="2.2" stroke-linejoin="round"/>`);
-    for (const [px, py] of pts) parts.push(`<circle cx="${r2(x(px))}" cy="${r2(y(py))}" r="3.4" fill="${BAR}"/>`);
+    const lk = lookOf(fig.look, 0, { color: "blue", marker: "circle", line: "solid" });
+    parts.push(`<path d="${pts.map(([px, py], i) => `${i ? "L" : "M"}${r2(x(px))} ${r2(y(py))}`).join("")}" fill="none" stroke="${lk.ink}" stroke-width="2.2" stroke-linejoin="round"${lk.dash ? ` stroke-dasharray="${lk.dash}"` : ""} data-el="series:0"/>`);
+    for (const [px, py] of pts) parts.push(markerSvg(lk.marker, x(px), y(py), 3.4, lk.ink, `data-el="series:0"`));
     if (fig.show?.values) heights.forEach((h, i) => parts.push(label(x(edges[i + 1]) - 4, y(h) - 7, formatNumber(h), { anchor: "end", size: 11 })));
   }
   axisNames(parts, fig, b, width, height);
@@ -178,6 +188,7 @@ function renderBox(fig: StatsFigure, width: number, height: number): string | nu
   parts.push(`<path d="${ticks.map((t) => `M${r2(x(t))} ${b.top}V${b.bottom}`).join("")}" stroke="${GRID}" stroke-width="1"/>`);
   const placer = new LabelPlacer({ x0: 2, y0: 2, x1: width - 2, y1: height - 2 });
   const row = (b.bottom - b.top) / groups.length;
+  const boxColors = freeColors(groups.map((g) => (g as { look?: Look }).look));
 
   groups.forEach((g, i) => {
     const f = fiveNumbers(g.data)!;
@@ -185,10 +196,13 @@ function renderBox(fig: StatsFigure, width: number, height: number): string | nu
     const [wl, wh] = o ? [o.low, o.high] : [f.min, f.max];
     const cy = b.top + row * (i + 0.5);
     const h = Math.min(46, row * 0.5);
-    const color = CURVES[i % CURVES.length];
+    // Light blue for the first, hatched for the rest, unless chosen.
+    const lk = lookOf(g.look, i, { pattern: i ? "diagonal" : "plain", color: boxColors[i] });
+    const color = lk.ink;
+    parts.push(`<defs>${patternSvg(`${figureUid(fig)}box${i}`, lk.color, lk.pattern)}</defs>`);
     parts.push(
       `<path d="M${r2(x(wl))} ${r2(cy)}H${r2(x(f.q1))}M${r2(x(f.q3))} ${r2(cy)}H${r2(x(wh))}M${r2(x(wl))} ${r2(cy - h / 4)}v${r2(h / 2)}M${r2(x(wh))} ${r2(cy - h / 4)}v${r2(h / 2)}" stroke="${INK}" stroke-width="1.6" fill="none"/>`,
-      `<rect x="${r2(x(f.q1))}" y="${r2(cy - h / 2)}" width="${r2(Math.max(1, x(f.q3) - x(f.q1)))}" height="${r2(h)}" fill="${i ? "url(#st-hatch)" : SHADE}" stroke="${color}" stroke-width="1.6"/>`,
+      `<rect x="${r2(x(f.q1))}" y="${r2(cy - h / 2)}" width="${r2(Math.max(1, x(f.q3) - x(f.q1)))}" height="${r2(h)}" fill="url(#${figureUid(fig)}box${i})" stroke="${color}" stroke-width="1.6" data-el="series:${i}"/>`,
       `<path d="M${r2(x(f.q2))} ${r2(cy - h / 2)}v${r2(h)}" stroke="${INK}" stroke-width="2.4"/>`,
     );
     for (const v of o?.out ?? []) parts.push(`<circle cx="${r2(x(v))}" cy="${r2(cy)}" r="3.4" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`);
@@ -207,6 +221,7 @@ function renderBox(fig: StatsFigure, width: number, height: number): string | nu
 
 function renderDot(fig: StatsFigure, width: number, height: number): string | null {
   const parts: string[] = [];
+  const dl = lookOf(fig.look, 0, { color: "blue", marker: "circle" });
   const b: Box = { left: 24, right: width - 24, top: 18, bottom: height - (fig.xlabel ? 44 : 30) };
   if (fig.cats?.length) {
     // Categories: one stack per name, as many dots as its value.
@@ -217,7 +232,7 @@ function renderDot(fig: StatsFigure, width: number, height: number): string | nu
     parts.push(`<path d="M${b.left} ${b.bottom}H${b.right}" stroke="${INK}" stroke-width="1.3"/>`);
     cats.forEach((c, i) => {
       const cx = b.left + slot * (i + 0.5);
-      for (let k = 0; k < Math.round(c.value); k++) parts.push(`<circle cx="${r2(cx)}" cy="${r2(b.bottom - r * 1.3 - k * r * 2.3)}" r="${r2(r)}" fill="${BAR}"/>`);
+      for (let k = 0; k < Math.round(c.value); k++) parts.push(markerSvg(dl.marker, cx, b.bottom - r * 1.3 - k * r * 2.3, r, dl.ink, `data-el="series:0"`));
       parts.push(label(cx, b.bottom + 18, prettyLabel(c.label), { anchor: "middle", size: 11 }));
     });
   } else {
@@ -229,7 +244,7 @@ function renderDot(fig: StatsFigure, width: number, height: number): string | nu
     for (const v of s) counts.set(v, (counts.get(v) ?? 0) + 1);
     const most = Math.max(...counts.values());
     const r = Math.min(7, (b.bottom - b.top) / (most * 2.4), (b.right - b.left) / (counts.size * 3));
-    for (const [v, n] of counts) for (let k = 0; k < n; k++) parts.push(`<circle cx="${r2(x(v))}" cy="${r2(b.bottom - r * 1.3 - k * r * 2.3)}" r="${r2(r)}" fill="${BAR}"/>`);
+    for (const [v, n] of counts) for (let k = 0; k < n; k++) parts.push(markerSvg(dl.marker, x(v), b.bottom - r * 1.3 - k * r * 2.3, r, dl.ink, `data-el="series:0"`));
   }
   axisNames(parts, fig, b, width, height);
   return parts.join("");
@@ -261,39 +276,17 @@ function renderStem(fig: StatsFigure): { body: string; height: number } | null {
 
 // ---- pie ----
 
-/** A slice's colours: the light fill and the stroke of its pattern, in print-safe tones. */
-export const PIE_COLORS: Record<StatsColor, { fill: string; ink: string }> = {
-  blue: { fill: "#dbeafe", ink: "#2563eb" },
-  red: { fill: "#fee2e2", ink: "#dc2626" },
-  green: { fill: "#dcfce7", ink: "#059669" },
-  purple: { fill: "#ede9fe", ink: "#7c3aed" },
-  orange: { fill: "#ffedd5", ink: "#d97706" },
-  gray: { fill: "#e5e7eb", ink: "#475569" },
-  yellow: { fill: "#fef9c3", ink: "#ca8a04" },
-  teal: { fill: "#ccfbf1", ink: "#0d9488" },
-};
-export const PIE_PATTERNS: StatsPattern[] = ["plain", "diagonal", "back", "horizontal", "vertical", "cross", "dots", "dashed"];
-const DEFAULT_COLORS = Object.keys(PIE_COLORS) as StatsColor[];
-// Slices told apart by pattern too, so a black-and-white print still reads.
-const DEFAULT_PATTERNS: StatsPattern[] = ["plain", "diagonal", "back", "horizontal", "vertical", "diagonal"];
+/** Pie slices pick from the shared looks (lib/figures/look.ts). */
+export const PIE_COLORS = LOOK_COLORS;
+export const PIE_PATTERNS = PATTERNS;
 
 /** A slice's own colour and pattern, or the i-th default. */
 export function pieStyle(c: { color?: StatsColor; pattern?: StatsPattern }, i: number): { color: StatsColor; pattern: StatsPattern } {
-  return { color: c.color ?? DEFAULT_COLORS[i % DEFAULT_COLORS.length], pattern: c.pattern ?? DEFAULT_PATTERNS[i % DEFAULT_PATTERNS.length] };
+  const l = lookOf({ color: c.color, pattern: c.pattern }, i);
+  return { color: l.color, pattern: l.pattern };
 }
 
-/** An SVG pattern filling with one colour and one stripe kind. */
-export function piePattern(id: string, color: StatsColor, pattern: StatsPattern): string {
-  const { fill, ink } = PIE_COLORS[color];
-  const rotate = { plain: 0, diagonal: 45, back: -45, horizontal: 90, vertical: 0, cross: 45, dots: 0, dashed: 90 }[pattern];
-  const mark =
-    pattern === "plain" ? ""
-    : pattern === "dots" ? `<circle cx="3.5" cy="3.5" r="1.3" fill="${ink}"/>`
-    : pattern === "cross" ? `<path d="M0 0V7M0 0H7" stroke="${ink}" stroke-width="1.2"/>`
-    : pattern === "dashed" ? `<path d="M0 0V7" stroke="${ink}" stroke-width="1.4" stroke-dasharray="3 2"/>`
-    : `<path d="M0 0V7" stroke="${ink}" stroke-width="1.4"/>`;
-  return `<pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(${rotate})"><rect width="7" height="7" fill="${fill}"/>${mark}</pattern>`;
-}
+export const piePattern = patternSvg;
 
 function renderPie(fig: StatsFigure, width: number, height: number): string | null {
   const cats = (fig.cats ?? []).filter((c) => c.value > 0).slice(0, 12);
@@ -304,8 +297,10 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
   const cx = named ? width * 0.36 : width / 2;
   const cy = height / 2;
   const R = Math.min(cy - 24, cx - 20);
-  const styles = (fig.cats ?? []).filter((c) => c.value > 0).slice(0, 12).map((c, i) => pieStyle(c, i));
-  parts.push(`<defs>${styles.map((st, i) => piePattern(`st-p${i}`, st.color, st.pattern)).join("")}</defs>`);
+  const shown = (fig.cats ?? []).filter((c) => c.value > 0).slice(0, 12);
+  const sliceColors = freeColors(shown.map((c) => ({ color: c.color })));
+  const styles = shown.map((c, i) => pieStyle({ ...c, color: sliceColors[i] }, i));
+  parts.push(`<defs>${styles.map((st, i) => piePattern(`${figureUid(fig)}p${i}`, st.color, st.pattern)).join("")}</defs>`);
   let a = -Math.PI / 2;
   const at = (ang: number, r = R) => [cx + r * Math.cos(ang), cy + r * Math.sin(ang)] as const;
   cats.forEach((c, i) => {
@@ -314,8 +309,8 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
     const [x1, y1] = at(a + sweep);
     parts.push(
       cats.length === 1
-        ? `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}" fill="url(#st-p${i})" stroke="${INK}" stroke-width="1.4"/>`
-        : `<path d="M${r2(cx)} ${r2(cy)}L${r2(x0)} ${r2(y0)}A${r2(R)} ${r2(R)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${r2(x1)} ${r2(y1)}Z" fill="url(#st-p${i})" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`,
+        ? `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}" fill="url(#${figureUid(fig)}p${i})" stroke="${INK}" stroke-width="1.4" data-el="slice:${i}"/>`
+        : `<path d="M${r2(cx)} ${r2(cy)}L${r2(x0)} ${r2(y0)}A${r2(R)} ${r2(R)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${r2(x1)} ${r2(y1)}Z" fill="url(#${figureUid(fig)}p${i})" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round" data-el="slice:${i}"/>`,
     );
     const share = c.value / total;
     // The slice's own number, its share, its angle — each only when asked for.
@@ -335,7 +330,7 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
     const x = cx + R + 28;
     cats.forEach((c, i) => {
       const y = cy - (cats.length * 22) / 2 + i * 22 + 12;
-      parts.push(`<rect x="${r2(x)}" y="${r2(y - 11)}" width="16" height="14" fill="url(#st-p${i})" stroke="${INK}" stroke-width="1"/>`, label(x + 24, y + 1, prettyLabel(c.label), { size: 12 }));
+      parts.push(`<rect x="${r2(x)}" y="${r2(y - 11)}" width="16" height="14" fill="url(#${figureUid(fig)}p${i})" stroke="${INK}" stroke-width="1"/>`, label(x + 24, y + 1, prettyLabel(c.label), { size: 12 }));
     });
   }
   return parts.join("");
@@ -343,9 +338,18 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
 
 // ---- scatter ----
 
+/** A scatter's groups: its "series", or its plain points as one group. */
+export function scatterGroups(fig: StatsFigure): { label?: string; points: [number, number][]; look?: Look }[] {
+  const ok = (p: [number, number]) => Number.isFinite(p[0]) && Number.isFinite(p[1]);
+  const groups = fig.series?.length ? fig.series : [{ points: fig.xy ?? [], look: fig.look }];
+  return groups.slice(0, 4).map((g) => ({ ...g, points: (g.points ?? []).filter(ok) }));
+}
+
 function renderScatter(fig: StatsFigure, width: number, height: number): string | null {
-  const pts = (fig.xy ?? []).filter(([px, py]) => Number.isFinite(px) && Number.isFinite(py));
+  const groups = scatterGroups(fig);
+  const pts = groups.flatMap((g) => g.points);
   if (!pts.length) return null;
+  const legend = groups.length > 1 || groups.some((g) => g.label);
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   const xt = ticksFor(Math.min(...xs), Math.max(...xs) === Math.min(...xs) ? Math.min(...xs) + 1 : Math.max(...xs));
@@ -353,18 +357,43 @@ function renderScatter(fig: StatsFigure, width: number, height: number): string 
   const yt = ticksFor(ylo - (yhi - ylo) * 0.04, yhi + (yhi - ylo) * 0.04);
   const parts: string[] = [];
   const left = 18 + Math.max(...yt.map((t) => textWidth(formatNumber(t), 11)));
-  const b: Box = { left, right: width - 18, top: fig.ylabel ? 34 : 18, bottom: height - (fig.xlabel ? 44 : 30) };
-  const y = valueAxis(parts, b, yt[0], yt[yt.length - 1]);
+  const b: Box = { left, right: width - 18, top: (fig.ylabel ? 34 : 18) + (legend ? 20 : 0), bottom: height - (fig.xlabel ? 44 : 30) };
+  const y = valueAxis(parts, b, yt[0], yt[yt.length - 1], false, formatNumber, yt);
   // Half a step of air on each side, so no point sits on the frame.
   const half = (xt[1] - xt[0]) / 2 || 0.5;
   const [x0, x1] = [Math.min(xt[0], ...xs) - (xt[0] >= Math.min(...xs) ? half : 0), Math.max(xt[xt.length - 1], ...xs) + (xt[xt.length - 1] <= Math.max(...xs) ? half : 0)];
   const x = numberAxis(parts, b, x0, x1, xt);
-  for (const [px, py] of pts) parts.push(`<circle cx="${r2(x(px))}" cy="${r2(y(py))}" r="3.8" fill="${BAR}"/>`);
+  // Dots have no line unless one is chosen: then they are joined in x order, a line graph.
+  const colors = freeColors(groups.map((g) => g.look));
+  const looks = groups.map((g, i) => lookOf(g.look, i, { line: "none", color: colors[i] }));
+  groups.forEach((g, gi) => {
+    const lk = looks[gi];
+    const out: string[] = [];
+    if (lk.line !== "none" && g.points.length > 1) {
+      const sortedPts = [...g.points].sort((p, q) => p[0] - q[0]);
+      out.push(`<path d="${sortedPts.map(([px, py], i) => `${i ? "L" : "M"}${r2(x(px))} ${r2(y(py))}`).join("")}" fill="none" stroke="${lk.ink}" stroke-width="2"${lk.dash ? ` stroke-dasharray="${lk.dash}"` : ""} stroke-linejoin="round"/>`);
+    }
+    g.points.forEach(([px, py], i) => {
+      out.push(markerSvg(lk.marker === "none" && lk.line === "none" ? "circle" : lk.marker, x(px), y(py), 3.8, lk.ink, `data-el="point:${gi}:${i}"`));
+      // A finger-sized target around each dot.
+      out.push(`<circle cx="${r2(x(px))}" cy="${r2(y(py))}" r="11" fill="transparent" data-el="point:${gi}:${i}"/>`);
+    });
+    parts.push(`<g data-el="series:${gi}">${out.join("")}</g>`);
+  });
   const reg = regression(pts);
   if (fig.show?.trend && reg) {
+    const tl = lookOf(fig.trendLook, 1, { line: "dashed", color: "red" });
     const [ya, yb] = [reg.a + reg.b * x0, reg.a + reg.b * x1];
-    parts.push(`<path d="M${r2(x(x0))} ${r2(y(ya))}L${r2(x(x1))} ${r2(y(yb))}" stroke="${CURVES[1]}" stroke-width="2" stroke-dasharray="7 5"/>`);
+    parts.push(`<path d="M${r2(x(x0))} ${r2(y(ya))}L${r2(x(x1))} ${r2(y(yb))}" stroke="${tl.ink}" stroke-width="2"${tl.dash ? ` stroke-dasharray="${tl.dash}"` : ""} data-el="trend"/>`);
     if (fig.show?.values) parts.push(label(b.left + 12, b.top + 24, `r = ${reg.r.toFixed(2).replace("-", "−")}`, { anchor: "end", size: 12 }));
+  }
+  if (legend) {
+    let lx = b.left;
+    groups.forEach((g, gi) => {
+      const name = prettyLabel(g.label || String(gi + 1));
+      parts.push(legendKey(lx, (fig.ylabel ? 34 : 18) - 2, { ...looks[gi], marker: looks[gi].marker === "none" && looks[gi].line === "none" ? "circle" : looks[gi].marker }, "line"), label(lx + 26, (fig.ylabel ? 34 : 18) + 2, name, { size: 12 }));
+      lx += 26 + textWidth(name, 12) + 16;
+    });
   }
   axisNames(parts, fig, b, width, height);
   return parts.join("");
@@ -377,6 +406,7 @@ function renderNormal(fig: StatsFigure, width: number, height: number): string |
   const z = fig.axis === "z";
   const [lo, hi] = z ? [-4, 4] : [mu - 4 * sigma, mu + 4 * sigma];
   const pdf = (v: number) => (z ? normalPdf(v) : normalPdf(v, mu, sigma));
+  const nl = lookOf(fig.look, 0, { color: "black", line: "solid" });
   const peak = pdf(z ? 0 : mu);
   const parts: string[] = [];
   const b: Box = { left: 22, right: width - 22, top: 26, bottom: height - (fig.xlabel ? 46 : 32) };
@@ -425,7 +455,7 @@ function renderNormal(fig: StatsFigure, width: number, height: number): string |
     }
   }
   const n = 160;
-  parts.push(`<path d="${Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n).map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(pdf(v)))}`).join("")}" fill="none" stroke="${INK}" stroke-width="2.2"/>`);
+  parts.push(`<path d="${Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n).map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(pdf(v)))}`).join("")}" fill="none" stroke="${nl.ink}" stroke-width="2.2"${nl.dash ? ` stroke-dasharray="${nl.dash}"` : ""} data-el="series:0"/>`);
   if (show.mean) {
     const m = z ? 0 : mu;
     parts.push(`<path d="M${r2(x(m))} ${b.bottom}V${r2(y(peak))}" stroke="${CURVES[1]}" stroke-width="1.6" stroke-dasharray="6 4"/>`);
@@ -487,7 +517,8 @@ function renderSkew(fig: StatsFigure, width: number, height: number): string | n
   const pts = Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n);
   const peak = Math.max(...pts.map(f));
   const y = (v: number) => b.bottom - (v / peak) * (b.bottom - b.top - 12);
-  parts.push(`<path d="${pts.map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(f(v)))}`).join("")}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`);
+  const sl = lookOf(fig.look, 0, { color: "black", line: "solid" });
+  parts.push(`<path d="${pts.map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(f(v)))}`).join("")}" fill="none" stroke="${sl.ink}" stroke-width="2.2" stroke-linejoin="round"${sl.dash ? ` stroke-dasharray="${sl.dash}"` : ""} data-el="series:0"/>`);
   if (!onAxis) parts.push(`<path d="M${b.left - 4} ${b.bottom}H${b.right + 4}" stroke="${INK}" stroke-width="1.3"/>`);
 
   // Mean, median and mode as the books letter them: x̄, Me, Mo; with the
@@ -618,10 +649,11 @@ function renderDiscrete(fig: StatsFigure, width: number, height: number): string
     });
   } else {
     const gap = Math.min(6, bw * 0.18);
+    const bars = lookOf(fig.look, 0, { color: "blue" });
     ks.forEach((k, i) => {
       const top = y(values[i]);
       const on = inShade(k);
-      parts.push(`<rect x="${r2(x(k) - bw / 2 + gap / 2)}" y="${r2(top)}" width="${r2(Math.max(1, bw - gap))}" height="${r2(b.bottom - top)}" fill="${on ? "url(#st-hatch)" : "#eef2ff"}" stroke="${BAR}" stroke-width="${on ? 1.6 : 1}"/>`);
+      parts.push(`<rect x="${r2(x(k) - bw / 2 + gap / 2)}" y="${r2(top)}" width="${r2(Math.max(1, bw - gap))}" height="${r2(b.bottom - top)}" fill="${on ? "url(#st-hatch)" : bars.fill}" stroke="${bars.ink}" stroke-width="${on ? 1.6 : 1}" data-el="series:0"/>`);
     });
     // Each bar's probability — all of them when few, else only the shaded ones.
     if (show.values) {
@@ -716,15 +748,18 @@ function renderContinuous(fig: StatsFigure, width: number, height: number): stri
   for (const e of edges) parts.push(`<path d="M${r2(x(e))} ${b.bottom}V${r2(y(f(e)))}" stroke="${BAR}" stroke-width="1.4"/>`);
 
   const path = (g: (v: number) => number) => xs.map((v, i) => `${i ? "L" : "M"}${r2(x(v))} ${r2(y(g(v)))}`).join("");
-  parts.push(`<path d="${path(f)}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`);
+  // The curve black and solid, the overlays coloured and dashed, unless chosen.
+  const main = lookOf(fig.look, 0, { color: "black", line: "solid" });
+  const overLooks = (fig.overlay ?? []).slice(0, 2).map((o, i) => lookOf(o.look, i + 1, { line: (["dashed", "dotted"] as const)[i] }));
+  parts.push(`<path d="${path(f)}" fill="none" stroke="${main.ink}" stroke-width="2.2" stroke-linejoin="round"${main.dash ? ` stroke-dasharray="${main.dash}"` : ""} data-el="series:0"/>`);
   overlays.forEach((o, i) => {
     const g = (v: number) => (fig.cumulative ? cdf(o.dist, o.params, v) : pdf(o.dist, o.params, v));
-    parts.push(`<path d="${path(g)}" fill="none" stroke="${CURVES[i + 1]}" stroke-width="2" stroke-dasharray="${["7 4", "2 4"][i]}"/>`);
+    parts.push(`<path d="${path(g)}" fill="none" stroke="${overLooks[i].ink}" stroke-width="2"${overLooks[i].dash ? ` stroke-dasharray="${overLooks[i].dash}"` : ""} data-el="series:${i + 1}"/>`);
   });
   if (overlays.length) {
     legend(parts, b, [
-      { text: distName(dist, params), color: INK, dash: "" },
-      ...overlays.map((o, i) => ({ text: distName(o.dist, o.params), color: CURVES[i + 1], dash: ["7 4", "2 4"][i] })),
+      { text: distName(dist, params), color: main.ink, dash: main.dash },
+      ...overlays.map((o, i) => ({ text: distName(o.dist, o.params), color: overLooks[i].ink, dash: overLooks[i].dash })),
     ]);
   }
 

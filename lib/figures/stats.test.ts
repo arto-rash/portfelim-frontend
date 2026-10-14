@@ -11,7 +11,7 @@ const texts = (svg: string) => [...svg.matchAll(/<text [^>]*fill="(?!none)[^"]*"
 
 test("a histogram draws one bar per class, and only the numbers asked for", () => {
   const plain = renderStats(F({ freq: { from: 140, width: 10, counts: [3, 7, 13, 9, 4] } }))!;
-  assert.equal((plain.svg.match(/url\(#st-hatch\)" stroke/g) ?? []).length, 5);
+  assert.equal((plain.svg.match(/url\(#f[a-z0-9]*bars\)" stroke/g) ?? []).length, 5);
   assert.ok(!texts(plain.svg).includes("13")); // the tallest bar's count is the student's to read
   const valued = renderStats(F({ freq: { from: 140, width: 10, counts: [3, 7, 13, 9, 4] }, show: { values: true } }))!;
   assert.ok(texts(valued.svg).includes("13"));
