@@ -50,6 +50,9 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["circuit", CIRCUIT_STARTER],
 ];
 
+/** The kinds as offered, by subject: geometry, then graphs and fractions, data, physics, the rest. */
+const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "physics", "circuit", "map", "image"];
+
 export function FigureSlot({
   figure,
   onChange,
@@ -106,14 +109,15 @@ export function FigureSlot({
     }
 
     return (
-      <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>
+      // A block, so the kinds open as wide as the question (not squeezed to the button's width).
+      <div className={`flex flex-wrap items-center gap-2 ${className}`}>
         <button type="button" onClick={() => setChoosing(!choosing)} aria-expanded={choosing} className={FIGURE_ADD_BUTTON}>
           <Plus size={16} aria-hidden /> {addLabel ?? t("fig_add")}
         </button>
         {choosing && (
           // Each kind as a picture with its name: what it draws, at a glance.
-          <span className="grid w-full grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
-            {[...STARTERS.map(([kind]) => kind), "physics", "map", "image"].map((kind) => {
+          <span className="grid w-full grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1.5">
+            {KIND_ORDER.map((kind) => {
               const Icon = FigureKindIcon[kind];
               return (
                 <button key={kind} type="button" onClick={() => start(kind)} className={`${tile(false)} h-[4.5rem] gap-1 px-1 py-2`}>
@@ -124,7 +128,7 @@ export function FigureSlot({
             })}
           </span>
         )}
-      </span>
+      </div>
     );
   }
 

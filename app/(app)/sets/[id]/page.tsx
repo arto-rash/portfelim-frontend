@@ -899,7 +899,7 @@ function Editor() {
 
               {/* The figure under the prompt, where students see it. */}
               {FEATURES.figures ? (
-                <FigureSlot className="mt-2 block" figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
+                <FigureSlot className="mt-2" figure={q.figure} onChange={(figure) => patchQuestion(i, { figure })} />
               ) : (
                 q.figure && <FigureView figure={q.figure} className="mt-3" />
               )}
@@ -934,7 +934,7 @@ function Editor() {
                         {/* A choice can be a figure: "which graph shows y = x²?" */}
                         {FEATURES.figures && (figureChoices.has(i) || q.optionFigures.some(Boolean)) && (
                           <FigureSlot
-                            className="mt-1 block"
+                            className="mt-1"
                             small
                             addLabel={t("fig_add_option")}
                             figure={q.optionFigures[oi]}
@@ -1157,7 +1157,7 @@ function Editor() {
               {/* For the answer key only: never shown to students before they answer. */}
               {FEATURES.figures && (
                 <FigureSlot
-                  className="mt-2 block"
+                  className="mt-2"
                   addLabel={t("fig_add_answer")}
                   figure={q.answerFigure}
                   onChange={(answerFigure) => patchQuestion(i, { answerFigure })}
