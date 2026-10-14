@@ -215,6 +215,8 @@ export type StatsPlot = "histogram" | "polygon" | "ogive" | "box" | "dot" | "ste
 export type StatsDist =
   | "normal" | "skew" | "t" | "chi2" | "uniform" | "exponential" | "f" | "lognormal" | "gamma" | "beta"
   | "binomial" | "poisson" | "geometric" | "hypergeometric" | "negbinomial" | "duniform" | "bernoulli";
+export type StatsColor = "blue" | "red" | "green" | "purple" | "orange" | "gray" | "yellow" | "teal";
+export type StatsPattern = "plain" | "diagonal" | "back" | "horizontal" | "vertical" | "cross" | "dots" | "dashed";
 export type StatsShape = "left" | "right" | "symmetric" | "bimodal" | "uniform";
 export type StatsParams = {
   mu?: number; sigma?: number; n?: number; p?: number; lambda?: number; df?: number; df2?: number;
@@ -228,7 +230,7 @@ export type StatsParams = {
 };
 export type StatsShade = { mode: "between" | "left" | "right" | "tails" | "points"; a?: number; b?: number; k?: number[] };
 export type StatsShow = Partial<Record<
-  "mean" | "median" | "mode" | "quartiles" | "sigma" | "rule" | "percents" | "values" | "trend" | "outliers" | "polygon" | "critical" | "area" | "relative",
+  "mean" | "median" | "mode" | "quartiles" | "sigma" | "rule" | "percents" | "values" | "degrees" | "trend" | "outliers" | "polygon" | "critical" | "area" | "relative",
   boolean
 >>;
 export type StatsFigure = {
@@ -239,7 +241,8 @@ export type StatsFigure = {
   groups?: { label?: string; data: number[] }[];
   /** Classes [from + i·width, from + (i+1)·width) with their counts. */
   freq?: { from: number; width: number; counts: number[] };
-  cats?: { label: string; value: number }[];
+  /** Categories; a pie slice may pick its colour and its fill pattern. */
+  cats?: { label: string; value: number; color?: StatsColor; pattern?: StatsPattern }[];
   xy?: [number, number][];
   dist?: StatsDist;
   params?: StatsParams;

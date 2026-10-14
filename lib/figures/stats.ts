@@ -1,4 +1,4 @@
-import type { Rendered, StatsDist, StatsFigure, StatsParams } from "./types";
+import type { Rendered, StatsColor, StatsDist, StatsFigure, StatsParams, StatsPattern } from "./types";
 import {
   barRange,
   cdf,
@@ -261,6 +261,40 @@ function renderStem(fig: StatsFigure): { body: string; height: number } | null {
 
 // ---- pie ----
 
+/** A slice's colours: the light fill and the stroke of its pattern, in print-safe tones. */
+export const PIE_COLORS: Record<StatsColor, { fill: string; ink: string }> = {
+  blue: { fill: "#dbeafe", ink: "#2563eb" },
+  red: { fill: "#fee2e2", ink: "#dc2626" },
+  green: { fill: "#dcfce7", ink: "#059669" },
+  purple: { fill: "#ede9fe", ink: "#7c3aed" },
+  orange: { fill: "#ffedd5", ink: "#d97706" },
+  gray: { fill: "#e5e7eb", ink: "#475569" },
+  yellow: { fill: "#fef9c3", ink: "#ca8a04" },
+  teal: { fill: "#ccfbf1", ink: "#0d9488" },
+};
+export const PIE_PATTERNS: StatsPattern[] = ["plain", "diagonal", "back", "horizontal", "vertical", "cross", "dots", "dashed"];
+const DEFAULT_COLORS = Object.keys(PIE_COLORS) as StatsColor[];
+// Slices told apart by pattern too, so a black-and-white print still reads.
+const DEFAULT_PATTERNS: StatsPattern[] = ["plain", "diagonal", "back", "horizontal", "vertical", "diagonal"];
+
+/** A slice's own colour and pattern, or the i-th default. */
+export function pieStyle(c: { color?: StatsColor; pattern?: StatsPattern }, i: number): { color: StatsColor; pattern: StatsPattern } {
+  return { color: c.color ?? DEFAULT_COLORS[i % DEFAULT_COLORS.length], pattern: c.pattern ?? DEFAULT_PATTERNS[i % DEFAULT_PATTERNS.length] };
+}
+
+/** An SVG pattern filling with one colour and one stripe kind. */
+export function piePattern(id: string, color: StatsColor, pattern: StatsPattern): string {
+  const { fill, ink } = PIE_COLORS[color];
+  const rotate = { plain: 0, diagonal: 45, back: -45, horizontal: 90, vertical: 0, cross: 45, dots: 0, dashed: 90 }[pattern];
+  const mark =
+    pattern === "plain" ? ""
+    : pattern === "dots" ? `<circle cx="3.5" cy="3.5" r="1.3" fill="${ink}"/>`
+    : pattern === "cross" ? `<path d="M0 0V7M0 0H7" stroke="${ink}" stroke-width="1.2"/>`
+    : pattern === "dashed" ? `<path d="M0 0V7" stroke="${ink}" stroke-width="1.4" stroke-dasharray="3 2"/>`
+    : `<path d="M0 0V7" stroke="${ink}" stroke-width="1.4"/>`;
+  return `<pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(${rotate})"><rect width="7" height="7" fill="${fill}"/>${mark}</pattern>`;
+}
+
 function renderPie(fig: StatsFigure, width: number, height: number): string | null {
   const cats = (fig.cats ?? []).filter((c) => c.value > 0).slice(0, 12);
   const total = cats.reduce((s, c) => s + c.value, 0);
@@ -270,11 +304,8 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
   const cx = named ? width * 0.36 : width / 2;
   const cy = height / 2;
   const R = Math.min(cy - 24, cx - 20);
-  const tones = ["#dbeafe", "#fee2e2", "#dcfce7", "#ede9fe", "#ffedd5", "#e5e7eb"];
-  const patterns = cats
-    .map((_, i) => `<pattern id="st-p${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(${[0, 45, -45, 90, 0, 45][i % 6]})"><rect width="7" height="7" fill="${tones[i % tones.length]}"/>${i % 6 === 0 ? "" : `<path d="M0 0V7" stroke="${CURVES[i % CURVES.length]}" stroke-width="${i < 6 ? 1.4 : 2.6}"/>`}</pattern>`)
-    .join("");
-  parts.push(`<defs>${patterns}</defs>`);
+  const styles = (fig.cats ?? []).filter((c) => c.value > 0).slice(0, 12).map((c, i) => pieStyle(c, i));
+  parts.push(`<defs>${styles.map((st, i) => piePattern(`st-p${i}`, st.color, st.pattern)).join("")}</defs>`);
   let a = -Math.PI / 2;
   const at = (ang: number, r = R) => [cx + r * Math.cos(ang), cy + r * Math.sin(ang)] as const;
   cats.forEach((c, i) => {
@@ -287,7 +318,12 @@ function renderPie(fig: StatsFigure, width: number, height: number): string | nu
         : `<path d="M${r2(cx)} ${r2(cy)}L${r2(x0)} ${r2(y0)}A${r2(R)} ${r2(R)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${r2(x1)} ${r2(y1)}Z" fill="url(#st-p${i})" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`,
     );
     const share = c.value / total;
-    const text = fig.show?.percents ? pct(share) : fig.show?.values ? `${formatNumber(Math.round(share * 3600) / 10)}°` : "";
+    // The slice's own number, its share, its angle — each only when asked for.
+    const text = [
+      fig.show?.values ? formatNumber(c.value) : "",
+      fig.show?.percents ? pct(share) : "",
+      fig.show?.degrees ? `${formatNumber(Math.round(share * 3600) / 10)}°` : "",
+    ].filter(Boolean).join(" · ");
     if (text) {
       const [tx, ty] = at(a + sweep / 2, R * 0.62);
       parts.push(label(tx, ty + 4, text, { anchor: "middle", size: 12 }));

@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { renderStats } from "@/lib/figures/stats";
+import { PIE_COLORS, PIE_PATTERNS, piePattern, pieStyle, renderStats } from "@/lib/figures/stats";
 import { mean, median, modes, skewPlacement } from "@/lib/figures/statsMath";
 import { formatNumber } from "@/lib/figures/svg";
-import type { StatsDist, StatsFigure, StatsParams, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
+import type { StatsColor, StatsDist, StatsFigure, StatsPattern, StatsParams, StatsPlot, StatsShade, StatsShape, StatsShow } from "@/lib/figures/types";
 import { CONTINUOUS, DISCRETE, distParams, isDiscrete } from "@/lib/figures/distMath";
 import { controlCompactClasses } from "@/components/ui/Field";
 import { NumberField } from "./NumberField";
@@ -163,7 +163,7 @@ function showFor(fig: StatsFigure): (keyof StatsShow)[] {
     case "box":
       return ["quartiles", "outliers"];
     case "pie":
-      return ["percents", "values"];
+      return ["values", "percents", "degrees"];
     case "scatter":
       return ["trend", "values"];
     default:
@@ -185,6 +185,8 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
     set({ params });
   };
   const show = figure.show ?? {};
+  /** The pie slice whose colour and pattern are being picked. */
+  const [styling, setStyling] = useState<number | null>(null);
   const isDist = figure.plot === "dist";
   const grouped = figure.plot !== "dist" && ["histogram", "polygon", "ogive"].includes(figure.plot);
 
@@ -345,16 +347,38 @@ export function StatsEditor({ figure, onChange }: { figure: StatsFigure; onChang
       {(figure.plot === "dot" || figure.plot === "stem") && <NumbersBox key={figure.plot} data={figure.data} onChange={(data) => set({ data })} />}
 
       {figure.plot === "pie" && (
-        <Rows
-          rows={figure.cats ?? []}
-          head={[t("fig_stats_name"), t("fig_stats_value")]}
-          blank={() => ({ label: "", value: 1 })}
-          onChange={(cats) => set({ cats })}
-          cells={(row, setRow) => [
-            <input key="a" value={row.label} onChange={(e) => setRow({ ...row, label: e.target.value })} className={`${input} w-full`} />,
-            <NumberField key="b" value={row.value} min={0} onChange={(value) => setRow({ ...row, value })} className="w-full" />,
-          ]}
-        />
+        <>
+          <Rows
+            rows={figure.cats ?? []}
+            head={[t("fig_stats_name"), t("fig_stats_value")]}
+            blank={(): NonNullable<StatsFigure["cats"]>[number] => ({ label: "", value: 1 })}
+            onChange={(cats) => set({ cats })}
+            cells={(row, setRow, i) => [
+              <span key="a" className="flex items-center gap-1.5">
+                {/* The slice's look: tap to pick its colour and pattern below. */}
+                <button
+                  type="button"
+                  aria-label={t("fig_stats_style")}
+                  title={t("fig_stats_style")}
+                  onClick={() => setStyling(styling === i ? null : i)}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border md:h-9 md:w-9 ${styling === i ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 bg-white"}`}
+                >
+                  <Swatch {...pieStyle(row, i)} />
+                </button>
+                <input value={row.label} onChange={(e) => setRow({ ...row, label: e.target.value })} className={`${input} w-full`} />
+              </span>,
+              <NumberField key="b" value={row.value} min={0} onChange={(value) => setRow({ ...row, value })} className="w-full" />,
+            ]}
+          />
+          {styling !== null && figure.cats?.[styling] && (
+            <SliceStyle
+              name={figure.cats[styling].label || String(styling + 1)}
+              style={pieStyle(figure.cats[styling], styling)}
+              onChange={(style) => set({ cats: figure.cats!.map((c, k) => (k === styling ? { ...c, ...style } : c)) })}
+              onClose={() => setStyling(null)}
+            />
+          )}
+        </>
       )}
 
       {figure.plot === "scatter" && (
@@ -606,6 +630,56 @@ function OtherDistFields({ figure, set, t }: { figure: StatsFigure; set: (patch:
             {t(dist === "binomial" ? "fig_stats_normal_approx" : "fig_stats_vs_normal")}
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** A slice's look in a small square, as the chart draws it. */
+function Swatch({ color, pattern }: { color: StatsColor; pattern: StatsPattern }) {
+  const id = `sw-${color}-${pattern}`;
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden dangerouslySetInnerHTML={{ __html: `<defs>${piePattern(id, color, pattern)}</defs><rect x="1" y="1" width="20" height="20" rx="3" fill="url(#${id})" stroke="#1f2937" stroke-width="1"/>` }} />
+  );
+}
+
+/** Colour and pattern for one slice: two rows of big squares, one tap each. */
+function SliceStyle({
+  name,
+  style,
+  onChange,
+  onClose,
+}: {
+  name: string;
+  style: { color: StatsColor; pattern: StatsPattern };
+  onChange: (next: { color?: StatsColor; pattern?: StatsPattern }) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const pick = (on: boolean) => `grid h-11 w-11 place-items-center rounded-lg border md:h-9 md:w-9 ${on ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 bg-white"}`;
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
+      <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <span>{name}</span>
+        <button type="button" onClick={onClose} aria-label={t("close")} className="grid h-9 w-9 place-items-center text-slate-400 hover:text-slate-700">
+          <X size={16} />
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="w-14 text-xs text-slate-500">{t("fig_stats_color")}</span>
+        {(Object.keys(PIE_COLORS) as StatsColor[]).map((color) => (
+          <button key={color} type="button" aria-label={color} onClick={() => onChange({ color })} className={pick(style.color === color)}>
+            <Swatch color={color} pattern="plain" />
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="w-14 text-xs text-slate-500">{t("fig_stats_pattern")}</span>
+        {PIE_PATTERNS.map((pattern) => (
+          <button key={pattern} type="button" aria-label={pattern} onClick={() => onChange({ pattern })} className={pick(style.pattern === pattern)}>
+            <Swatch color={style.color} pattern={pattern} />
+          </button>
+        ))}
       </div>
     </div>
   );

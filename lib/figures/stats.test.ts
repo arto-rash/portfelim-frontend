@@ -137,3 +137,12 @@ test("release 2: critical values, the overlay legend and the step CDF", () => {
     assert.ok(renderStats(F({ plot: "dist", dist })), dist);
   }
 });
+
+test("a pie writes its numbers, shares or angles as asked, in each slice's own colour and pattern", () => {
+  const cats = [{ label: "A", value: 3, color: "teal" as const, pattern: "dots" as const }, { label: "B", value: 5 }, { label: "C", value: 2 }];
+  assert.deepEqual(texts(renderStats(F({ plot: "pie", cats, show: { values: true } }))!.svg).slice(0, 3), ["3", "5", "2"]);
+  assert.ok(texts(renderStats(F({ plot: "pie", cats, show: { degrees: true } }))!.svg).includes("108°"));
+  assert.ok(texts(renderStats(F({ plot: "pie", cats, show: { values: true, percents: true } }))!.svg).includes("3 · 30%"));
+  const svg = renderStats(F({ plot: "pie", cats }))!.svg;
+  assert.ok(svg.includes('fill="#ccfbf1"') && svg.includes("<circle cx=\"3.5\""), "teal with dots");
+});
