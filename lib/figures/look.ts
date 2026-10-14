@@ -1,4 +1,5 @@
-import { r2 } from "./svg";
+/** Rounded to 2 decimals (as lib/figures/svg r2; kept here so the two files never import each other). */
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * How one element of a figure looks — a chart series, a scatter group, a pie

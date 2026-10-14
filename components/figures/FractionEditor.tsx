@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { KindTiles } from "./kit/KindTiles";
+import { FractionIcon } from "./kit/icons";
 import { useI18n } from "@/lib/i18n";
 import { FRACTION_LIMITS, fractionParts, renderFraction } from "@/lib/figures/fraction";
 import type { FractionFigure } from "@/lib/figures/types";
@@ -25,25 +27,19 @@ export function FractionEditor({ figure, onChange }: { figure: FractionFigure; o
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div
         data-figure-editor="fraction"
         className="max-w-[360px] overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: rendered.svg }}
       />
-      <div className="flex gap-1.5">
-        {(["bar", "circle"] as const).map((shape) => (
-          <button
-            key={shape}
-            type="button"
-            onClick={() => set({ shape })}
-            className={`rounded-full border px-2.5 py-1 text-xs ${figure.shape === shape ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
-          >
-            {t(shape === "bar" ? "fig_fraction_bar" : "fig_fraction_circle")}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+      <KindTiles
+        label={t("fig_kind")}
+        value={figure.shape}
+        onChange={(shape) => set({ shape })}
+        items={(["bar", "circle"] as const).map((shape) => ({ id: shape, label: t(shape === "bar" ? "fig_fraction_bar" : "fig_fraction_circle"), icon: FractionIcon[shape]() }))}
+      />
+      <div className="flex flex-wrap gap-3 text-sm text-ink-secondary">
         <label className="flex items-center gap-1.5">
           {t("fig_fraction_parts")}
           <NumberField value={parts} min={FRACTION_LIMITS.parts[0]} max={FRACTION_LIMITS.parts[1]} onChange={(n) => set({ parts: n })} className={input} ariaLabel={t("fig_fraction_parts")} />

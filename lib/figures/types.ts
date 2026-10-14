@@ -1,4 +1,4 @@
-import type { Look, LookColor, Pattern } from "./look";
+import type { Look, LookColor, Marker, Pattern } from "./look";
 /**
  * A question's figure, as stored (mirrors backend App\Support\FigureSpec,
  * which cleans whatever is saved). Drawn by render.ts — inline on the web,
@@ -6,8 +6,8 @@ import type { Look, LookColor, Pattern } from "./look";
  */
 
 /** A curve's line as the teacher chose it; without one, each curve gets its own by its place. */
-export type LineStyle = "solid" | "dashed" | "dotted";
-export type CurveColor = "blue" | "red" | "green" | "purple" | "orange" | "black";
+export type LineStyle = "solid" | "dashed" | "dotted" | "dashdot";
+export type CurveColor = LookColor;
 /**
  * A curve y = expr. Typed as an integral, it keeps the limits (lib/figures/integral):
  * with `to`, the curve is expr and an area under it from `from` to `to` is in areas;
@@ -22,7 +22,7 @@ export type GraphFunction = {
   domain?: [number, number];
   integral?: { from: number; to?: number };
 };
-export type GraphPoint = { x: number; y: number; label?: string };
+export type GraphPoint = { x: number; y: number; label?: string; color?: LookColor; marker?: Marker };
 export type GraphLine = { axis: "x" | "y"; at: number; label?: string };
 /** A broken line through given points: motion graphs (v–t, s–t) and other data. */
 export type GraphSegment = { points: [number, number][]; label?: string; dashed?: boolean; line?: LineStyle; color?: CurveColor };

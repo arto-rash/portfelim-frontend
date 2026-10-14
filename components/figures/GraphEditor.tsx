@@ -5,7 +5,13 @@ import { Maximize2, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ExpressionInput } from "./ExpressionInput";
 import { FillPicker } from "./FillPicker";
-import { LinePicker } from "./LinePicker";
+import { Switch } from "@/components/ui/Switch";
+import { lookOf } from "@/lib/figures/look";
+import { IconTabs, type EditorTab } from "./kit/IconTabs";
+import { IconToggle } from "./kit/IconToggle";
+import { StyleSheet } from "./kit/StyleSheet";
+import { ElementList } from "./kit/Buttons";
+import { graphElements, withGraphLook } from "./kit/elements";
 import { NumberField } from "./NumberField";
 import { paramsIn } from "@/lib/figures/expr";
 import { formulaText, readFormula, typeFormula, withArea, withoutArea } from "@/lib/figures/integral";
@@ -49,11 +55,6 @@ const MAX_POINTS = 30;
 /** The same box without a width of its own: for fields that sit side by side in a row. */
 const fieldBox = "rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-brand-500";
 
-/** How the i-th curve looks without a choice (lib/figures/svg.ts CURVES, DASHES), for the picker to show. */
-const COLOR_ORDER = ["blue", "red", "green", "purple", "orange"] as const;
-const LINE_ORDER = ["solid", "dashed", "dotted", "dashed", "dashed"] as const;
-const lineFallback = (i: number) => ({ line: LINE_ORDER[i % LINE_ORDER.length], color: COLOR_ORDER[i % COLOR_ORDER.length] });
-
 const input = `w-full ${controlCompactClasses}`;
 
 /** Coordinates as a teacher would type them: one decimal at most. */
@@ -73,6 +74,13 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
 
   const set = (patch: Partial<GraphFigure>) => onChange(withParams({ ...figure, ...patch }));
   const [typed, setTyped] = useState<Record<number, string>>({});
+  const [tab, setTab] = useState<EditorTab>("data");
+  /** The curve, broken line or point whose look is being chosen. */
+  const [styling, setStyling] = useState<string | null>(null);
+  const elements = graphElements(figure);
+  const active = elements.find((e) => e.key === styling);
+  /** Whether the pointer moved since it went down: a still press is a tap that picks what it hit. */
+  const moved = useRef(false);
 
 
   /** Client coordinates to the figure's own pixel space (it is scaled to fit). */
@@ -89,6 +97,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
       return Math.hypot(x - px, y - py) < 12;
     });
     drag.current = { mode: hit >= 0 ? "point" : "pan", index: hit, startX: px, startY: py, view };
+    moved.current = false;
     setDragging(true);
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   }
@@ -97,6 +106,8 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
     const d = drag.current;
     if (!d) return;
     const [px, py] = toPx(e.clientX, e.clientY);
+    if (!moved.current && Math.hypot(px - d.startX, py - d.startY) < 4) return;
+    moved.current = true;
     if (d.mode === "point") {
       const [x, y] = layout.unpx(px, py);
       const points = [...(figure.points ?? [])];
@@ -112,9 +123,16 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
     }
   }
 
-  function onPointerUp() {
+  function onPointerUp(e?: React.PointerEvent) {
+    const d = drag.current;
     drag.current = null;
     setDragging(false);
+    // A tap (no drag) on a curve, line or point opens its look.
+    if (d && !moved.current && e) {
+      if (d.mode === "point") return setStyling(`pt:${d.index}`);
+      const under = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.getAttribute("data-el")).find(Boolean);
+      if (under) setStyling(under);
+    }
   }
 
   /** Zoom about the pointer, so what is under it stays under it. */
@@ -161,7 +179,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
   const points = figure.points ?? [];
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div className="relative">
         <div
           ref={box}
@@ -169,7 +187,7 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={() => onPointerUp()}
           className={`max-w-[480px] touch-none select-none overflow-hidden rounded border border-slate-200 bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
@@ -184,8 +202,21 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
           </button>
         )}
       </div>
-      <p className="text-xs text-slate-400">{t("fig_graph_hint")}</p>
+      {active && (
+        <StyleSheet
+          name={active.name}
+          rows={active.rows}
+          look={lookOf(active.look, active.index, active.base)}
+          onChange={(patch) => onChange(withGraphLook(figure, active.key, patch))}
+          onClose={() => setStyling(null)}
+        />
+      )}
+      <p className="text-xs text-ink-muted">{t("fig_graph_hint")}</p>
 
+      <IconTabs value={tab} onChange={setTab} />
+
+      {tab === "data" && (
+      <div className="space-y-3">
       <div>
         <div className="mb-1 text-xs font-semibold text-slate-500">{t("fig_functions")}</div>
         <div className="space-y-2">
@@ -240,14 +271,6 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
                   </button>
                   {error && <div className="order-2 basis-full pl-9 text-xs text-red-600 sm:order-last">{error}</div>}
                   {!error && curve?.shown && <div className="order-2 basis-full break-words pl-9 text-sm text-slate-600 sm:order-last">= {curve.shown}</div>}
-                </div>
-                <div className="mt-1 pl-9">
-                  <LinePicker
-                    line={f.line ?? (f.dashed ? "dashed" : undefined)}
-                    color={f.color}
-                    fallback={lineFallback(fi)}
-                    onChange={(look) => set({ functions: functions.map((g, gi) => (gi === fi ? { ...g, ...look, dashed: undefined } : g)) })}
-                  />
                 </div>
               </div>
             );
@@ -356,10 +379,9 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
               );
             })}
           </div>
-          <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={!!figure.explore} onChange={(e) => set({ explore: e.target.checked || undefined })} />
-            {t("fig_explore_graph")}
-          </label>
+          <div className="mt-2">
+            <Switch checked={!!figure.explore} onChange={(on) => set({ explore: on || undefined })} label={t("fig_explore_graph")} />
+          </div>
         </div>
       )}
 
@@ -442,17 +464,25 @@ export function GraphEditor({ figure, onChange }: { figure: GraphFigure; onChang
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={figure.grid !== false} onChange={(e) => set({ grid: e.target.checked ? undefined : false })} />
-          {t("fig_grid")}
-        </label>
-        <span className="flex items-center gap-1.5 text-xs text-slate-500">
-          {t("fig_axes")}:
-          <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder="x" className={`${input} w-20`} />
-          <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder="y" className={`${input} w-20`} />
-        </span>
       </div>
+      )}
+
+      {tab === "look" && (
+        <div className="space-y-3">
+          <ElementList elements={elements} active={styling} onPick={setStyling} />
+          <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+            {t("fig_axes")}:
+            <input value={figure.xlabel ?? ""} onChange={(e) => set({ xlabel: e.target.value || undefined })} placeholder="x" className={`${input} w-20`} />
+            <input value={figure.ylabel ?? ""} onChange={(e) => set({ ylabel: e.target.value || undefined })} placeholder="y" className={`${input} w-20`} />
+          </span>
+        </div>
+      )}
+
+      {tab === "show" && (
+        <div className="flex flex-wrap gap-1.5">
+          <IconToggle on={figure.grid !== false} onChange={(on) => set({ grid: on ? undefined : false })} symbol="#" label={t("fig_grid")} />
+        </div>
+      )}
     </div>
   );
 }

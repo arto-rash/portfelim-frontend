@@ -1,6 +1,7 @@
 import type { Fn } from "./expr";
 import { resolveCurves } from "./curves";
 import type { GraphFigure, GraphView, Rendered } from "./types";
+import { LOOK_COLORS, markerSvg } from "./look";
 import { FILLS, FONT, curveLook, GRID, INK, LabelPlacer, MUTED, fillOf, formatNumber, niceStep, prettyLabel, r2, svgDocument, type Spot } from "./svg";
 
 /**
@@ -395,7 +396,9 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     if (!d) continue;
     const { color, dash } = curveLook(index, f);
     parts.push(
-      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""} data-el="fn:${index}"/>`,
+      // A finger-wide target along the curve, for tapping it in the editor.
+      `<path d="${d}" clip-path="url(#${clipId})" fill="none" stroke="transparent" stroke-width="16" data-el="fn:${index}"/>`,
     );
 
     // The label goes where the curve is comfortably inside the window and
@@ -429,7 +432,8 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
     const at = seg.points.map(([x, y]) => px(x, y));
     const { color, dash } = curveLook(index, seg);
     parts.push(
-      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`,
+      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""} data-el="seg:${si}"/>`,
+      `<path d="M${at.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}" clip-path="url(#${clipId})" fill="none" stroke="transparent" stroke-width="16" data-el="seg:${si}"/>`,
     );
     // Corners are where a motion changes: a small dot each, kept clear of labels.
     for (const [x, y] of at) placer.block({ x0: x - 3, y0: y - 3, x1: x + 3, y1: y + 3 });
@@ -445,8 +449,12 @@ export function renderGraph(spec: GraphFigure, width = GRAPH_SIZE.width, height 
 
   // Points, over the curves.
   const pointMarks: string[] = [];
-  for (const { at: [x, y] } of shownPoints) {
-    pointMarks.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="3.8" fill="${INK}" stroke="#ffffff" stroke-width="1.2"/>`);
+  for (const { p, at: [x, y] } of shownPoints) {
+    // A point's own colour and marker, else a dark dot; a white rim keeps it clear of the curve under it.
+    const ink = p.color ? LOOK_COLORS[p.color].ink : INK;
+    const marker = p.marker ?? "circle";
+    const i = (spec.points ?? []).indexOf(p);
+    pointMarks.push(markerSvg(marker, x, y, 3.8, ink, marker === "cross" ? `data-el="pt:${i}"` : `stroke="#ffffff" stroke-width="1.2" data-el="pt:${i}"`));
   }
   for (const { p, at: [x, y] } of shownPoints) {
     if (p.label) pointMarks.push(placer.place(x, y, prettyLabel(p.label), { size: 12 }));

@@ -37,7 +37,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       )}
       {rows.includes("marker") && (
         <Row label={t("fig_look_marker")}>
-          {MARKERS.map((m) => (
+          {MARKERS.filter((m) => m !== "none" || rows.includes("line")).map((m) => (
             <button key={m} type="button" aria-label={m} title={m} onClick={() => onChange({ marker: m })} className={box(look.marker === m)}>
               {m === "none" ? svg(`<path d="M5 17L17 5" stroke="#9ca3af" stroke-width="1.6"/>`) : svg(markerSvg(m, 11, 11, 5, look.ink))}
             </button>
@@ -46,7 +46,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       )}
       {rows.includes("line") && (
         <Row label={t("fig_look_line")}>
-          {LINES.map((l) => (
+          {LINES.filter((l) => l !== "none" || rows.includes("marker")).map((l) => (
             <button key={l} type="button" aria-label={l} title={l} onClick={() => onChange({ line: l })} className={box(look.line === l)}>
               {l === "none" ? svg(`<path d="M5 17L17 5" stroke="#9ca3af" stroke-width="1.6"/>`) : svg(`<path d="M2 11H20" stroke="${look.ink}" stroke-width="2.4"${dashOf(l) ? ` stroke-dasharray="${dashOf(l)}"` : ""}/>`)}
             </button>

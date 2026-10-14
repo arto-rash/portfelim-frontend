@@ -141,3 +141,98 @@ export function ClassPlotIcon({ plot }: { plot: "histogram" | "polygon" | "ogive
     </Svg>
   );
 }
+
+/** The kinds of figure, for the "+ Fiqur" picker: what each one draws. */
+export const FigureKindIcon: Record<string, () => React.ReactElement> = {
+  graph: () => (
+    <Svg>
+      <path d="M3 12H21M12 3V21" strokeWidth={1.3} />
+      <path d="M5 4C8 18 16 18 19 4" />
+    </Svg>
+  ),
+  solid: () => (
+    <Svg>
+      <ellipse cx="12" cy="6" rx="7" ry="2.5" />
+      <path d="M5 6V18C5 19.4 8.1 20.5 12 20.5S19 19.4 19 18V6" />
+    </Svg>
+  ),
+  shape: () => (
+    <Svg>
+      <path d="M4 19L12 5L20 19Z" />
+    </Svg>
+  ),
+  construction: () => (
+    <Svg>
+      <circle cx="10" cy="13" r="6" />
+      <path d="M4 20L20 4M16 4H20V8" />
+    </Svg>
+  ),
+  chart: () => KindIcon.bar(),
+  stats: () => KindIcon.box(),
+  fraction: () => (
+    <Svg>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5V20.5M12 12H20.5" />
+      <path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12Z" fill="currentColor" fillOpacity={0.45} stroke="none" />
+    </Svg>
+  ),
+  circuit: () => (
+    <Svg>
+      <path d="M3 8V18H21V8H15M9 8H3M9 5V11M11 6.5V9.5" />
+      <path d="M13 8H15M9 8H9.5" />
+      <rect x="9.5" y="15.5" width="5" height="5" rx="0.5" fill="var(--color-surface, #fff)" />
+    </Svg>
+  ),
+  physics: () => (
+    <Svg>
+      <path d="M3 20H21L3 9Z" />
+      <rect x="8" y="9" width="4" height="4" transform="rotate(31 10 11)" />
+      <path d="M10 11L16 7.5M14.5 6.6L16 7.5L15.2 9" />
+    </Svg>
+  ),
+  map: () => (
+    <Svg>
+      <path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z" />
+      <path d="M9 4V18M15 6V20" />
+    </Svg>
+  ),
+  image: () => (
+    <Svg>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="M21 16L15.5 11L6 20" />
+    </Svg>
+  ),
+};
+
+/** Plane shapes, for the shape editor. */
+export const PlaneIcon: Record<string, () => React.ReactElement> = {
+  triangle: () => (<Svg><path d="M3 19L10 5L21 19Z" /></Svg>),
+  right_triangle: () => (<Svg><path d="M4 4V20H20Z" /><path d="M4 16H8V20" strokeWidth={1.2} /></Svg>),
+  circle: () => (<Svg><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></Svg>),
+  rectangle: () => (<Svg><rect x="3" y="7" width="18" height="10" rx="0.5" /></Svg>),
+  square: () => (<Svg><rect x="5" y="5" width="14" height="14" rx="0.5" /></Svg>),
+  parallelogram: () => (<Svg><path d="M7 6H21L17 18H3Z" /></Svg>),
+  trapezoid: () => (<Svg><path d="M8 6H16L21 18H3Z" /></Svg>),
+  polygon: () => (<Svg><path d="M12 3L21 9.5L17.5 20H6.5L3 9.5Z" /></Svg>),
+};
+
+/** Solids, for the solid editor: hidden edges dashed, as the books draw them. */
+export const SolidIcon: Record<string, () => React.ReactElement> = {
+  cube: () => (<Svg><path d="M4 8H15V19H4ZM4 8L9 4H20V15L15 19M15 8L20 4" /></Svg>),
+  cuboid: () => (<Svg><path d="M2 10H16V19H2ZM2 10L7 6H22V15L16 19M16 10L22 6" /></Svg>),
+  cylinder: () => FigureKindIcon.solid(),
+  cone: () => (<Svg><path d="M12 3L4.5 18M12 3L19.5 18" /><ellipse cx="12" cy="18" rx="7.5" ry="2.5" /></Svg>),
+  sphere: () => (<Svg><circle cx="12" cy="12" r="8.5" /><ellipse cx="12" cy="12" rx="8.5" ry="2.8" strokeDasharray="2 2" /></Svg>),
+  hemisphere: () => (<Svg><path d="M3.5 12A8.5 8.5 0 0 0 20.5 12" /><ellipse cx="12" cy="12" rx="8.5" ry="2.8" /></Svg>),
+  pyramid4: () => (<Svg><path d="M12 3L3 16L9 20L20 16ZM12 3L9 20" /><path d="M3 16L14 13L20 16M12 3L14 13" strokeDasharray="2 2" /></Svg>),
+  pyramid3: () => (<Svg><path d="M12 3L3 18L20 17ZM12 3L13 20L3 18M13 20L20 17" /></Svg>),
+  prism3: () => (<Svg><path d="M4 8L11 4L18 8L11 11ZM4 8V19L11 22V11M18 8V19L11 22" /></Svg>),
+  frustum: () => (<Svg><ellipse cx="12" cy="6" rx="4.5" ry="1.6" /><path d="M7.5 6L4 18M16.5 6L20 18" /><ellipse cx="12" cy="18" rx="8" ry="2.5" /></Svg>),
+};
+
+/** Fraction pictures: a strip or a circle in equal parts. */
+export const FractionIcon: Record<"bar" | "circle", () => React.ReactElement> = {
+  bar: () => (<Svg><rect x="2" y="8" width="20" height="8" /><path d="M7 8V16M12 8V16M17 8V16" /><rect x="2" y="8" width="10" height="8" fill="currentColor" fillOpacity={0.45} stroke="none" /></Svg>),
+  circle: () => FigureKindIcon.fraction(),
+};

@@ -1,5 +1,5 @@
 import { freeColors, type Look } from "@/lib/figures/look";
-import type { ChartFigure, StatsFigure } from "@/lib/figures/types";
+import type { ChartFigure, GraphFigure, StatsFigure } from "@/lib/figures/types";
 import { scatterGroups } from "@/lib/figures/stats";
 import type { LookRow } from "./LookPicker";
 
@@ -99,4 +99,36 @@ export function chartElements(fig: ChartFigure, n: Names): FigEl[] {
 export function withChartLook(fig: ChartFigure, key: string, patch: Look): ChartFigure {
   const i = Number(key.split(":")[1] ?? 0);
   return { ...fig, series: fig.series.map((s, k) => (k === i ? { ...s, look: { ...s.look, ...patch } } : s)) };
+}
+
+/** A graph's curves, broken lines and points; curves keep their own colour and line fields. */
+export function graphElements(fig: GraphFigure): FigEl[] {
+  const SUB = ["₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
+  const fns = fig.functions ?? [];
+  const els: FigEl[] = fns.map((f, i) => ({
+    key: `fn:${i}`,
+    name: f.label || `y${SUB[i] ?? i + 1} = ${f.expr.replace(/\^2\b/g, "²").replace(/\^3\b/g, "³").replace(/\*/g, "·")}`,
+    rows: ["color", "line"],
+    look: { color: f.color, line: f.line ?? (f.dashed ? "dashed" : undefined) },
+    base: {},
+    index: i,
+  }));
+  (fig.segments ?? []).forEach((sg, i) =>
+    els.push({ key: `seg:${i}`, name: sg.label || `⟋ ${i + 1}`, rows: ["color", "line"], look: { color: sg.color, line: sg.line ?? (sg.dashed ? "dashed" : undefined) }, base: {}, index: fns.length + i }),
+  );
+  (fig.points ?? []).forEach((p, i) =>
+    els.push({ key: `pt:${i}`, name: p.label || `(${p.x}; ${p.y})`, rows: ["color", "marker"], look: { color: p.color, marker: p.marker }, base: { color: "black", marker: "circle" }, index: i }),
+  );
+  return els;
+}
+
+/** Graph lines are never "none": a curve always shows. */
+const curveLine = (l: Look["line"]) => (l && l !== "none" ? l : undefined);
+
+export function withGraphLook(fig: GraphFigure, key: string, patch: Look): GraphFigure {
+  const [kind, raw] = key.split(":");
+  const i = Number(raw);
+  if (kind === "fn") return { ...fig, functions: (fig.functions ?? []).map((f, k) => (k === i ? { ...f, color: patch.color ?? f.color, line: curveLine(patch.line) ?? f.line, dashed: undefined } : f)) };
+  if (kind === "seg") return { ...fig, segments: (fig.segments ?? []).map((g, k) => (k === i ? { ...g, color: patch.color ?? g.color, line: curveLine(patch.line) ?? g.line, dashed: undefined } : g)) };
+  return { ...fig, points: (fig.points ?? []).map((p, k) => (k === i ? { ...p, color: patch.color ?? p.color, marker: patch.marker && patch.marker !== "none" ? patch.marker : p.marker } : p)) };
 }

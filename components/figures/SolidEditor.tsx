@@ -3,6 +3,11 @@
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { FillPicker } from "./FillPicker";
+import { Switch } from "@/components/ui/Switch";
+import { IconTabs, type EditorTab } from "./kit/IconTabs";
+import { IconToggle } from "./kit/IconToggle";
+import { KindTiles } from "./kit/KindTiles";
+import { SolidIcon } from "./kit/icons";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_DIMS, DEFAULT_VIEW, SOLID_SIZE, renderSolid } from "@/lib/figures/solid";
 import type { SolidFigure, SolidShape } from "@/lib/figures/types";
@@ -58,6 +63,7 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
   const view = figure.view ?? DEFAULT_VIEW;
   const rendered = useMemo(() => renderSolid(figure), [figure]);
   const set = (patch: Partial<SolidFigure>) => onChange({ ...figure, ...patch });
+  const [tab, setTab] = useState<EditorTab>("data");
 
   function onPointerDown(e: React.PointerEvent) {
     drag.current = { x: e.clientX, y: e.clientY, view };
@@ -84,7 +90,7 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
   const labels = figure.labels ?? {};
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div className="relative">
         <div
           ref={box}
@@ -109,21 +115,17 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
       </div>
       <p className="text-xs text-slate-400">{t("fig_solid_hint")}</p>
 
-      <div className="flex flex-wrap gap-1.5">
-        {SHAPES.map((shape) => (
-          <button
-            key={shape}
-            type="button"
-            onClick={() => set({ shape, dims: undefined, labels: undefined })}
-            className={`rounded-full border px-2.5 py-1 text-xs ${
-              figure.shape === shape ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-            }`}
-          >
-            {t(`fig_shape_${shape}` as MessageKey)}
-          </button>
-        ))}
-      </div>
+      <KindTiles
+        label={t("fig_kind")}
+        value={figure.shape}
+        onChange={(shape) => set({ shape, dims: undefined, labels: undefined })}
+        items={SHAPES.map((shape) => ({ id: shape, label: t(`fig_shape_${shape}` as MessageKey), icon: SolidIcon[shape]() }))}
+      />
 
+      <IconTabs value={tab} onChange={setTab} />
+
+      {tab === "data" && (
+      <div className="space-y-3">
       {DIMS[figure.shape].length > 0 && (
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
           {DIMS[figure.shape].map((key) => (
@@ -160,33 +162,28 @@ export function SolidEditor({ figure, onChange }: { figure: SolidFigure; onChang
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-600">
-        <Toggle on={figure.show?.hidden !== false} onChange={(v) => set({ show: { ...figure.show, hidden: v } })} label={t("fig_show_hidden")} />
-        {ROUND.includes(figure.shape) && (
-          <Toggle on={figure.show?.radius ?? labels.r !== undefined} onChange={(v) => set({ show: { ...figure.show, radius: v } })} label={t("fig_show_radius")} />
-        )}
-        {figure.shape !== "sphere" && figure.shape !== "cube" && figure.shape !== "cuboid" && (
-          <Toggle on={figure.show?.height ?? labels.h !== undefined} onChange={(v) => set({ show: { ...figure.show, height: v } })} label={t("fig_show_height")} />
-        )}
-        {(figure.shape === "cube" || figure.shape === "cuboid") && (
-          <Toggle on={figure.show?.diagonal ?? labels.d !== undefined} onChange={(v) => set({ show: { ...figure.show, diagonal: v } })} label={t("fig_show_diagonal")} />
-        )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
-        <span className="flex items-center gap-2">
-          {t("fig_fill")}: <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />
-        </span>
-        <Toggle on={!!figure.explore} onChange={(v) => set({ explore: v || undefined })} label={t("fig_explore_solid")} />
-      </div>
-    </div>
-  );
-}
+      )}
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <label className="flex items-center gap-2">
-      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
+      {tab === "look" && <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />}
+
+      {tab === "show" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            <IconToggle on={figure.show?.hidden !== false} onChange={(v) => set({ show: { ...figure.show, hidden: v } })} symbol="- -" label={t("fig_show_hidden")} />
+            {ROUND.includes(figure.shape) && (
+              <IconToggle on={figure.show?.radius ?? labels.r !== undefined} onChange={(v) => set({ show: { ...figure.show, radius: v } })} symbol="r" label={t("fig_show_radius")} />
+            )}
+            {figure.shape !== "sphere" && figure.shape !== "cube" && figure.shape !== "cuboid" && (
+              <IconToggle on={figure.show?.height ?? labels.h !== undefined} onChange={(v) => set({ show: { ...figure.show, height: v } })} symbol="h" label={t("fig_show_height")} />
+            )}
+            {(figure.shape === "cube" || figure.shape === "cuboid") && (
+              <IconToggle on={figure.show?.diagonal ?? labels.d !== undefined} onChange={(v) => set({ show: { ...figure.show, diagonal: v } })} symbol="d" label={t("fig_show_diagonal")} />
+            )}
+          </div>
+          <Switch checked={!!figure.explore} onChange={(v) => set({ explore: v || undefined })} label={t("fig_explore_solid")} />
+        </div>
+      )}
+    </div>
   );
 }

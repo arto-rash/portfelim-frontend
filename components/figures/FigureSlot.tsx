@@ -18,6 +18,8 @@ import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
 import { SolidEditor } from "./SolidEditor";
 import { STATS_STARTER, StatsEditor } from "./StatsEditor";
+import { FigureKindIcon } from "./kit/icons";
+import { tile } from "./kit/controls";
 
 /**
  * One place a figure can go — under a question, as an answer choice, in the
@@ -32,10 +34,6 @@ import { STATS_STARTER, StatsEditor } from "./StatsEditor";
 /** "+ Fiqur əlavə et" and its siblings ("+ Variantlara fiqur"): one look, easy to tap. */
 export const FIGURE_ADD_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white px-3.5 text-sm text-slate-600 hover:border-brand-500 hover:text-brand-700 sm:min-h-9";
-
-/** A figure kind to start from, once "+ Fiqur" is open. */
-const KIND_CHIP =
-  "inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:border-brand-500 hover:text-brand-700 sm:min-h-8";
 
 const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["graph", { v: 1, kind: "graph", functions: [{ expr: "x^2" }] }],
@@ -69,6 +67,17 @@ export function FigureSlot({
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
 
+  /** Starts the kind chosen: its starter figure, open in its editor. */
+  const start = (kind: string) => {
+    setChoosing(false);
+    if (kind === "image") return setPicking(true);
+    if (kind === "physics") onChange(buildScene(SCENE_DEFAULTS.incline));
+    // Place names in the teacher's language.
+    else if (kind === "map") onChange({ ...structuredClone(MAP_STARTER), ...(lang !== "az" ? { lang } : {}) });
+    else onChange(structuredClone(STARTERS.find(([k]) => k === kind)![1]));
+    setEditing(true);
+  };
+
   if (!figure) {
     if (picking) {
       return (
@@ -93,55 +102,18 @@ export function FigureSlot({
           <Plus size={16} aria-hidden /> {addLabel ?? t("fig_add")}
         </button>
         {choosing && (
-          <>
-            {STARTERS.map(([kind, starter]) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => {
-                  onChange(structuredClone(starter));
-                  setEditing(true);
-                  setChoosing(false);
-                }}
-                className={KIND_CHIP}
-              >
-                {t(`fig_kind_${kind}` as MessageKey)}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                onChange(buildScene(SCENE_DEFAULTS.incline));
-                setEditing(true);
-                setChoosing(false);
-              }}
-              className={KIND_CHIP}
-            >
-              {t("fig_kind_physics")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                // Place names in the teacher's language.
-                onChange({ ...structuredClone(MAP_STARTER), ...(lang !== "az" ? { lang } : {}) });
-                setEditing(true);
-                setChoosing(false);
-              }}
-              className={KIND_CHIP}
-            >
-              {t("fig_kind_map")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPicking(true);
-                setChoosing(false);
-              }}
-              className={KIND_CHIP}
-            >
-              {t("fig_kind_image")}
-            </button>
-          </>
+          // Each kind as a picture with its name: what it draws, at a glance.
+          <span className="grid w-full grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
+            {[...STARTERS.map(([kind]) => kind), "physics", "map", "image"].map((kind) => {
+              const Icon = FigureKindIcon[kind];
+              return (
+                <button key={kind} type="button" onClick={() => start(kind)} className={`${tile(false)} h-[4.5rem] gap-1 px-1 py-2`}>
+                  <Icon />
+                  <span className="text-center text-[11px] leading-tight">{t(`fig_kind_${kind}` as MessageKey)}</span>
+                </button>
+              );
+            })}
+          </span>
         )}
       </span>
     );

@@ -4,6 +4,8 @@
  */
 
 /** The font every figure uses: DejaVu Sans is what the PDFs set text in, and what the PNG route bundles. */
+import { LOOK_COLORS, type LookColor } from "./look";
+
 export const FONT = "'DejaVu Sans', 'Inter', Arial, sans-serif";
 
 export const INK = "#1f2937";
@@ -24,14 +26,14 @@ export const fillOf = (name: FillName | undefined, fallback: string) => (name ==
 export const CURVES = ["#2563eb", "#dc2626", "#059669", "#7c3aed", "#d97706"];
 export const DASHES = ["", "7 5", "2 4", "10 4 2 4", "4 3"];
 
-/** The colours and line patterns a teacher picks from by name. */
-export const CURVE_COLORS = { blue: "#2563eb", red: "#dc2626", green: "#059669", purple: "#7c3aed", orange: "#d97706", black: "#1f2937" } as const;
-export const LINE_DASHES = { solid: "", dashed: "7 5", dotted: "2 4" } as const;
+/** The colours and line patterns a teacher picks from by name (the shared looks, lib/figures/look.ts). */
+export const CURVE_COLORS = Object.fromEntries(Object.entries(LOOK_COLORS).map(([k, v]) => [k, v.ink])) as Record<LookColor, string>;
+export const LINE_DASHES = { solid: "", dashed: "7 5", dotted: "2 4", dashdot: "10 4 2 4" } as const;
 
 /** A curve's colour and dash: as chosen, else by its place among the curves (what every figure drew before). */
-export function curveLook(index: number, chosen: { line?: keyof typeof LINE_DASHES; color?: keyof typeof CURVE_COLORS; dashed?: boolean }): { color: string; dash: string } {
+export function curveLook(index: number, chosen: { line?: keyof typeof LINE_DASHES; color?: LookColor; dashed?: boolean }): { color: string; dash: string } {
   return {
-    color: chosen.color ? CURVE_COLORS[chosen.color] : CURVES[index % CURVES.length],
+    color: chosen.color ? LOOK_COLORS[chosen.color].ink : CURVES[index % CURVES.length],
     dash: chosen.line ? LINE_DASHES[chosen.line] : chosen.dashed ? DASHES[1] : DASHES[index % DASHES.length],
   };
 }

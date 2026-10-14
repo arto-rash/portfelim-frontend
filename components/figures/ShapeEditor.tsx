@@ -3,6 +3,10 @@
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { FillPicker } from "./FillPicker";
+import { IconTabs, type EditorTab } from "./kit/IconTabs";
+import { IconToggle } from "./kit/IconToggle";
+import { KindTiles } from "./kit/KindTiles";
+import { PlaneIcon } from "./kit/icons";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DEFAULT_SHAPE_DIMS, DEFAULT_VERTICES, SHAPE_SIZE, renderShape, repairShape, shapeLayout, shapePoints } from "@/lib/figures/shape";
 import { shapeToConstruction } from "@/lib/figures/shapeToConstruction";
@@ -33,6 +37,9 @@ const DIMS: Record<PlaneShape, DimKey[]> = {
 const RANGE: Record<DimKey, [number, number, number]> = {
   a: [1, 12, 0.5], b: [1, 12, 0.5], c: [1, 12, 0.5], r: [1, 12, 0.5], h: [1, 12, 0.5], n: [3, 12, 1], angle: [20, 160, 5],
 };
+/** The marks a shape can show, as the books letter them. */
+const SHOW_SYMBOL = { height: "h", diagonal: "d", radius: "r", chord: "AB", diameter: "D" } as const;
+
 const SHOW: Record<PlaneShape, ("height" | "diagonal" | "radius" | "chord" | "diameter")[]> = {
   triangle: ["height"],
   right_triangle: [],
@@ -55,6 +62,8 @@ export function ShapeEditor({ figure, onChange, onConstruction }: { figure: Shap
   const rendered = useMemo(() => renderShape(figure), [figure]);
   const layout = useMemo(() => shapeLayout(figure), [figure]);
   const set = (patch: Partial<ShapeFigure>) => onChange({ ...figure, ...patch });
+  const [tab, setTab] = useState<EditorTab>("data");
+  const current = tab === "show" && !SHOW[figure.shape].length ? "data" : tab;
 
   const corners = figure.shape === "circle" ? [] : (shapePoints(figure) ?? []);
   const n = corners.length;
@@ -99,7 +108,7 @@ export function ShapeEditor({ figure, onChange, onConstruction }: { figure: Shap
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
       <div className="relative">
         <div
           ref={box}
@@ -123,21 +132,17 @@ export function ShapeEditor({ figure, onChange, onConstruction }: { figure: Shap
       </div>
       {n > 0 && <p className="text-xs text-slate-400">{t("fig_shape_hint")}</p>}
 
-      <div className="flex flex-wrap gap-1.5">
-        {SHAPES.map((shape) => (
-          <button
-            key={shape}
-            type="button"
-            onClick={() => set({ shape, dims: undefined, points: undefined, vertices: undefined, sides: undefined, angles: undefined, show: undefined })}
-            className={`rounded-full border px-2.5 py-1 text-xs ${
-              figure.shape === shape ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-            }`}
-          >
-            {t(`fig_plane_${shape}` as MessageKey)}
-          </button>
-        ))}
-      </div>
+      <KindTiles
+        label={t("fig_kind")}
+        value={figure.shape}
+        onChange={(shape) => set({ shape, dims: undefined, points: undefined, vertices: undefined, sides: undefined, angles: undefined, show: undefined })}
+        items={SHAPES.map((shape) => ({ id: shape, label: t(`fig_plane_${shape}` as MessageKey), icon: PlaneIcon[shape]() }))}
+      />
 
+      <IconTabs value={current} onChange={setTab} tabs={SHOW[figure.shape].length ? ["data", "look", "show"] : ["data", "look"]} />
+
+      {current === "data" && (
+      <div className="space-y-3">
       {!figure.points && DIMS[figure.shape].length > 0 && (
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-3">
           {DIMS[figure.shape].map((key) => {
@@ -228,31 +233,25 @@ export function ShapeEditor({ figure, onChange, onConstruction }: { figure: Shap
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-sm text-slate-600">
-        {t("fig_fill")}: <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />
-      </div>
-
       {onConstruction && (
-        <button type="button" onClick={() => onConstruction(shapeToConstruction(figure))} className="text-xs text-slate-500 hover:text-brand-600">
+        <button type="button" onClick={() => onConstruction(shapeToConstruction(figure))} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-600 md:min-h-8">
           {t("fig_to_construction")} →
         </button>
       )}
+      </div>
+      )}
 
-      {SHOW[figure.shape].length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600">
-          {SHOW[figure.shape].map((key) => (
-            <label key={key} className="flex items-center gap-2">
-              <input type="checkbox" checked={!!figure.show?.[key]} onChange={(e) => set({ show: { ...figure.show, [key]: e.target.checked } })} />
-              {t(`fig_show_${key}` as MessageKey)}
-            </label>
-          ))}
+      {current === "look" && <FillPicker value={figure.fill} onChange={(fill) => set({ fill })} />}
+
+      {current === "show" && SHOW[figure.shape].length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {SHOW[figure.shape].map((key) => (
+              <IconToggle key={key} on={!!figure.show?.[key]} onChange={(on) => set({ show: { ...figure.show, [key]: on } })} symbol={SHOW_SYMBOL[key]} label={t(`fig_show_${key}` as MessageKey)} />
+            ))}
+          </div>
           {(figure.show?.height || figure.show?.diagonal) && n > 0 && (
-            <input
-              value={figure.sides?.[n] ?? ""}
-              onChange={(e) => list("sides", n, e.target.value)}
-              placeholder={figure.show?.height ? "h" : "d"}
-              className={`${input} w-24`}
-            />
+            <input value={figure.sides?.[n] ?? ""} onChange={(e) => list("sides", n, e.target.value)} placeholder={figure.show?.height ? "h" : "d"} className={`${input} w-24`} />
           )}
         </div>
       )}
