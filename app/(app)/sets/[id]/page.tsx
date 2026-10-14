@@ -619,7 +619,7 @@ function Editor() {
       {/* One row. On a phone the back link is just the arrow (the words took
           a whole line of their own) and the actions keep single-line labels;
           on a narrow phone the actions may still wrap under the arrow. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 sm:flex-nowrap">
         <Link
           href="/exams"
           aria-label={t("back_to_exams")}
@@ -631,7 +631,14 @@ function Editor() {
             <ChevronLeft size={15} /> {t("back_to_exams")}
           </span>
         </Link>
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+        {/* Phone: ← and save on the first row, the actions as an even row filling the width below.
+            From sm up: one row, actions then save on the right. */}
+        <div
+          className={`order-3 grid w-full gap-2 sm:order-2 sm:ml-auto sm:flex sm:w-auto sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end ${
+            // The copy button is an icon only on a phone: a narrow column; the words share the rest evenly.
+            set?.status === "completed" ? "grid-cols-[2.75rem_repeat(3,minmax(0,1fr))]" : "grid-cols-2"
+          }`}
+        >
           {/* A new test modelled on this one. A plain link, so the
               unsaved-changes guard asks first like any way out. On a phone the
               row has room for the icon only; its name is the tooltip. */}
@@ -640,10 +647,9 @@ function Editor() {
               href={`/new?like=${set.id}${set.purpose === "homework" ? "&purpose=homework" : ""}`}
               title={t("like_make")}
               aria-label={t("like_make")}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle sm:px-3"
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle sm:self-stretch sm:px-3"
             >
               <CopyPlus size={14} className="text-ink-muted" />
-              <span className="hidden sm:inline">{t("like_make")}</span>
             </Link>
           )}
           {/* Another variant of this same test for other students; this one stays as it is. */}
@@ -653,27 +659,27 @@ function Editor() {
               onClick={handleNewVariant}
               disabled={makingVariant}
               title={t("new_variant_hint")}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle disabled:opacity-50 sm:px-3"
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle disabled:opacity-50 sm:px-3"
             >
               {makingVariant && <Loader2 size={14} className="animate-spin text-ink-muted" />}
-              <span className="sm:hidden">{t("new_variant_short")}</span>
-              <span className="hidden sm:inline">{t("new_variant")}</span>
+              {t("new_variant_short")}
             </button>
           )}
-          <DownloadMenu label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
+          <DownloadMenu stretch label={t("download_test")} shortLabel={t("download_test_short")} onSelect={(f) => handleDownload("test", f)} />
           <DownloadMenu
+            stretch
             label={t("download_answers")}
             shortLabel={t("download_answers_short")}
             onSelect={(f) => handleDownload("answers", f)}
           />
-          <button
-            onClick={handleSave}
-            disabled={saving || !dirty}
-            className="whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 sm:px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
-          </button>
         </div>
+        <button
+          onClick={handleSave}
+          disabled={saving || !dirty}
+          className="order-2 whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 sm:order-3 sm:px-4"
+        >
+          {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
+        </button>
       </div>
 
       {error && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
