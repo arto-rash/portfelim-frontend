@@ -152,7 +152,7 @@ export function MapEditor({ figure, onChange }: { figure: MapFigure; onChange: (
         {tool === "fill" && (
           <span className="ml-1 inline-flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t("fig_fill")}>
             {COLOURS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={colour === c} aria-label={c} onClick={() => setColour(c)} className={`${tile(colour === c)} h-11 w-11 md:h-9 md:w-9`}>
+              <button key={c} type="button" role="radio" aria-checked={colour === c} aria-label={t(`fig_col_${c}`)} title={t(`fig_col_${c}`)} onClick={() => setColour(c)} className={`${tile(colour === c)} h-11 w-11 md:h-9 md:w-9`}>
                 <span className="block h-6 w-6 rounded-full border border-slate-300" style={{ background: MAP_FILLS[c] }} />
               </button>
             ))}

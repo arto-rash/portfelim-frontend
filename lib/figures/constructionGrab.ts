@@ -226,3 +226,78 @@ export function dragTo(start: ConstructionObject[], grab: Grab, from: { x: numbe
       return start;
   }
 }
+
+/** A box on the paper in pixels, corners in any order. */
+export type Box = [number, number, number, number];
+
+/** Whether the segment (x0, y0)–(x1, y1) touches the box: an end inside it, or crossing it (Liang–Barsky). */
+export function segmentTouchesBox([x0, y0, x1, y1]: [number, number, number, number], [l, t, r, b]: Box): boolean {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let lo = 0;
+  let hi = 1;
+  for (const [p, q] of [[-dx, x0 - l], [dx, r - x0], [-dy, y0 - t], [dy, b - y0]] as [number, number][]) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const k = q / p;
+      if (p < 0) lo = Math.max(lo, k);
+      else hi = Math.min(hi, k);
+      if (lo > hi) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * What a selection box takes, as files are chosen on a desktop: everything
+ * shown that is inside the box or touches it. A circle counts by its outline
+ * (or anywhere inside when it is coloured), a polygon by a side or by
+ * holding the box inside it.
+ */
+export function objectsInBox(objects: ConstructionObject[], layout: Layout, corners: Box, width: number, height: number): string[] {
+  const { values, px, scale } = layout;
+  const box: Box = [Math.min(corners[0], corners[2]), Math.min(corners[1], corners[3]), Math.max(corners[0], corners[2]), Math.max(corners[1], corners[3])];
+  const [l, t, r, b] = box;
+  const pointIn = ([x, y]: [number, number]) => x >= l && x <= r && y >= t && y <= b;
+  const polyTouches = (pts: [number, number][]) =>
+    pts.some((p, i) => segmentTouchesBox([...p, ...pts[(i + 1) % pts.length]] as [number, number, number, number], box)) || inside((l + r) / 2, (t + b) / 2, pts);
+  const circleTouches = (cx: number, cy: number, rad: number, filled: boolean) => {
+    const near = Math.hypot(cx - Math.max(l, Math.min(cx, r)), cy - Math.max(t, Math.min(cy, b)));
+    const far = Math.max(Math.hypot(cx - l, cy - t), Math.hypot(cx - r, cy - t), Math.hypot(cx - l, cy - b), Math.hypot(cx - r, cy - b));
+    return near <= rad && (filled || far >= rad);
+  };
+
+  const out: string[] = [];
+  for (const o of objects) {
+    const v = values.get(o.id);
+    if (!v || o.style?.hidden) continue;
+    let yes = false;
+    if (o.type === "body" || o.type === "ball") {
+      const shape = bodyShape(o, values, px, scale);
+      yes = shape?.kind === "ball" ? circleTouches(shape.cx, shape.cy, shape.r, true) : shape?.kind === "box" ? polyTouches(shape.corners) : false;
+    } else if (v.kind === "pt") {
+      yes = pointIn(px(v));
+    } else if (v.kind === "ln") {
+      const part = visiblePart(v, px, width, height);
+      yes = !!part && segmentTouchesBox(part, box);
+    } else if (v.kind === "ci") {
+      const [cx, cy] = px(v.c);
+      yes = circleTouches(cx, cy, v.r * scale, !!o.style?.fill && o.style.fill !== "none");
+    } else if (v.kind === "poly") {
+      yes = polyTouches(v.pts.map(px));
+    }
+    if (yes) out.push(o.id);
+  }
+  // Marks (ticks, angle arcs) go with what they mark: in when all they stand on is in.
+  const taken = new Set(out);
+  for (const o of objects) {
+    if (!taken.has(o.id) && !o.style?.hidden && ["ticks", "angle_mark", "right_mark"].includes(o.type) && o.refs?.length && o.refs.every((x) => taken.has(x))) out.push(o.id);
+  }
+  return out;
+}
+
+/** The free points that move when all these objects are dragged together. */
+export function pointsOf(objects: ConstructionObject[], ids: string[]): string[] {
+  return [...new Set(ids.flatMap((id) => freeAncestors(objects, id)))];
+}

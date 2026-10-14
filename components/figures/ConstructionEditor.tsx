@@ -30,7 +30,7 @@ import {
   visiblePart,
   type Value,
 } from "@/lib/figures/construction";
-import { dragTo, grabAt, segDist, snapTip, type Grab } from "@/lib/figures/constructionGrab";
+import { dragTo, grabAt, objectsInBox, pointsOf, segDist, snapTip, type Box, type Grab } from "@/lib/figures/constructionGrab";
 import { DEFAULT_SHAPE_DIMS } from "@/lib/figures/shape";
 import { PLACEABLE, shapeObjects } from "@/lib/figures/shapeToConstruction";
 import type { ConstructionFigure, ConstructionObject, ConstructionType, GraphView, PlaneShape } from "@/lib/figures/types";
@@ -53,7 +53,9 @@ import { NumberField } from "./NumberField";
 type Session =
   | { kind: "grab"; grab: Grab; from: { x: number; y: number }; start: ConstructionObject[]; values: Map<string, Value> }
   | { kind: "pan"; x: number; y: number; view: GraphView; scale: number }
-  | { kind: "pinch"; d: number; mid: [number, number]; view: GraphView };
+  | { kind: "pinch"; d: number; mid: [number, number]; view: GraphView }
+  // A selection box drawn with the mouse; `add` is what was chosen before it (with Shift).
+  | { kind: "box"; x: number; y: number; add: string[] };
 
 type Pick = "pt" | "ln" | "ci" | "path" | "seg";
 import type { Cevian } from "@/lib/figures/construction";
@@ -174,6 +176,14 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   /** What the pointer tool would take hold of here, for the cursor and a glow. */
   const [over, setOver] = useState<Grab | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** Several objects chosen together (a box drawn with the mouse, or Shift-clicks): moved, styled and deleted as one. */
+  const [many, setMany] = useState<string[]>([]);
+  const [boxRect, setBoxRect] = useState<Box | null>(null);
+  const [groupSheet, setGroupSheet] = useState(false);
+  /** The space bar held: a mouse drag then moves the paper. */
+  const space = useRef(false);
+  /** A mouse (not a finger) on the paper: empty paper then draws a selection box, and the hint says so. */
+  const [mouse, setMouse] = useState(false);
   /** A force's length and direction while its tip is dragged. */
   const [tipInfo, setTipInfo] = useState<{ x: number; y: number; text: string } | null>(null);
   /** Once the teacher zooms, new objects no longer widen the view behind their back. */
@@ -224,6 +234,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   function choose(name: string) {
     setTool(name);
     setPicks([]);
+    setMany([]);
   }
 
   function toPx(e: { clientX: number; clientY: number }): [number, number] {
@@ -320,11 +331,40 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
 
     if (spec.type === "move") {
       const grab = grabAt(objects, layout, x, y, width, height);
-      setSelected(grab?.id ?? null);
       moved.current = false;
-      if (!grab) {
+      const byMouse = e.pointerType !== "touch";
+      if (byMouse !== mouse) setMouse(byMouse);
+      const pan = () => {
         session.current = { kind: "pan", x, y, view: layout.view, scale: layout.scale };
         setDragging(true);
+      };
+      // With a mouse the paper moves by the middle button, or with the space bar held.
+      if (byMouse && (e.button === 1 || space.current)) return pan();
+      const chosen = many.length ? many : selected ? [selected] : [];
+      // Shift (or ⌘/Ctrl): a click adds or takes away one object, a box adds what it touches.
+      if (byMouse && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+        moved.current = true; // no settings sheet for this click
+        if (grab) {
+          setMany(chosen.includes(grab.id) ? chosen.filter((i) => i !== grab.id) : [...chosen, grab.id]);
+          setSelected(null);
+        } else session.current = { kind: "box", x, y, add: chosen };
+        return;
+      }
+      // Pressing on one of several chosen: they all move together.
+      if (grab && many.length > 1 && many.includes(grab.id)) {
+        const points = pointsOf(objects, many);
+        if (points.length) {
+          session.current = { kind: "grab", grab: { kind: "move", id: grab.id, points }, from: layout.unpx(x, y), start: objects, values: layout.values };
+          setDragging(true);
+        }
+        return;
+      }
+      setMany([]);
+      setSelected(grab?.id ?? null);
+      if (!grab) {
+        // Empty paper: a mouse draws a selection box, a finger moves the paper.
+        if (byMouse) session.current = { kind: "box", x, y, add: [] };
+        else pan();
       } else if (grab.kind !== "fixed") {
           session.current = { kind: "grab", grab, from: layout.unpx(x, y), start: objects, values: layout.values };
         setDragging(true);
@@ -500,6 +540,10 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       setView({ xmin: z.xmin - sx, xmax: z.xmax - sx, ymin: z.ymin + sy, ymax: z.ymax + sy });
       return;
     }
+    if (now?.kind === "box") {
+      setBoxRect([now.x, now.y, x, y]);
+      return;
+    }
     if (now?.kind === "pan") {
       const [sx, sy] = [(x - now.x) / now.scale, (y - now.y) / now.scale];
       setView({ xmin: now.view.xmin - sx, xmax: now.view.xmax - sx, ymin: now.view.ymin + sy, ymax: now.view.ymax + sy });
@@ -518,13 +562,25 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       return;
     }
 
+    if ((e.pointerType !== "touch") !== mouse) setMouse(e.pointerType !== "touch");
     if (tool === "move") setOver(grabAt(objects, layout, x, y, width, height));
     else setHover([x, y]);
   }
 
   function onPointerUp(e: React.PointerEvent) {
-    // A still tap on an object (with the pointer tool) opens its settings.
-    if (spec.type === "move" && session.current?.kind !== "pinch" && !moved.current) setSheetFor(selected);
+    const now = session.current;
+    if (now?.kind === "box") {
+      // What the box took, with what was chosen before; one object is simply the selected one.
+      const [x, y] = toPx(e);
+      const taken = moved.current || now.add.length ? [...new Set([...now.add, ...(moved.current ? objectsInBox(objects, layout, [now.x, now.y, x, y], width, height) : [])])] : [];
+      setMany(taken.length > 1 ? taken : []);
+      setSelected(taken.length === 1 ? taken[0] : null);
+      setBoxRect(null);
+    } else if (spec.type === "move" && now?.kind !== "pinch" && !moved.current) {
+      // A still tap on an object (with the pointer tool) opens its settings; on one of several, theirs.
+      if (many.length > 1) setGroupSheet(true);
+      else setSheetFor(selected);
+    }
     pointers.current.delete(e.pointerId);
     session.current = null;
     setDragging(false);
@@ -532,12 +588,23 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if ((e.key === "Delete" || e.key === "Backspace") && selected && byId.has(selected)) {
+    if (e.key === " ") {
+      e.preventDefault(); // not a page scroll
+      space.current = true;
+    } else if ((e.key === "Delete" || e.key === "Backspace") && many.length) {
+      e.preventDefault();
+      removeAll(many);
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selected && byId.has(selected)) {
       e.preventDefault();
       remove(selected);
       setSelected(null);
     } else if (e.key === "Escape") {
       setPicks([]);
+      setSelected(null);
+      setMany([]);
+    } else if (e.key.toLowerCase() === "a" && (e.metaKey || e.ctrlKey) && tool === "move") {
+      e.preventDefault();
+      setMany(objects.filter((o) => !o.style?.hidden).map((o) => o.id));
       setSelected(null);
     } else {
       historyKey(e, { undo, redo });
@@ -554,12 +621,31 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
     const gone = withDependents(objects, id);
     commit(objects.filter((o) => !gone.has(o.id)));
   };
+  const removeAll = (ids: string[]) => {
+    const gone = new Set(ids.flatMap((id) => [...withDependents(objects, id)]));
+    commit(objects.filter((o) => !gone.has(o.id)));
+    setMany([]);
+    setGroupSheet(false);
+  };
+  /** The same change of look on every chosen object. */
+  const restyleAll = (ids: string[], change: (st: NonNullable<ConstructionObject["style"]>) => NonNullable<ConstructionObject["style"]>) => {
+    const chosen = new Set(ids);
+    commit(
+      objects.map((o) => {
+        if (!chosen.has(o.id)) return o;
+        const st = Object.fromEntries(Object.entries(change({ ...o.style })).filter(([, v]) => v !== undefined && v !== false));
+        return { ...o, style: Object.keys(st).length ? st : undefined };
+      }),
+    );
+  };
 
   const spec = TOOLS[tool];
   const want: Pick | null = spec.type === "polygon" ? "pt" : (spec.picks[picks.length] ?? null);
   const hint =
-    spec.type === "move"
-      ? t(over?.kind === "fixed" ? "fig_c_hint_fixed" : over?.kind === "tip" ? "fig_c_hint_tip" : "fig_c_hint_move")
+    spec.type === "move" && many.length > 1
+      ? t("fig_c_hint_many").replace("{n}", String(many.length))
+      : spec.type === "move"
+      ? t(over?.kind === "fixed" ? "fig_c_hint_fixed" : over?.kind === "tip" ? "fig_c_hint_tip" : mouse ? "fig_c_hint_move_mouse" : "fig_c_hint_move")
       : spec.type === "shape"
         ? t("fig_c_hint_shape")
         : spec.type === "circle_r"
@@ -614,6 +700,13 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       };
       if (!dragging && over && over.kind !== "fixed") glow(over.id, "rgba(37,99,235,0.18)");
       glow(selected ?? undefined, "rgba(37,99,235,0.35)");
+      for (const id of many) glow(id, "rgba(37,99,235,0.35)");
+      if (boxRect) {
+        // The box being drawn, and what it would take so far.
+        for (const id of objectsInBox(objects, layout, boxRect, width, height)) glow(id, "rgba(37,99,235,0.25)");
+        const [l, t2, r, b] = [Math.min(boxRect[0], boxRect[2]), Math.min(boxRect[1], boxRect[3]), Math.max(boxRect[0], boxRect[2]), Math.max(boxRect[1], boxRect[3])];
+        parts.push(`<rect x="${l}" y="${t2}" width="${r - l}" height="${b - t2}" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+      }
       for (const o of objects) {
         if (o.type !== "vector" || o.style?.hidden) continue;
         const v = layout.values.get(o.id);
@@ -648,7 +741,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       }
     }
     return parts.join("");
-  }, [objects, picks, layout, width, height, hover, spec.type, over, selected, dragging, tipInfo, byId]);
+  }, [objects, picks, layout, width, height, hover, spec.type, over, selected, many, boxRect, dragging, tipInfo, byId]);
 
   const label = (o: ConstructionObject) => t(`fig_c_${o.type}` as MessageKey);
   const refsOf = (o: ConstructionObject) => (o.refs ?? []).map((r) => defaultLabel(byId.get(r) ?? { id: r, type: "point" }) || r).join(", ");
@@ -714,6 +807,9 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
           data-figure-editor="construction"
           tabIndex={0}
           onKeyDown={onKeyDown}
+          onKeyUp={(e) => {
+            if (e.key === " ") space.current = false;
+          }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -724,7 +820,7 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
             if (!session.current) engaged.current = false;
           }}
           className={`touch-none select-none overflow-hidden rounded border border-slate-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand-200 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${
-            dragging ? "cursor-grabbing" : tool !== "move" ? "cursor-crosshair" : over?.kind === "fixed" ? "cursor-not-allowed" : over?.kind === "tip" ? "cursor-crosshair" : over ? "cursor-grab" : "cursor-move"
+            dragging ? "cursor-grabbing" : tool !== "move" ? "cursor-crosshair" : over?.kind === "fixed" ? "cursor-not-allowed" : over?.kind === "tip" ? "cursor-crosshair" : over ? "cursor-grab" : mouse ? "cursor-default" : "cursor-move"
           }`}
           dangerouslySetInnerHTML={{ __html: rendered.svg }}
         />
@@ -750,6 +846,15 @@ export function ConstructionEditor({ figure, onChange }: { figure: ConstructionF
       </div>
       <p className="text-xs text-slate-400">{hint}</p>
 
+      {groupSheet && many.length > 1 && (
+        <GroupSheet
+          objs={objects.filter((o) => many.includes(o.id))}
+          title={t("fig_c_selected").replace("{n}", String(many.length))}
+          restyle={(change) => restyleAll(many, change)}
+          remove={() => removeAll(many)}
+          onClose={() => setGroupSheet(false)}
+        />
+      )}
       {sheetFor && byId.get(sheetFor) && (
         <ObjectSheet
           o={byId.get(sheetFor)!}
@@ -881,6 +986,49 @@ function ObjectSheet({
           {line && <IconToggle on={!!o.style?.arrow} onChange={() => toggle("arrow")} symbol="→" label={t("fig_c_arrow")} />}
           {measured && <IconToggle on={!!o.style?.measure} onChange={() => toggle("measure")} symbol={<Ruler size={17} />} label={`${t("fig_c_measure")}: ${measureText(measured)}`} />}
           <IconToggle on={!!o.style?.hidden} onChange={() => toggle("hidden")} symbol={<EyeOff size={17} />} label={t("fig_c_hidden")} />
+        </div>
+        <button type="button" onClick={remove} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-medium text-danger hover:bg-danger-bg md:min-h-9">
+          <Trash2 size={15} /> {t("fig_remove")}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The look of several objects at once: a colour, dashed, bold, hidden, and removing them. */
+function GroupSheet({
+  objs,
+  title,
+  restyle,
+  remove,
+  onClose,
+}: {
+  objs: ConstructionObject[];
+  title: string;
+  restyle: (change: (st: NonNullable<ConstructionObject["style"]>) => NonNullable<ConstructionObject["style"]>) => void;
+  remove: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  // A toggle is on when every chosen object has it; pressing it gives it to all, or takes it from all.
+  const all = (key: "dashed" | "bold" | "hidden") => objs.every((o) => o.style?.[key]);
+  const flip = (key: "dashed" | "bold" | "hidden") => {
+    const on = !all(key);
+    restyle((st) => ({ ...st, [key]: on || undefined }));
+  };
+  const colors = new Set(objs.map((o) => o.style?.color ?? "black"));
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <div className="space-y-3">
+        <LookPicker
+          look={lookOf({ color: colors.size === 1 ? [...colors][0] : "black" }, 0, { color: "black" })}
+          rows={["color"]}
+          onChange={(patch) => restyle((st) => ({ ...st, color: patch.color === "black" ? undefined : patch.color }))}
+        />
+        <div className="flex flex-wrap gap-1.5">
+          <IconToggle on={all("dashed")} onChange={() => flip("dashed")} symbol="- -" label={t("fig_c_dashed")} />
+          <IconToggle on={all("bold")} onChange={() => flip("bold")} symbol="━" label={t("fig_c_bold")} />
+          <IconToggle on={all("hidden")} onChange={() => flip("hidden")} symbol={<EyeOff size={17} />} label={t("fig_c_hidden")} />
         </div>
         <button type="button" onClick={remove} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-medium text-danger hover:bg-danger-bg md:min-h-9">
           <Trash2 size={15} /> {t("fig_remove")}

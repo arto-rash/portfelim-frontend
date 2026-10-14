@@ -29,7 +29,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       {rows.includes("color") && (
         <Row label={t("fig_look_color")}>
           {LOOK_COLOR_NAMES.map((c) => (
-            <button key={c} type="button" aria-label={c} title={c} onClick={() => onChange({ color: c })} className={box(look.color === c)}>
+            <button key={c} type="button" aria-label={t(`fig_col_${c}`)} title={t(`fig_col_${c}`)} onClick={() => onChange({ color: c })} className={box(look.color === c)}>
               {svg(`<circle cx="11" cy="11" r="8" fill="${LOOK_COLORS[c].ink}"/>`)}
             </button>
           ))}
@@ -38,7 +38,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       {rows.includes("marker") && (
         <Row label={t("fig_look_marker")}>
           {MARKERS.filter((m) => m !== "none" || rows.includes("line")).map((m) => (
-            <button key={m} type="button" aria-label={m} title={m} onClick={() => onChange({ marker: m })} className={box(look.marker === m)}>
+            <button key={m} type="button" aria-label={t(`fig_mk_${m}`)} title={t(`fig_mk_${m}`)} onClick={() => onChange({ marker: m })} className={box(look.marker === m)}>
               {m === "none" ? svg(`<path d="M5 17L17 5" stroke="#9ca3af" stroke-width="1.6"/>`) : svg(markerSvg(m, 11, 11, 5, look.ink))}
             </button>
           ))}
@@ -47,7 +47,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       {rows.includes("line") && (
         <Row label={t("fig_look_line")}>
           {LINES.filter((l) => l !== "none" || rows.includes("marker")).map((l) => (
-            <button key={l} type="button" aria-label={l} title={l} onClick={() => onChange({ line: l })} className={box(look.line === l)}>
+            <button key={l} type="button" aria-label={t(`fig_ln_${l}`)} title={t(`fig_ln_${l}`)} onClick={() => onChange({ line: l })} className={box(look.line === l)}>
               {l === "none" ? svg(`<path d="M5 17L17 5" stroke="#9ca3af" stroke-width="1.6"/>`) : svg(`<path d="M2 11H20" stroke="${look.ink}" stroke-width="2.4"${dashOf(l) ? ` stroke-dasharray="${dashOf(l)}"` : ""}/>`)}
             </button>
           ))}
@@ -56,7 +56,7 @@ export function LookPicker({ look, rows, onChange }: { look: ResolvedLook; rows:
       {rows.includes("pattern") && (
         <Row label={t("fig_look_pattern")}>
           {PATTERNS.map((p) => (
-            <button key={p} type="button" aria-label={p} title={p} onClick={() => onChange({ pattern: p })} className={box(look.pattern === p)}>
+            <button key={p} type="button" aria-label={t(`fig_pt_${p}`)} title={t(`fig_pt_${p}`)} onClick={() => onChange({ pattern: p })} className={box(look.pattern === p)}>
               {svg(`<defs>${patternSvg(`lp-${look.color}-${p}`, look.color, p)}</defs><rect x="2" y="2" width="18" height="18" rx="3" fill="url(#lp-${look.color}-${p})" stroke="${look.ink}" stroke-width="1"/>`)}
             </button>
           ))}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSTRUCTION_SIZE, bodyShape, constructionLayout, evaluate } from "./construction";
-import { dragTo, grabAt, snapTip } from "./constructionGrab";
+import { dragTo, grabAt, objectsInBox, pointsOf, segmentTouchesBox, snapTip } from "./constructionGrab";
 import { buildScene, SCENE_DEFAULTS } from "./physicsScene";
 import type { ConstructionFigure, ConstructionObject } from "./types";
 
@@ -87,4 +87,43 @@ test("snapping keeps free angles free", () => {
   assert.equal(snapTip({ x: 0, y: 0 }, { x: 2, y: 2 }).degrees, 45);
   const t = snapTip({ x: 0, y: 0 }, { x: 3, y: 1.3 }); // 23.4°: not near 15 or 30
   assert.equal(t.degrees, 23);
+});
+
+// A box in world units, turned into the pixels the editor hands over.
+const inBox = (objects: ConstructionObject[], a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const l = constructionLayout(fig(objects));
+  return objectsInBox(objects, l, [...l.px(a), ...l.px(b)] as [number, number, number, number], width, height).sort();
+};
+
+test("a segment touches a box by an end or by crossing it, not by passing beside it", () => {
+  assert.equal(segmentTouchesBox([0, 0, 10, 10], [4, 4, 6, 6]), true); // crosses
+  assert.equal(segmentTouchesBox([5, 5, 50, 50], [4, 4, 6, 6]), true); // starts inside
+  assert.equal(segmentTouchesBox([0, 10, 10, 10], [4, 4, 6, 6]), false); // passes below
+  assert.equal(segmentTouchesBox([0, 5, 10, 5], [4, 4, 6, 6]), true); // straight through
+});
+
+test("a box takes what is inside it and what it touches", () => {
+  // Around A only: A, and the two sides from A that the box touches.
+  assert.deepEqual(inBox(TRIANGLE, { x: -0.5, y: -0.5 }, { x: 0.5, y: 0.5 }), ["A", "AB", "CA"]);
+  // The whole triangle: the far point D stays out.
+  assert.deepEqual(inBox(TRIANGLE, { x: -1, y: -1 }, { x: 7, y: 5 }), ["A", "AB", "B", "BC", "C", "CA", "M"]);
+  // Empty paper takes nothing.
+  assert.deepEqual(inBox(TRIANGLE, { x: 20, y: 20 }, { x: 21, y: 21 }), []);
+});
+
+test("a circle counts by its outline unless it is coloured", () => {
+  const objs: ConstructionObject[] = [
+    { id: "O", type: "point", x: 0, y: 0, style: { hidden: true } },
+    { id: "c", type: "circle_r", refs: ["O"], value: 5 },
+  ];
+  assert.deepEqual(inBox(objs, { x: -1, y: -1 }, { x: 1, y: 1 }), []); // well inside, outline untouched
+  assert.deepEqual(inBox(objs, { x: 4, y: -1 }, { x: 6, y: 1 }), ["c"]); // across the outline
+  objs[1] = { ...objs[1], style: { fill: "blue" } };
+  assert.deepEqual(inBox(objs, { x: -1, y: -1 }, { x: 1, y: 1 }), ["c"]);
+});
+
+test("marks come along with what they mark; moving a selection moves its free points once", () => {
+  const objs: ConstructionObject[] = [...TRIANGLE, { id: "t", type: "ticks", refs: ["AB"], value: 1 }];
+  assert.ok(inBox(objs, { x: -1, y: -1 }, { x: 7, y: 5 }).includes("t"));
+  assert.deepEqual(pointsOf(objs, ["AB", "A", "M"]).sort(), ["A", "B"]);
 });

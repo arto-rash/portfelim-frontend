@@ -227,7 +227,8 @@ export const SolidIcon: Record<string, () => React.ReactElement> = {
   hemisphere: () => (<Svg><path d="M3.5 12A8.5 8.5 0 0 0 20.5 12" /><ellipse cx="12" cy="12" rx="8.5" ry="2.8" /></Svg>),
   pyramid4: () => (<Svg><path d="M12 3L3 16L9 20L20 16ZM12 3L9 20" /><path d="M3 16L14 13L20 16M12 3L14 13" strokeDasharray="2 2" /></Svg>),
   pyramid3: () => (<Svg><path d="M12 3L3 18L20 17ZM12 3L13 20L3 18M13 20L20 17" /></Svg>),
-  prism3: () => (<Svg><path d="M4 8L11 4L18 8L11 11ZM4 8V19L11 22V11M18 8V19L11 22" /></Svg>),
+  // Lying on its side with a triangle in front: reads as a triangular prism at a glance (hidden edges left out at this size).
+  prism3: () => (<Svg><path d="M2 20H13L7.5 10.5ZM7.5 10.5L15.5 5.5L21 15L13 20" /></Svg>),
   frustum: () => (<Svg><ellipse cx="12" cy="6" rx="4.5" ry="1.6" /><path d="M7.5 6L4 18M16.5 6L20 18" /><ellipse cx="12" cy="18" rx="8" ry="2.5" /></Svg>),
 };
 
