@@ -52,6 +52,10 @@ function Results() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
+  // A big class: find a student, order by score, see only the work still to grade.
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"newest" | "name" | "high" | "low">("newest");
+  const [toGradeOnly, setToGradeOnly] = useState(false);
   const [details, setDetails] = useState<Record<number, SubmissionDetail | "loading">>({});
   const [tab, setTab] = useState<"students" | "analysis">("students");
   const [analysis, setAnalysis] = useState<QuizAnalysis | null>(null);
@@ -177,6 +181,18 @@ function Results() {
   if (!quiz) return <div className="mx-auto max-w-3xl px-4 py-10 text-red-600">{error ?? "404"}</div>;
 
   const subs = quiz.submissions ?? [];
+  const pctOf = (s: (typeof subs)[number]) => {
+    const max = s.total_max ?? s.max_score;
+    return max ? ((s.total ?? s.score) / max) * 100 : 0;
+  };
+  const average = subs.length ? Math.round(subs.reduce((a, s) => a + pctOf(s), 0) / subs.length) : null;
+  const toGradeCount = subs.filter((s) => s.fully_graded === false).length;
+  const big = subs.length > 10;
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = subs
+    .filter((s) => !needle || s.student_name.toLocaleLowerCase().includes(needle))
+    .filter((s) => !toGradeOnly || s.fully_graded === false)
+    .sort((a, b) => (sort === "name" ? a.student_name.localeCompare(b.student_name) : sort === "high" ? pctOf(b) - pctOf(a) : sort === "low" ? pctOf(a) - pctOf(b) : 0));
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -197,6 +213,12 @@ function Results() {
               {t("password")} <span className="font-mono font-semibold tracking-wider">{quiz.code}</span>
             </span>{" "}
             · <span className="whitespace-nowrap">{subs.length} {t("submissions")}</span>
+            {average !== null && subs.length > 1 && (
+              <>
+                {" "}
+                · <span className="whitespace-nowrap">{t("results_average")} {average}%</span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
@@ -255,8 +277,44 @@ function Results() {
           {t("no_submissions")}
         </div>
       ) : (
-        <ul className="mt-6 space-y-2">
-          {subs.map((s) => {
+        <>
+        {big && (
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("results_search")}
+              aria-label={t("results_search")}
+              className="min-h-11 min-w-0 flex-1 basis-48 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500 md:min-h-9"
+            />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as typeof sort)}
+              aria-label={t("results_sort")}
+              className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500 md:min-h-9"
+            >
+              {(["newest", "name", "high", "low"] as const).map((k) => (
+                <option key={k} value={k}>
+                  {t(`results_sort_${k}`)}
+                </option>
+              ))}
+            </select>
+            {toGradeCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={toGradeOnly}
+                onClick={() => setToGradeOnly((v) => !v)}
+                className={`min-h-11 rounded-full border px-3 text-sm font-medium md:min-h-9 ${toGradeOnly ? "border-amber-400 bg-amber-100 text-amber-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+              >
+                {t("results_to_grade")} ({toGradeCount})
+              </button>
+            )}
+          </div>
+        )}
+        {shown.length === 0 && <p className="mt-6 text-sm text-slate-500">{t("results_none_match")}</p>}
+        <ul className="mt-4 space-y-2">
+          {shown.map((s) => {
             const total = s.total ?? s.score;
             const totalMax = s.total_max ?? s.max_score;
             const pct = totalMax ? Math.round((total / totalMax) * 100) : 0;
@@ -268,14 +326,21 @@ function Results() {
                   onClick={() => toggle(s.id)}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
                 >
-                  <span className="flex-1 font-medium text-slate-800">{s.student_name}</span>
-                  {s.integrity && <IntegrityBadge integrity={s.integrity} t={t} />}
-                  {s.fully_graded === false && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                      {t("to_grade")}
-                    </span>
-                  )}
-                  <span className="text-sm text-slate-600">
+                  {/* The name with its marks under it: on a phone a row has no room for both side by side. */}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-slate-800">{s.student_name}</span>
+                    {(s.integrity || s.fully_graded === false) && (
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {s.integrity && <IntegrityBadge integrity={s.integrity} t={t} />}
+                        {s.fully_graded === false && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            {t("to_grade")}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                  <span className="whitespace-nowrap text-sm text-slate-600">
                     {total} / {totalMax}
                   </span>
                   <span
@@ -401,6 +466,7 @@ function Results() {
             );
           })}
         </ul>
+        </>
       )}
 
       </>
