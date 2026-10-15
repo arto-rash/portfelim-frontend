@@ -46,6 +46,7 @@ import { useCodeLanguage } from "./CodeLanguage";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
 import { ChemModalBody, chemText } from "@/components/editor/ChemModal";
+import { tidyChem } from "@/lib/katex";
 import { augmentedLatex, identityLatex, matrixLatex, tidyFormula, type Brackets as MatrixBrackets } from "@/lib/matrixLatex";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
@@ -269,7 +270,7 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
     setChem({ open: true, editing: active, text: active ? (chemText(e.getAttributes("mathInline").latex as string) ?? "") : "" });
   }
   function submitChem() {
-    const text = chem.text.trim();
+    const text = tidyChem(chem.text.trim());
     if (text) {
       const latex = `\\ce{${text}}`;
       if (chem.editing) e.chain().focus().updateAttributes("mathInline", { latex }).run();
