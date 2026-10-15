@@ -32,6 +32,7 @@ import {
   Link2,
   Minus,
   Sigma,
+  FlaskConical,
   Brackets,
   Plus,
   Trash2,
@@ -44,6 +45,7 @@ import { CodeBlock, InlineCodeColours, setInlineCodeLanguage } from "./editor/co
 import { useCodeLanguage } from "./CodeLanguage";
 import { api } from "@/lib/api";
 import { MathInput } from "./MathInput";
+import { ChemModalBody, chemText } from "@/components/editor/ChemModal";
 import { augmentedLatex, identityLatex, matrixLatex, tidyFormula, type Brackets as MatrixBrackets } from "@/lib/matrixLatex";
 import { looksLikeHtml, markupToEditorHtml } from "@/lib/examMarkup";
 import { ALIASES, CODE_LANGUAGES } from "@/lib/codeMarkup";
@@ -151,6 +153,7 @@ const LineOnly = Extension.create({
 function RichFieldInner({ value, onChange, className, compact = false, pictures = false, placeholder = "", rows }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
+  const [chem, setChem] = useState({ open: false, text: "", editing: false });
   const [link, setLink] = useState({ open: false, url: "" });
   const [tableGrid, setTableGrid] = useState(false);
   const [matrixGrid, setMatrixGrid] = useState(false);
@@ -249,10 +252,34 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
     uploadRef.current = (file, at) => void uploadPicture(file, at);
   });
 
+  // A chemistry formula clicked in the text opens the chemistry dialog (the formula keyboard cannot edit \ce).
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const onChem = () => setChem({ open: true, editing: true, text: chemText((editor.getAttributes("mathInline").latex as string) || "") ?? "" });
+    dom.addEventListener("chem-edit", onChem);
+    return () => dom.removeEventListener("chem-edit", onChem);
+  }, [editor]);
+
   if (!editor) return null;
   const e = editor;
 
+  function openChem() {
+    const active = e.isActive("mathInline") && chemText((e.getAttributes("mathInline").latex as string) || "") !== null;
+    setChem({ open: true, editing: active, text: active ? (chemText(e.getAttributes("mathInline").latex as string) ?? "") : "" });
+  }
+  function submitChem() {
+    const text = chem.text.trim();
+    if (text) {
+      const latex = `\\ce{${text}}`;
+      if (chem.editing) e.chain().focus().updateAttributes("mathInline", { latex }).run();
+      else e.chain().focus().insertContent({ type: "mathInline", attrs: { latex } }).run();
+    }
+    setChem((c) => ({ ...c, open: false }));
+  }
   function openEquation() {
+    // A chemistry formula is edited in its own dialog.
+    if (e.isActive("mathInline") && chemText((e.getAttributes("mathInline").latex as string) || "") !== null) return openChem();
     const active = e.isActive("mathInline");
     setEq({ open: true, editing: active, latex: active ? (e.getAttributes("mathInline").latex as string) || "" : "" });
   }
@@ -371,6 +398,9 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
               <Btn active={e.isActive("mathInline")} onClick={openEquation} title={t("tt_equation")}>
                 <Sigma size={16} />
               </Btn>
+              <Btn active={chem.open} onClick={openChem} title={t("tt_chem")}>
+                <FlaskConical size={16} />
+              </Btn>
               <span data-matrix-toggle className="contents">
                 <Btn active={matrixGrid} onClick={() => setMatrixGrid((v) => !v)} title={t("tt_matrix")}>
                   <Brackets size={16} />
@@ -467,6 +497,13 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
           onSubmit={submitEquation}
           onClose={() => setEq((s) => ({ ...s, open: false }))}
         />
+      )}
+      {chem.open && (
+        <Modal onClose={() => setChem((c) => ({ ...c, open: false }))}>
+          <h3 className="text-sm font-semibold text-slate-800">{chem.editing ? t("chem_edit") : t("chem_insert")}</h3>
+          <ChemModalBody text={chem.text} onChange={(text) => setChem((c) => ({ ...c, text }))} onSubmit={submitChem} />
+          <ModalButtons onClose={() => setChem((c) => ({ ...c, open: false }))} onSubmit={submitChem} submitLabel={chem.editing ? t("update_btn") : t("insert_btn")} cancel={t("cancel")} />
+        </Modal>
       )}
       {link.open && (
         <LinkModal

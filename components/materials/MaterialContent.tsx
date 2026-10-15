@@ -1,7 +1,7 @@
 "use client";
 
 import "katex/dist/katex.min.css";
-import katex from "katex";
+import katex from "@/lib/katex";
 import { useEffect, useRef } from "react";
 
 /**

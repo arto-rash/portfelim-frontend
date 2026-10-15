@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
-import katex from "katex";
+import katex from "@/lib/katex";
 import { createMathField, focusAtEnd, hideKeyboard, inKeyboard, type MathFieldEl } from "./mathField";
 import { MatrixBar } from "./MatrixBar";
 import { hasMatrix, tidyFormula } from "@/lib/matrixLatex";
@@ -116,7 +116,17 @@ function MathView({ node, selected, updateAttributes, deleteNode, editor, getPos
         contentEditable={false}
         className={`math-node${selected ? " math-node--selected" : ""}`}
         title={editor.isEditable ? "✎" : undefined}
-        onMouseUp={() => editor.isEditable && setEditing(true)}
+        onMouseUp={() => {
+          if (!editor.isEditable) return;
+          // A chemistry formula: selected, and the field opens its chemistry dialog.
+          if (/^\s*\\ce\s*\{/.test(latex)) {
+            const pos = typeof getPos === "function" ? getPos() : undefined;
+            if (typeof pos === "number") editor.commands.setNodeSelection(pos);
+            editor.view.dom.dispatchEvent(new CustomEvent("chem-edit", { bubbles: true }));
+            return;
+          }
+          setEditing(true);
+        }}
         dangerouslySetInnerHTML={{ __html: html || `$${latex}$` }}
       />
     </NodeViewWrapper>

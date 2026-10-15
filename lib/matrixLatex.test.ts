@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import katex from "katex";
+import katex from "./katex";
 import { augmentedLatex, hasMatrix, identityLatex, matrixLatex, resizeMatrix, tidyFormula, withoutPlaceholders } from "./matrixLatex";
 
 test("the picker's shapes", () => {
