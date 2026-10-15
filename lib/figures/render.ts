@@ -8,6 +8,11 @@ import { renderMusic } from "./music";
 import { renderVenn } from "./venn";
 import { renderDiagram } from "./diagram";
 import { renderPeriodic } from "./periodic";
+import { renderAtom } from "./atom";
+import { renderMolecule } from "./molecule";
+import { renderSolubility } from "./solubility";
+import { renderActivity } from "./activity";
+import { renderPh } from "./ph";
 import { renderShape } from "./shape";
 import { renderSolid } from "./solid";
 import { renderStats } from "./stats";
@@ -47,6 +52,16 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderDiagram(figure);
     case "periodic":
       return renderPeriodic(figure);
+    case "atom":
+      return renderAtom(figure);
+    case "molecule":
+      return renderMolecule(figure);
+    case "solubility":
+      return renderSolubility(figure);
+    case "activity":
+      return renderActivity(figure);
+    case "ph":
+      return renderPh(figure);
     default:
       return null;
   }

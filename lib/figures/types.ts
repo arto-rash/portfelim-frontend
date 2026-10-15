@@ -359,7 +359,14 @@ export type PeriodicFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure;
+import type { AtomFigure } from "./atom";
+import type { MoleculeFigure } from "./molecule";
+import type { SolubilityFigure } from "./solubility";
+import type { ActivityFigure } from "./activity";
+import type { PhFigure } from "./ph";
+export type { AtomFigure, MoleculeFigure, SolubilityFigure, ActivityFigure, PhFigure };
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

@@ -17,7 +17,7 @@ import { MAP_STARTER, MapEditor } from "./MapEditor";
 import { MUSIC_STARTER, MusicEditor } from "./MusicEditor";
 import { VENN_STARTER, VennEditor } from "./VennEditor";
 import { DIAGRAM_STARTER, DiagramEditor } from "./DiagramEditor";
-import { ChemistryEditor, PERIODIC_STARTER } from "./ChemistryEditor";
+import { CHEMISTRY_KINDS, ChemistryEditor, PERIODIC_STARTER } from "./ChemistryEditor";
 import { diagramDef } from "@/lib/figures/diagrams";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
@@ -169,8 +169,8 @@ export function FigureSlot({
         <VennEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "music" ? (
         <MusicEditor figure={figure} onChange={edit} />
-      ) : editing && (figure.kind === "periodic" || (figure.kind === "diagram" && diagramDef(figure.id)?.subject === "lab")) ? (
-        <ChemistryEditor figure={figure} onChange={edit} />
+      ) : editing && ((CHEMISTRY_KINDS as readonly string[]).includes(figure.kind) || (figure.kind === "diagram" && diagramDef(figure.id)?.subject === "lab")) ? (
+        <ChemistryEditor figure={figure as Parameters<typeof ChemistryEditor>[0]["figure"]} onChange={edit} />
       ) : editing && figure.kind === "diagram" ? (
         <DiagramEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "map" ? (

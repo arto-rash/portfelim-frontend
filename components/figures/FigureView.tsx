@@ -39,7 +39,7 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
   const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure, loaded]);
   // A caller's own width wins over the default (two max-widths would race in the CSS).
   // A library diagram has small parts to tell apart: it may be wider.
-  const width = className.includes("max-w-") ? "" : figure?.kind === "diagram" ? "max-w-[640px]" : figure?.kind === "periodic" ? (figure.view === "cell" ? "max-w-[240px]" : "max-w-[760px]") : "max-w-[480px]";
+  const width = className.includes("max-w-") ? "" : figure?.kind === "diagram" ? "max-w-[640px]" : figure?.kind === "periodic" ? (figure.view === "cell" ? "max-w-[240px]" : "max-w-[760px]") : figure?.kind === "solubility" && figure.view !== "part" ? "max-w-[860px]" : figure?.kind === "activity" ? "max-w-[640px]" : figure?.kind === "molecule" || figure?.kind === "atom" ? "max-w-[400px]" : "max-w-[480px]";
 
   // A picture: our copy, at most as wide as a graph, with its small credit (the site it came from, or author · license).
   if (figure?.kind === "image") {
@@ -86,8 +86,13 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
     return <WordyDiagram figure={figure} svg={rendered.svg} className={`${width} ${className}`} />;
   }
 
-  // The whole periodic table stays readable on a phone: it scrolls sideways rather than shrinking.
-  const wide = figure?.kind === "periodic" && (figure.view ?? "full") === "full" ? "overflow-x-auto [&>svg]:min-w-[620px]" : "overflow-hidden";
+  // Wide tables stay readable on a phone: they scroll sideways rather than shrinking.
+  const wide =
+    figure?.kind === "periodic" && (figure.view ?? "full") === "full"
+      ? "overflow-x-auto [&>svg]:min-w-[620px]"
+      : figure?.kind === "solubility" && figure.view !== "part"
+        ? "overflow-x-auto [&>svg]:min-w-[680px]"
+        : "overflow-hidden";
   return (
     <div
       data-figure={figure?.kind}

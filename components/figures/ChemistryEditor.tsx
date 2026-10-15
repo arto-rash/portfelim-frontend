@@ -4,41 +4,73 @@ import { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { ELEMENTS, element } from "@/lib/figures/elements";
 import { MARK_FILLS, periodicAt, renderPeriodic } from "@/lib/figures/periodic";
-import type { DiagramFigure, PeriodicFigure, PeriodicMark } from "@/lib/figures/types";
+import type { ActivityFigure, AtomFigure, DiagramFigure, MoleculeFigure, PeriodicFigure, PeriodicMark, PhFigure, SolubilityFigure } from "@/lib/figures/types";
 import { controlCompactClasses } from "@/components/ui/Field";
 import { DiagramEditor, LAB_STARTER } from "./DiagramEditor";
+import { ATOM_STARTER, AtomEditor } from "./AtomEditor";
+import { MOLECULE_STARTER, MoleculeEditor } from "./MoleculeEditor";
+import { ACTIVITY_STARTER, ActivityEditor, PH_STARTER, PhEditor, SOLUBILITY_STARTER, SolubilityEditor } from "./ChemTablesEditor";
 import { IconSegment } from "./kit/IconSegment";
 import { IconToggle } from "./kit/IconToggle";
 import { KindTiles } from "./kit/KindTiles";
 import { HEAD, tile } from "./kit/controls";
 
 /**
- * The Kimya section: the periodic table, or lab apparatus from the diagram
- * library. Switching between them starts the other one fresh.
+ * The Kimya section: the periodic table, atoms, molecules, the solubility
+ * table, the metals' activity series, the pH scale, and lab apparatus from
+ * the diagram library. A tab starts its own figure fresh.
  */
 
 export const PERIODIC_STARTER: PeriodicFigure = { v: 1, kind: "periodic" };
 
-export function ChemistryEditor({ figure, onChange }: { figure: PeriodicFigure | DiagramFigure; onChange: (next: PeriodicFigure | DiagramFigure) => void }) {
+export type ChemistryFigure = PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure | DiagramFigure;
+export const CHEMISTRY_KINDS = ["periodic", "atom", "molecule", "solubility", "activity", "ph"] as const;
+
+const TABS = [
+  { kind: "periodic", label: "chem_tab_table", starter: PERIODIC_STARTER },
+  { kind: "atom", label: "chem_tab_atom", starter: ATOM_STARTER },
+  { kind: "molecule", label: "chem_tab_molecule", starter: MOLECULE_STARTER },
+  { kind: "solubility", label: "chemt_tab_solubility", starter: SOLUBILITY_STARTER },
+  { kind: "activity", label: "chemt_tab_activity", starter: ACTIVITY_STARTER },
+  { kind: "ph", label: "chemt_tab_ph", starter: PH_STARTER },
+  { kind: "diagram", label: "chem_tab_lab", starter: LAB_STARTER },
+] as const;
+
+export function ChemistryEditor({ figure, onChange }: { figure: ChemistryFigure; onChange: (next: ChemistryFigure) => void }) {
   const { t, lang } = useI18n();
   const withLang = <T extends object>(f: T) => (lang !== "az" ? { ...f, lang } : f);
   return (
     <div className="space-y-2">
-      <div role="tablist" className="flex gap-1.5">
-        {(["periodic", "diagram"] as const).map((k) => (
+      {/* One row; on a phone it scrolls sideways inside itself. */}
+      <div role="tablist" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+        {TABS.map((tab) => (
           <button
-            key={k}
+            key={tab.kind}
             type="button"
             role="tab"
-            aria-selected={figure.kind === k}
-            onClick={() => figure.kind !== k && onChange(withLang(structuredClone(k === "periodic" ? PERIODIC_STARTER : LAB_STARTER)))}
-            className={`${tile(figure.kind === k)} min-h-11 px-4 text-sm md:min-h-9`}
+            aria-selected={figure.kind === tab.kind}
+            onClick={() => figure.kind !== tab.kind && onChange(withLang(structuredClone(tab.starter)) as ChemistryFigure)}
+            className={`${tile(figure.kind === tab.kind)} min-h-11 shrink-0 whitespace-nowrap px-4 text-sm md:min-h-9`}
           >
-            {t(k === "periodic" ? "chem_tab_table" : "chem_tab_lab")}
+            {t(tab.label)}
           </button>
         ))}
       </div>
-      {figure.kind === "periodic" ? <PeriodicEditor figure={figure} onChange={onChange} /> : <DiagramEditor figure={figure} onChange={onChange} subjects={["lab"]} />}
+      {figure.kind === "periodic" ? (
+        <PeriodicEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "atom" ? (
+        <AtomEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "molecule" ? (
+        <MoleculeEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "solubility" ? (
+        <SolubilityEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "activity" ? (
+        <ActivityEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "ph" ? (
+        <PhEditor figure={figure} onChange={onChange} />
+      ) : (
+        <DiagramEditor figure={figure} onChange={onChange} subjects={["lab"]} />
+      )}
     </div>
   );
 }
