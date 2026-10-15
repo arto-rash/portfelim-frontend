@@ -8,7 +8,7 @@ import type { DiagramFigure, Rendered } from "./types";
  * it to a label in a column beside the drawing — a number in a badge, the
  * part's name in the test's language, or an empty box to write in. Labels on
  * each side are spaced top to bottom in the order of their parts, so lines
- * never cross; tinted parts glow yellow. The art is fetched once (the PNG
+ * never cross. The art is fetched once (the PNG
  * route reads it from disk, setDiagramSource), then drawing is synchronous.
  */
 
@@ -52,17 +52,14 @@ const R_BADGE = 15;
 const GAP = 34;
 const VIOLET = "#4f36dd";
 
-/** The drawing's inside (its defs and shapes), each part tappable. */
-function inner(svg: string): string {
+/**
+ * The drawing's inside (its defs and shapes). Its ids get the diagram's
+ * name in front: two drawings on one page must not share a gradient's id.
+ */
+function inner(svg: string, id: string): string {
   const body = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-  return body.replace(/<g data-part="([a-z_]+)"/g, '<g data-part="$1" data-el="part:$1"');
-}
-
-/** A part's own shapes laid over it: a light fill and an orange halo round its edge — seen on any colour, and in grey on paper. */
-function glow(svg: string, part: string): string {
-  // The part's shapes bare (their own paint taken off), painted by the groups around them.
-  const bare = [...svg.matchAll(new RegExp(`<g data-part="${part}"[^>]*>([\\s\\S]*?)</g>`, "g"))].map((m) => m[1].replace(/\sfill="(?!none")[^"]*"|\sfill-[a-z]+="[^"]*"|\sstroke(?:-[a-z]+)?="[^"]*"|\sstyle="[^"]*"|\sopacity="[^"]*"/g, "")).join("");
-  return bare ? `<g pointer-events="none"><g fill="none" stroke="#f97316" stroke-width="5" stroke-linejoin="round" opacity="0.9">${bare}</g><g fill="#fde047" stroke="none" opacity="0.35">${bare}</g></g>` : "";
+  // xlink:href written the modern way (the page declares no xlink namespace).
+  return body.replace(/xlink:href=/g, "href=").replace(/\bid="([^"]+)"/g, `id="dg-${id}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#dg-${id}-$1)`).replace(/href="#([^"]+)"/g, `href="#dg-${id}-$1"`);
 }
 
 /** Label rows on one side: as near their part's height as they can be, never closer than GAP. */
@@ -91,7 +88,35 @@ function lines(text: string, max: number, size: number): string[] {
   return out.length > 2 ? [out[0], out.slice(1).join(" ")] : out;
 }
 
-export function renderDiagram(fig: DiagramFigure): Rendered | null {
+/** Where the drawing sits in the picture renderDiagram draws: its left edge (the label column before it). */
+export function diagramOffset(fig: DiagramFigure): number {
+  const def = diagramDef(fig.id);
+  if (!def || !fig.numbered?.length) return 12;
+  const mode = fig.labels ?? "numbers";
+  const col = mode === "numbers" && !Object.keys(fig.answers ?? {}).length ? BADGE_COL : COL;
+  return fig.numbered.some((x) => {
+    const p = def.parts.find((q) => q.id === x.part);
+    return p && (p.side ?? (p.at[0] < def.width / 2 ? "left" : "right")) === "left";
+  })
+    ? col
+    : 12;
+}
+
+/** The part nearest a point of the picture (in its units), if one is near enough to mean it. */
+export function diagramPartAt(fig: DiagramFigure, x: number, y: number, reach = 40): string | null {
+  const def = diagramDef(fig.id);
+  if (!def) return null;
+  const L = diagramOffset(fig);
+  let best: string | null = null;
+  let dist = reach;
+  for (const p of def.parts) {
+    const d = Math.hypot(L + p.at[0] - x, p.at[1] - y);
+    if (d < dist) [best, dist] = [p.id, d];
+  }
+  return best;
+}
+
+export function renderDiagram(fig: DiagramFigure, opts: { hints?: boolean } = {}): Rendered | null {
   const def: DiagramDef | undefined = diagramDef(fig.id);
   const svg = art.get(fig.id);
   if (!def || !svg) return null;
@@ -108,7 +133,12 @@ export function renderDiagram(fig: DiagramFigure): Rendered | null {
   const R = right.length ? col : 12;
   const width = L + def.width + R;
   const height = def.height;
-  const out: string[] = [`<g transform="translate(${L} 0)">${inner(svg)}${(fig.highlight ?? []).filter((h) => parts.has(h)).map((h) => glow(svg, h)).join("")}</g>`];
+  const out: string[] = [`<g transform="translate(${L} 0)">${inner(svg, def.id)}</g>`];
+  // In the editor: a faint dot on every part not numbered yet — where a tap numbers it.
+  if (opts.hints) {
+    const taken = new Set(shown.map((x) => x.part));
+    for (const p of def.parts) if (!taken.has(p.id)) out.push(`<g data-el="part:${p.id}"><circle cx="${r2(L + p.at[0])}" cy="${r2(p.at[1])}" r="14" fill="#ffffff" fill-opacity="0.01"/><circle cx="${r2(L + p.at[0])}" cy="${r2(p.at[1])}" r="5" fill="#ffffff" stroke="${INK}" stroke-width="1.5" opacity="0.85"/></g>`);
+  }
 
   const label = (x: { part: string; n: number }, y: number, onLeft: boolean) => {
     const p = parts.get(x.part)!;
@@ -116,7 +146,7 @@ export function renderDiagram(fig: DiagramFigure): Rendered | null {
     const edge = onLeft ? L - 6 : L + def.width + 6;
     const answer = fig.answers?.[x.part];
     out.push(`<g data-el="label:${x.part}">`);
-    out.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(edge)} ${r2(y)}" stroke="${INK}" stroke-width="1.3" fill="none"/><circle cx="${r2(ax)}" cy="${r2(ay)}" r="3.2" fill="${INK}"/>`);
+    out.push(`<path d="M${r2(ax)} ${r2(ay)}L${r2(edge)} ${r2(y)}" stroke="${INK}" stroke-width="1.3" fill="none"/><circle cx="${r2(ax)}" cy="${r2(ay)}" r="3.4" fill="${INK}" stroke="#ffffff" stroke-width="1.2"/>`);
     if (mode === "numbers") {
       const cx = onLeft ? edge - R_BADGE - 1 : edge + R_BADGE + 1;
       out.push(`<circle cx="${r2(cx)}" cy="${r2(y)}" r="${R_BADGE}" fill="#ffffff" stroke="${INK}" stroke-width="1.8"/><text x="${r2(cx)}" y="${r2(y + 5.5)}" font-family="${FONT}" font-size="16" font-weight="bold" text-anchor="middle" fill="${INK}">${x.n}</text>`);

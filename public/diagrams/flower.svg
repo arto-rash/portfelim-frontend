@@ -1,69 +1,235 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
-  <defs>
-    <linearGradient id="f-petal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c5"/><stop offset="1" stop-color="#e2729f"/></linearGradient>
-    <linearGradient id="f-petal2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c5"/><stop offset="1" stop-color="#e2729f"/></linearGradient>
-    <linearGradient id="f-green" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f9f3e"/><stop offset="0.5" stop-color="#86c25e"/><stop offset="1" stop-color="#579338"/></linearGradient>
-    <radialGradient id="f-ovary" cx="0.45" cy="0.4" r="0.7"><stop offset="0" stop-color="#cfe9a8"/><stop offset="1" stop-color="#9cc96b"/></radialGradient>
-    <radialGradient id="f-anther" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f0b72e"/></radialGradient>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 460 412" width="460" height="412"><defs id="defs4951">
+    <marker orient="auto" refY="0" refX="0" id="marker6159" style="overflow:visible">
+      <path id="path6157" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker style="overflow:visible" id="marker1376" refX="0" refY="0" orient="auto">
+      <path transform="matrix(0.4,0,0,0.4,2.96,0.4)" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" id="path1374" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker4314" style="overflow:visible">
+      <path id="path4312" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker style="overflow:visible" id="marker3929" refX="0" refY="0" orient="auto">
+      <path transform="matrix(0.4,0,0,0.4,2.96,0.4)" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" id="path3927" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker3513" style="overflow:visible">
+      <path id="path3511" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker style="overflow:visible" id="marker3429" refX="0" refY="0" orient="auto">
+      <path transform="matrix(0.4,0,0,0.4,2.96,0.4)" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" id="path3427" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker3010" style="overflow:visible">
+      <path id="path3008" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker2929" style="overflow:visible">
+      <path id="path2927" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker style="overflow:visible" id="marker2824" refX="0" refY="0" orient="auto">
+      <path transform="matrix(0.4,0,0,0.4,2.96,0.4)" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" id="path2822" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker2525" style="overflow:visible">
+      <path id="path2523" style="fill:#000000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:0.62;stroke-linejoin:round;stroke-opacity:1" d="M 8.71,4.03 -2.20,0.01 8.71,-4.00 c -1.74,2.37 -1.73,5.61 -6e-7,8.03 z" transform="scale(0.6)" />
+    </marker>
+    <marker style="overflow:visible" id="Arrow2Mstart" refX="0" refY="0" orient="auto">
+      <path transform="scale(0.6)" d="M 8.71,4.03 -2.20,0.01 8.71,-4.00 c -1.74,2.37 -1.73,5.61 -6e-7,8.03 z" style="fill:#000000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:0.62;stroke-linejoin:round;stroke-opacity:1" id="path1270" />
+    </marker>
+    <marker orient="auto" refY="0" refX="0" id="marker1618" style="overflow:visible">
+      <path id="path1616" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" transform="matrix(0.4,0,0,0.4,2.96,0.4)" />
+    </marker>
+    <marker style="overflow:visible" id="DotM" refX="0" refY="0" orient="auto">
+      <path transform="matrix(0.4,0,0,0.4,2.96,0.4)" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:#ff0000;stroke-width:1.00pt;stroke-opacity:1" d="m -2.5,-1 c 0,2.76 -2.24,5 -5,5 -2.76,0 -5,-2.24 -5,-5 0,-2.76 2.24,-5 5,-5 2.76,0 5,2.24 5,5 z" id="path1310" />
+    </marker>
+    <linearGradient gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" y2="104.47" x2="463.03" y1="128.19" x1="444.76" gradientUnits="userSpaceOnUse" id="XMLID_19_">
+      <stop id="stop339" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop341" style="stop-color:#F2C820" offset="0.44" />
+      <stop id="stop343" style="stop-color:#F0C11F" offset="0.60" />
+      <stop id="stop345" style="stop-color:#EEB61E" offset="0.72" />
+      <stop id="stop347" style="stop-color:#EBA51C" offset="0.81" />
+      <stop id="stop349" style="stop-color:#E78F19" offset="0.89" />
+      <stop id="stop351" style="stop-color:#E58418" offset="0.92" />
+    </linearGradient>
+    <linearGradient gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" y2="121.56" x2="459.81" y1="113.46" x1="448.47" gradientUnits="userSpaceOnUse" id="XMLID_20_">
+      <stop id="stop356" style="stop-color:#A6430E" offset="0.00" />
+      <stop id="stop358" style="stop-color:#DD5913" offset="0.31" />
+      <stop id="stop360" style="stop-color:#F29620" offset="1" />
+    </linearGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="116.51" cx="450.19" id="XMLID_21_">
+      <stop id="stop365" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop367" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop369" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop371" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop373" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop375" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="119.01" cx="451.71" id="XMLID_22_">
+      <stop id="stop380" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop382" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop384" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop386" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop388" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop390" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="120.53" cx="446.39" id="XMLID_23_">
+      <stop id="stop395" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop397" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop399" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop401" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop403" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop405" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="122.35" cx="448.56" id="XMLID_24_">
+      <stop id="stop410" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop412" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop414" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop416" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop418" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop420" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="110.86" cx="454.53" id="XMLID_25_">
+      <stop id="stop425" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop427" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop429" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop431" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop433" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop435" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="115.04" cx="455.12" id="XMLID_26_">
+      <stop id="stop440" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop442" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop444" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop446" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop448" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop450" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="110.86" cx="461.85" id="XMLID_27_">
+      <stop id="stop455" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop457" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop459" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop461" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop463" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop465" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="104.83" cx="460.29" id="XMLID_28_">
+      <stop id="stop470" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop472" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop474" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop476" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop478" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop480" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="102.59" cx="481.91" id="XMLID_29_">
+      <stop id="stop485" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop487" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop489" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop491" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop493" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop495" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="112.23" cx="476.55" id="XMLID_30_">
+      <stop id="stop500" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop502" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop504" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop506" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop508" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop510" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="107.04" cx="467.61" id="XMLID_31_">
+      <stop id="stop515" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop517" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop519" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop521" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop523" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop525" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="114.24" cx="459.39" id="XMLID_32_">
+      <stop id="stop530" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop532" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop534" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop536" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop538" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop540" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="118.66" cx="454.84" id="XMLID_33_">
+      <stop id="stop545" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop547" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop549" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop551" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop553" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop555" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="117.03" cx="447.71" id="XMLID_34_">
+      <stop id="stop560" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop562" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop564" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop566" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop568" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop570" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="123.66" cx="445.36" id="XMLID_35_">
+      <stop id="stop575" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop577" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop579" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop581" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop583" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop585" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.96,0.27,-0.27,0.96,-46.58,-124.15)" r="3.86" cy="106.11" cx="456.53" id="XMLID_36_">
+      <stop id="stop590" style="stop-color:#F2CA20" offset="0" />
+      <stop id="stop592" style="stop-color:#F2C71F" offset="0.01" />
+      <stop id="stop594" style="stop-color:#F88E12" offset="0.35" />
+      <stop id="stop596" style="stop-color:#FC6308" offset="0.64" />
+      <stop id="stop598" style="stop-color:#FE4A02" offset="0.86" />
+      <stop id="stop600" style="stop-color:#FF4000" offset="1" />
+    </radialGradient>
+    <radialGradient xlink:href="#XMLID_36_" id="radialGradient3293" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="456.53" cy="106.11" r="3.86" />
+    <radialGradient xlink:href="#XMLID_35_" id="radialGradient3296" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="445.36" cy="123.66" r="3.86" />
+    <radialGradient xlink:href="#XMLID_34_" id="radialGradient3299" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="447.71" cy="117.03" r="3.86" />
+    <radialGradient xlink:href="#XMLID_33_" id="radialGradient3302" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="454.84" cy="118.66" r="3.86" />
+    <radialGradient xlink:href="#XMLID_32_" id="radialGradient3305" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="459.39" cy="114.24" r="3.86" />
+    <radialGradient xlink:href="#XMLID_31_" id="radialGradient3308" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="467.61" cy="107.04" r="3.86" />
+    <radialGradient xlink:href="#XMLID_30_" id="radialGradient3311" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-19.67,45.35)" cx="476.55" cy="112.23" r="3.86" />
+    <radialGradient xlink:href="#XMLID_29_" id="radialGradient3314" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.49,45.83)" cx="481.91" cy="102.59" r="3.86" />
+    <radialGradient xlink:href="#XMLID_28_" id="radialGradient3317" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="460.29" cy="104.83" r="3.86" />
+    <radialGradient xlink:href="#XMLID_27_" id="radialGradient3320" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="461.85" cy="110.86" r="3.86" />
+    <radialGradient xlink:href="#XMLID_26_" id="radialGradient3323" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="455.12" cy="115.04" r="3.86" />
+    <radialGradient xlink:href="#XMLID_25_" id="radialGradient3326" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="454.53" cy="110.86" r="3.86" />
+    <radialGradient xlink:href="#XMLID_24_" id="radialGradient3329" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="448.56" cy="122.35" r="3.86" />
+    <radialGradient xlink:href="#XMLID_23_" id="radialGradient3332" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="446.39" cy="120.53" r="3.86" />
+    <radialGradient xlink:href="#XMLID_22_" id="radialGradient3335" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="451.71" cy="119.01" r="3.86" />
+    <radialGradient xlink:href="#XMLID_21_" id="radialGradient3338" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" cx="450.19" cy="116.51" r="3.86" />
+    <linearGradient xlink:href="#XMLID_20_" id="linearGradient3341" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" x1="448.47" y1="113.46" x2="459.81" y2="121.56" />
+    <linearGradient xlink:href="#XMLID_19_" id="linearGradient3344" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.51,0.42,-0.42,1.51,-18.96,51.75)" x1="444.76" y1="128.19" x2="463.03" y2="104.47" />
   </defs>
-
-  <!-- Stalk and the swollen top it ends in -->
-  <g data-part="pedicel">
-    <path d="M286 352 C284 380 282 410 280 452 L320 452 C318 410 316 380 314 352 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M296 362 L292 446" stroke="#fff" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round"/>
-  </g>
-  <g data-part="receptacle">
-    <path d="M246 330 C258 312 342 312 354 330 C350 350 330 362 300 362 C270 362 250 350 246 330 Z" fill="#8cc463" stroke="#3f7224" stroke-width="1.6" stroke-linejoin="round"/>
-  </g>
-  <!-- The petals behind, seen through the cut (part of the same whorl) -->
-  <g data-part="petal">
-    <path d="M262 318 C226 270 214 200 236 150 C252 116 286 108 300 140 C314 108 348 116 364 150 C386 200 374 270 338 318 Z" fill="#fbd0e1" stroke="#d58aac" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M300 146 L300 300 M252 170 C262 220 276 270 286 312 M348 170 C338 220 324 270 314 312" stroke="#f2b3cc" stroke-width="1.5" fill="none"/>
-  </g>
-  <!-- Sepals: the green cup under the petals -->
-  <g data-part="sepal">
-    <path d="M252 334 C224 336 196 324 182 300 C176 290 186 284 196 290 C216 302 236 310 256 316 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M348 334 C376 336 404 324 418 300 C424 290 414 284 404 290 C384 302 364 310 344 316 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.5" stroke-linejoin="round"/>
-  </g>
-  <!-- Petals, cut through: one on each side -->
-  <g data-part="petal">
-    <path d="M254 320 C214 300 150 276 112 210 C96 182 104 150 134 152 C176 156 226 214 262 300 Z" fill="url(#f-petal)" stroke="#b44a78" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M346 320 C386 300 450 276 488 210 C504 182 496 150 466 152 C424 156 374 214 338 300 Z" fill="url(#f-petal2)" stroke="#b44a78" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M144 172 C170 196 210 242 244 296 M456 172 C430 196 390 242 356 296" stroke="#fff" stroke-opacity="0.35" stroke-width="2.5" fill="none"/>
-  </g>
-
-  <!-- Stamens: a stalk (filament) with the pollen sac (anther) on top -->
-  <g data-part="filament">
-    <path d="M266 318 C254 270 236 230 222 180" stroke="#e8d27a" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <path d="M334 318 C346 270 364 230 378 180" stroke="#e8d27a" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <path d="M276 316 C270 280 262 250 256 214" stroke="#e8d27a" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-    <path d="M324 316 C330 280 338 250 344 214" stroke="#e8d27a" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-  </g>
-  <g data-part="anther">
-    <ellipse cx="220" cy="170" rx="11" ry="17" transform="rotate(-18 220 170)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
-    <ellipse cx="380" cy="170" rx="11" ry="17" transform="rotate(18 380 170)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
-    <ellipse cx="255" cy="204" rx="9.5" ry="15" transform="rotate(-10 255 204)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
-    <ellipse cx="345" cy="204" rx="9.5" ry="15" transform="rotate(10 345 204)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
-  </g>
-  <g data-part="pollen" fill="#f2c234" stroke="#b07f12" stroke-width="0.8">
-    <circle cx="200" cy="150" r="3"/><circle cx="208" cy="140" r="2.5"/><circle cx="194" cy="162" r="2.5"/>
-    <circle cx="400" cy="150" r="3"/><circle cx="392" cy="140" r="2.5"/><circle cx="406" cy="162" r="2.5"/>
-  </g>
-
-  <!-- Pistil: the sticky top (stigma), the neck (style), the swollen base (ovary) with the ovules inside -->
-  <g data-part="ovary">
-    <path d="M300 238 C328 240 344 266 342 292 C340 314 324 328 300 328 C276 328 260 314 258 292 C256 266 272 240 300 238 Z" fill="url(#f-ovary)" stroke="#557d2e" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M276 262 C270 276 270 292 274 304" stroke="#fff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round" fill="none"/>
-  </g>
-  <g data-part="ovule" fill="#fff5cf" stroke="#b39a46" stroke-width="1.1">
-    <ellipse cx="290" cy="270" rx="7" ry="9"/><ellipse cx="310" cy="270" rx="7" ry="9"/>
-    <ellipse cx="290" cy="296" rx="7" ry="9"/><ellipse cx="310" cy="296" rx="7" ry="9"/>
-  </g>
-  <g data-part="style">
-    <path d="M292 240 C292 200 294 160 294 128 L306 128 C306 160 308 200 308 240 Z" fill="#b8dc8a" stroke="#557d2e" stroke-width="1.4" stroke-linejoin="round"/>
-  </g>
-  <g data-part="stigma">
-    <path d="M300 96 C318 96 330 106 328 118 C326 128 314 132 300 132 C286 132 274 128 272 118 C270 106 282 96 300 96 Z" fill="#d6e46a" stroke="#7d8a1f" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M284 104 L286 110 M296 100 L296 106 M308 100 L307 106 M318 104 L316 110" stroke="#9aa82a" stroke-width="1.4" stroke-linecap="round"/>
-  </g>
-</svg>
+  <g transform="translate(6 6) scale(1.39) translate(-187 -92.8)"><g transform="translate(-34.76,-187.37)" id="layer1">
+    <path style="fill:#ef9c22;stroke:#000000;stroke-width:0.69" id="path12" d="m 225.06,377.39 c 5.24,-0.14 9.71,-4.88 15.80,-5.10 5.23,-0.19 11.83,-0.89 16.65,-3.31 3.80,-1.91 5.06,-4.23 9.62,-4.93 4.22,-0.64 8.78,0.01 13.00,-0.43 -2.49,0.26 -10.23,-5.49 -13.16,-6.55 -5.56,-2.01 -11.73,-3.48 -17.62,-2.11 -10.41,2.43 -21.65,11.85 -24.30,22.45 z" />
+    <path style="fill:#ef9c22;stroke:#000000;stroke-width:0.69" id="path14" d="m 526.86,432.03 c -4.69,-4.70 -13.64,-3.11 -17.46,-7.96 -4.37,-5.56 -3.22,-15.68 -7.45,-22.28 -2.14,-3.33 -4.17,-6.06 -7.16,-8.75 -3.88,-3.50 -3.74,-1.89 -3.67,-7.67 0.18,-13.97 -7.71,-25.39 -22.20,-28.43 -6.15,-1.29 -9.23,-1.68 -14.03,-5.41 -6.84,-5.32 -13.47,-5.16 -21.54,-7.84 -19.19,-6.37 -38.90,-16.19 -58.88,-16.67 -8.87,-0.21 -23.62,5.26 -31.90,1.86 -6.57,-2.69 -5.16,-6.97 -13.58,-5.21 -11.50,2.41 -24.92,3.09 -33.84,-5.95 -8.88,-9.01 -5.79,-18.86 4.38,-24.70 26.94,-15.43 46.82,-2.72 71.25,10.48 7.08,3.83 14.27,4.66 22.10,6.24 7.82,1.57 15.48,2.49 23.08,4.89 6.71,2.12 13.15,2.65 19.51,5.54 6.06,2.74 12.47,4.99 18.98,6.43 21.75,4.84 38.04,20.04 52.88,36.24 11.71,12.78 28.71,33.64 27.61,51.70 -0.48,8.07 0.55,12.20 3.42,19.33 1.23,3.05 2.73,8.16 -1.21,9.26 -4.95,1.37 -7.61,-8.41 -10.29,-11.10 z" />
+    <path style="fill:#f2ca20;stroke:#000000;stroke-width:0.69" id="path16" d="m 460.11,348.23 c 15.31,-8.52 31.91,-18.89 46.61,-4.03 6.06,6.13 12.17,12.35 17.09,19.47 4.29,6.21 5.90,12.68 8.83,19.35 3.03,6.90 5.10,11.75 5.35,19.58 0.21,6.70 -0.50,13.50 0.75,20.13 1.13,5.90 5.59,13.32 5.04,19.24 -6.54,1.93 -8.52,-4.53 -10.02,-9.24 -2.22,-6.96 -4.34,-14.02 -9.50,-19.44 -5.73,-6.04 -13.17,-7.18 -21.62,-6.48 -25.34,2.12 -52.83,9.05 -72.25,26.48 -11.96,10.73 -20.65,24.65 -33.55,34.42 -5.77,4.37 -11.00,8.58 -17.81,10.79 -12.80,4.14 -30.63,4.13 -39.85,-6.75 -5.44,-6.43 -8.31,-15.48 -10.97,-23.44 -5.56,-16.71 -6.23,-34.53 -14.55,-50.36 -7.42,-14.14 -18.11,-27.27 -32.78,-34.25 -15.00,-7.13 -27.28,-12.12 -41.03,0.22 -3.65,3.27 -7.96,10.15 -12.26,12.12 -6.64,3.03 -5.87,-3.83 -5.65,-9.89 0.93,-25.09 26.24,-28.88 39.39,-46.53 2.93,-3.93 3.67,-8.80 5.77,-12.81 6.10,-11.70 22.11,-16.65 34.25,-18.34 14.76,-2.05 28.58,9.39 37.17,20.50 9.61,12.43 13.08,29.02 15.94,44.08 2.19,11.58 2.91,23.19 5.16,34.54 1.81,9.18 3.42,21.18 2.73,30.51 -0.24,-10.99 -1.15,-21.76 -1.96,-32.65 -1.09,-14.58 -0.33,-29.87 -3.59,-44.16 -3.25,-14.22 -10.50,-27.74 -19.15,-39.40 -4.07,-5.49 -14.73,-14.31 -21.79,-14.22 2.13,-9.37 20.33,-8.00 26.85,-6.24 27.00,7.30 46.73,28.00 75.91,29.14 14.46,0.56 32.06,-6.32 45.28,1.04 3.94,2.19 7.14,5.70 10.91,8.18 3.10,2.05 10.28,5.58 9.73,10.24 -0.58,4.98 -12.37,9.21 -16.11,11.22 -7.51,4.04 -14.06,9.41 -20.97,14.37 -17.13,12.29 -33.85,30.11 -46.38,47.03 2.06,-5.96 9.13,-12.40 13.43,-16.90 8.00,-8.37 17.22,-16.82 26.15,-24.25 6.04,-5.03 12.59,-9.44 19.47,-13.27 z" />
+    <path style="fill:#e5ab05" id="path18" d="m 330.17,418.87 c 4.74,11.17 8.89,22.31 12.74,33.79 1.56,4.64 3.21,16.51 10.67,14.49 0.46,-5.28 -2.38,-11.95 -3.74,-17.20 -2.97,-11.48 -3.92,-23.34 -4.29,-35.25 -0.07,9.31 4.79,20.42 8.20,28.91 1.56,3.92 2.78,9.69 5.83,12.19 -0.03,-5.66 -1.07,-11.44 -0.85,-17.19 5.02,2.42 9.55,8.98 15.33,5.29 5.01,-3.19 8.21,-13.07 10.60,-18.24 -4.71,9.37 -12.06,18.37 -14.30,29.15 2.88,0.59 3.54,-2.22 5.47,-4.04 6.23,-5.85 11.93,-11.78 17.42,-18.34 11.29,-13.52 25.10,-22.43 37.41,-34.50 -4.49,5.71 -10.49,10.06 -15.77,15.01 -6.50,6.11 -12.07,13.15 -17.94,19.87 -6.49,7.42 -11.61,16.09 -18.25,23.34 13.84,-7.37 25.13,-22.77 37.37,-32.83 8.46,-6.95 19.66,-15.67 30.03,-19.40 -15.59,12.82 -29.97,26.48 -44.93,39.99 -7.75,7.00 -16.43,11.76 -24.73,17.93 -3.17,2.35 -8.14,5.55 -9.92,9.20 10.69,-5.85 20.70,-10.68 30.11,-18.82 12.65,-10.95 24.24,-23.50 38.27,-32.79 15.82,-10.47 33.20,-17.01 51.62,-21.34 6.36,-1.49 13.88,-4.67 20.56,-3.89 -6.92,-2.80 -21.35,-0.63 -28.83,0.42 -7.67,1.09 -15.80,3.99 -23.55,3.53 16.12,-10.14 34.63,-20.03 53.34,-24.25 -20.10,7.89 -41.28,13.04 -61.26,21.38 -11.96,4.99 -22.19,13.59 -32.83,20.42 17.55,-16.83 36.85,-33.70 58.54,-45.00 11.49,-5.98 20.92,-11.05 33.82,-11.33 -22.29,-0.30 -45.14,11.91 -63.20,23.73 -16.72,10.94 -38.81,24.23 -49.78,41.61 8.22,-11.13 15.78,-22.32 25.48,-32.48 6.90,-7.23 14.99,-12.79 22.40,-19.37 -14.60,10.93 -26.68,23.99 -40.17,36.11 -4.36,3.92 -13.62,8.95 -12.54,-0.80 0.74,-6.82 7.87,-16.46 11.21,-22.27 6.33,-11.03 15.00,-21.62 23.74,-30.85 9.21,-9.72 19.33,-20.10 30.61,-27.32 -16.97,6.26 -32.97,24.91 -43.67,38.81 -7.97,10.35 -14.94,21.80 -21.94,32.35 -0.21,-4.60 1.97,-8.94 3.76,-13.14 3.72,-8.73 6.21,-17.74 8.97,-26.82 3.63,-11.95 6.49,-25.49 11.06,-36.82 -0.56,5.99 -5.77,12.36 -7.85,18.11 -3.67,10.15 -7.22,20.07 -10.26,30.43 -4.80,16.36 -11.19,32.24 -15.86,48.59 2.99,-35.07 9.34,-75.62 -2.27,-109.19 6.13,20.95 9.21,44.75 6.81,66.68 -0.84,7.71 -2.58,15.63 -4.40,23.16 -0.68,2.82 -0.89,5.65 -2.98,7.61 -2.47,-34.33 -3.58,-67.72 -16.71,-100.05 3.28,10.24 7.72,19.90 10.04,30.70 3.41,15.91 3.13,32.49 1.73,48.62 -1.30,15.09 -3.86,30.08 -7.31,44.58 -0.63,0.02 -1.21,0.05 -1.85,0.02 -3.66,-7.03 -4.23,-14.79 -6.19,-22.51 -3.69,-14.55 -7.04,-30.24 -14.26,-43.56 4.35,14.55 10.24,31.61 9.32,46.96 -2.71,-4.17 -3.85,-9.61 -5.05,-14.50 -2.48,-10.17 -6.32,-18.61 -11.21,-27.86 -8.96,-17.00 -21.98,-42.02 -41.23,-49.44 12.75,11.38 24.31,29.12 31.75,44.27 9.23,18.80 15.75,37.35 19.05,57.86 -11.72,-21.31 -22.56,-45.10 -37.56,-64.56 -6.34,-8.22 -13.70,-17.57 -22.77,-23.00 -2.96,-1.77 -11.41,-6.79 -14.49,-5.18 5.74,2.40 9.71,6.22 13.68,10.72 -5.45,0.37 -11.14,-1.12 -16.69,-0.09 -4.58,0.84 -9.06,3.51 -13.44,4.92 7.74,-2.95 17.75,-3.04 25.75,-0.97 6.46,1.67 13.33,7.98 18.05,12.62 16.88,16.61 25.02,40.42 34.09,61.76 z" />
+    <g id="g1111" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.24;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" transform="matrix(2.72,0.55,-0.55,2.73,370.16,-308.58)">
+      <g transform="matrix(0.99,0.00,-0.00,0.99,1.39,-0.42)" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.24;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" id="g5888-9">
+        <path transform="translate(-2.48,6.14)" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.24;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" d="m 69.99,225 c -0.08,0.33 -0.33,0.63 -0.64,0.78 -0.31,0.15 -0.69,0.16 -1.01,0.02 -0.31,-0.13 -0.56,-0.40 -0.73,-0.71 -0.16,-0.30 -0.23,-0.65 -0.28,-0.99 -0.09,-0.77 -0.03,-1.57 0.04,-2.35 0.08,-0.80 0.17,-1.61 0.37,-2.39 0.08,-0.32 0.18,-0.64 0.35,-0.92 0.17,-0.28 0.44,-0.51 0.76,-0.60 0.29,-0.07 0.61,-0.01 0.86,0.15 0.24,0.17 0.40,0.46 0.42,0.76 0.08,-0.34 0.32,-0.65 0.64,-0.82 0.31,-0.16 0.70,-0.19 1.04,-0.06 0.33,0.12 0.61,0.39 0.80,0.70 0.18,0.30 0.29,0.66 0.37,1.01 0.17,0.79 0.21,1.61 0.25,2.42 0.04,0.90 0.09,1.83 -0.22,2.67 -0.13,0.35 -0.34,0.69 -0.63,0.94 -0.28,0.25 -0.66,0.41 -1.04,0.42 -0.31,0.00 -0.62,-0.09 -0.86,-0.28 C 70.26,225.57 70.07,225.30 69.99,225 Z" id="path5886-7" />
+      </g>
+    </g>
+    <g transform="matrix(-2.52,-1.16,-1.16,2.53,786.95,-165.40)" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.24;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" id="g5888">
+      <path transform="translate(-2.48,6.14)" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.24;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" d="m 69.99,225 c -0.08,0.33 -0.33,0.63 -0.64,0.78 -0.31,0.15 -0.69,0.16 -1.01,0.02 -0.31,-0.13 -0.56,-0.40 -0.73,-0.71 -0.16,-0.30 -0.23,-0.65 -0.28,-0.99 -0.09,-0.77 -0.03,-1.57 0.04,-2.35 0.08,-0.80 0.17,-1.61 0.37,-2.39 0.08,-0.32 0.17,-0.64 0.35,-0.92 0.17,-0.28 0.44,-0.51 0.76,-0.60 0.27,-0.07 0.58,-0.01 0.82,0.13 0.23,0.15 0.40,0.42 0.44,0.70 0.11,-0.33 0.36,-0.62 0.68,-0.77 0.31,-0.15 0.70,-0.16 1.03,-0.03 0.33,0.12 0.61,0.39 0.79,0.70 0.18,0.30 0.29,0.65 0.37,1.01 0.17,0.79 0.21,1.61 0.25,2.42 0.04,0.90 0.09,1.83 -0.22,2.67 -0.13,0.35 -0.34,0.69 -0.63,0.94 -0.28,0.25 -0.66,0.41 -1.04,0.42 -0.31,0.00 -0.62,-0.09 -0.86,-0.28 C 70.26,225.57 70.07,225.30 69.99,225 Z" id="path5886" />
+    </g>
+    <path d="m 343.37,458.43 c -0.79,-0.81 -1.53,-1.60 -2.06,-2.38 -3.04,-4.49 -5.33,-9.79 -6.84,-14.99 -4.66,-16.07 -5.54,-36.19 -3.89,-52.82 1.67,-16.87 5.75,-34.89 16.55,-48.43 1.74,2.63 -2.27,8.25 -3.65,11.25 -2.68,5.82 -5.10,11.71 -6.61,18.06 -3.83,16.17 -4.45,34.69 -2.05,51.01 2.03,13.85 3.90,26.63 16.56,34.88 -7.24,-4.72 -8.11,-17.92 -7.49,-25.57 1.11,-13.67 10.00,-27.32 18.60,-37.62 9.42,-11.27 16.75,-25.22 22.33,-38.97 2.19,-5.40 5.94,-12.03 5.09,-18.07 -0.72,-5.22 -5.45,-10.35 -2.43,-15.93 4.24,-7.84 5.62,-0.32 8.70,0.91 3.16,1.28 6.48,-3.21 10.04,0.20 5.88,5.67 -5.22,17.50 -7.51,22.58 -1.93,4.29 -4.34,8.31 -5.45,13.08 -2.59,11.12 -2.60,23.72 -0.82,35.00 1.98,12.59 5.13,24.51 4.21,37.48 -0.48,6.83 -2.24,13.01 -5.90,18.86 -2.98,4.75 -7.58,8.05 -10.81,12.50 6.40,3.55 15.10,-7.69 18.86,-11.53 8.57,-8.76 12.93,-18.97 16.37,-30.76 3.70,-12.64 2.60,-24.90 3.81,-37.62 0.62,-6.63 2.27,-21.83 8.94,-25.45 -0.31,5.19 -3.39,10.26 -4.76,15.36 -2.30,8.52 -2.55,18.50 -2.94,27.35 -0.73,16.79 -1.90,29.37 -10.44,44.00 -4.90,8.40 -15.18,21.76 -24.00,25.83 -3.43,1.58 -14.87,1.01 -12.41,5.86 0.76,1.49 2.31,1.60 2.02,3.40 -0.42,2.66 -5.38,2.96 -5.95,5.44 -1.13,4.96 7.48,3.06 10.07,2.21 11.84,-3.90 22.53,-11.29 31.04,-20.31 7.20,-7.62 15.99,-16.62 27.36,-16.19 -9.76,3.18 -15.12,9.93 -21.16,17.75 -3.11,4.04 -6.33,8.09 -9.80,11.64 -7.54,7.70 -18.64,9.40 -27.99,13.94 -4.64,2.25 -7.07,5.80 -10.96,8.28 -2.78,1.77 -7.50,1.96 -8.38,5.75 -0.98,4.20 2.18,8.60 0.63,13.58 -2.29,7.34 -3.81,14.94 -6.55,22.14 -2.27,5.96 -6.66,11.90 -8.13,18.08 -0.68,2.86 1.06,8.62 -2.27,9.18 -6.32,1.04 -15.59,-12.95 -18.61,-17.17 -8.03,-11.25 1.29,-19.46 4.65,-30.89 1.32,-4.51 1.54,-9.09 3.98,-13.26 2.12,-3.62 7.61,-4.05 8.87,-6.80 2.05,-4.45 -9.98,-16.36 -12.18,-20.08 -2.28,-3.87 -4.36,-8.63 -6.39,-12.75 -4.03,-8.24 -3.73,-18.93 -6.04,-27.78 -2.10,-8.06 -1.19,-17.27 -7.75,-23.58 12.57,12.09 13.08,26.00 17.44,41.82 1.51,5.46 3.83,10.59 7.38,14.92 1.74,2.12 6.72,7.67 9.89,5.03 2.99,-2.49 -1.34,-4.52 -1.23,-7.29 0.13,-3.33 2.02,-1.67 4.46,-2.85 0.78,-3.26 -2.02,-5.89 -4.36,-8.29 z" id="path24" style="fill:#00a33d;stroke:#000000;stroke-width:0.69" />
+    <path d="m 348.90,476.17 c -3.78,5.21 -5.73,4.28 -10.09,1.41 -2.53,-1.66 -7.13,-7.62 -7.53,-1.41 -0.46,7.24 11.44,12.16 14.18,18.20 1.98,4.38 1.01,6.54 -2.64,9.66 -7.66,6.55 -18.45,22.67 -15.25,33.32 1.88,6.25 9.90,10.08 15.66,6.53 7.29,-4.49 12.26,-19.96 13.63,-27.89 1.00,-5.78 -5.31,-12.77 -0.20,-17.67 2.40,-2.30 8.04,-3.14 11.08,-5.02 4.08,-2.51 7.79,-5.42 12.53,-6.65 4.70,-1.22 9.92,-1.80 12.97,-5.83 -2.52,-0.44 -32.40,12.71 -26.29,0.49 0.89,-1.80 3.41,-2.93 3.04,-5.23 -0.44,-2.74 -3.91,-2.09 -2.26,-5.21 1.59,-3.02 6.39,-4.63 9.46,-5.37 0.88,-0.21 8.89,-3.13 8.16,-3.35 -5.39,-1.61 -14.89,2.29 -6.00,-5.88 13.92,-12.81 15.41,-29.62 14.10,-47.46 -0.56,-7.66 -2.54,-15.32 -3.96,-22.82 -0.88,-4.66 -3.62,-11.98 -9.56,-8.15 -5.39,3.48 -10.14,8.59 -14.46,13.31 -13.23,14.46 -25.67,39.11 -16.02,58.46 1.25,2.51 5.24,6.01 4.77,8.78 -2.16,-0.30 -11.29,-3.63 -10.81,-6.63 -0.85,5.09 4.71,8.55 7.00,12.37 2.52,4.21 1.19,8.33 -1.51,12.06 z" id="path32" style="fill:#16c14f" />
+    <path d="m 363.33,449.51 c 0.45,-1.22 3.33,-12.21 2.68,-12.35 -0.12,-0.02 -0.25,-0.05 -0.38,-0.07 0.05,-0.70 0.05,-1.45 -0.46,-1.79 -0.29,1.31 -2.19,4.26 -3.94,3.44 -1.90,-0.90 -0.83,-5.50 -0.23,-6.88 1.06,-2.46 5.76,-7.22 6.69,-2.21 0.49,-2.01 1.25,-3.89 1.68,-5.95 0.25,-1.23 0.85,-2.71 0.18,-3.73 -0.37,-0.58 -1.67,0.62 -1.39,-1.06 -0.85,1.18 -1.64,4.67 -3.72,3.94 -2.58,-0.89 -1.62,-5.39 -0.68,-6.99 1.60,-2.74 6.69,-3.99 6.94,0.35 0.56,-1.45 0.71,-2.98 1.16,-4.51 0.41,-1.43 1.36,-3.16 1.11,-4.67 -0.22,0.22 -0.66,0.35 -0.90,0.58 0.64,-3.53 -1.50,-0.86 -2.70,0.08 -1.94,1.53 -4.12,0.58 -3.72,-2.26 0.31,-2.25 2.45,-5.20 4.83,-5.56 1.77,-0.26 2.91,1.02 4.22,1.94 2.44,-0.89 2.45,-5.93 3.18,-7.98 0.85,-2.37 1.07,-4.27 0.92,-6.71 -0.13,-2.29 -0.51,-1.86 -2.31,-0.49 -4.99,3.77 -8.65,8.19 -12.52,13.11 -3.78,4.81 -7.22,9.90 -9.49,15.63 -3.19,8.04 -5.67,17.09 -4.23,25.75 0.65,3.94 1.82,10.69 5.56,12.71 4.30,2.31 5.96,0.00 7.54,-4.25 z" id="path34" style="fill:#07772d" />
+    <path d="m 381.29,449.44 c -2.19,2.56 -11.20,9.38 -12.44,2.25 -0.22,-1.27 -0.29,-5.49 1.32,-6.00 1.11,-0.35 1.90,1.39 2.95,1.60 1.62,0.32 2.42,-0.93 2.91,-2.34 0.72,-2.06 0.21,-9.94 -3.68,-8.09 -0.19,-2.63 -0.25,-7.65 1.54,-9.65 0.75,1.30 -0.21,3.29 0.79,4.58 1.43,1.84 2.95,0.45 3.71,-1.18 0.72,-1.55 0.45,-8.75 -2.80,-7.20 0.17,-2.16 -0.63,-7.85 2.46,-8.31 0.61,1.42 0.61,4.83 3.06,3.23 1.56,-1.02 1.77,-5.28 1.34,-6.92 -0.16,-0.66 -0.72,-1.78 -1.29,-2.19 -1.25,-0.91 -2.38,-0.37 -2.90,-2.27 -0.37,-1.38 0.34,-2.09 0.72,-3.27 1.08,-3.31 1.29,-6.83 2.55,-10.13 0.60,-1.58 2.36,-9.85 3.95,-5.09 2.55,7.62 4.56,14.43 5.17,22.44 0.53,6.88 0.50,12.81 -0.91,19.60 -0.54,2.59 -1.06,5.31 -2.08,7.77 -0.88,2.13 -1.85,4.53 -3.07,6.53 -0.91,1.50 -2.04,3.15 -3.33,4.66 z" id="path36" style="fill:#07772d" />
+    <g transform="rotate(-2.56,511.93,281.36)" id="g5780">
+      <path style="fill:#ffbf00;stroke:#000000;stroke-width:0.69" id="path38" d="m 429.04,356.40 c 1.46,-3.72 1.88,-5.53 2.61,-11.59 0.73,-6.06 -4.66,-5.01 -6.29,-1.60 -1.63,3.40 -1.84,4.78 -2.66,7.49 -0.68,2.26 -1.54,4.54 -1.05,6.48 1.09,4.31 5.53,3.97 7.40,-0.78 z" />
+      <circle cx="425.95" cy="349.46" r="0.86" id="circle42" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <ellipse cx="429.26" cy="348.63" rx="0.78" ry="0.95" id="ellipse44" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <circle cx="427.56" cy="345.76" r="0.95" id="circle46" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <ellipse cx="427.86" cy="353.11" rx="0.86" ry="1.04" id="ellipse48" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <ellipse cx="425.28" cy="354.98" rx="0.92" ry="0.82" id="ellipse50" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <path d="m 428.50,357.50 c 0,0.61 -0.54,1.11 -1.22,1.11 -0.67,0 -1.21,-0.50 -1.21,-1.11 0,-0.61 0.54,-1.11 1.21,-1.11 0.67,0 1.22,0.49 1.22,1.11 z" id="path52" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <circle cx="424.22" cy="352.43" r="0.88" id="circle54" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <ellipse cx="429.32" cy="343.03" rx="0.80" ry="1.03" id="ellipse56" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+      <ellipse cx="424.06" cy="357.87" rx="0.97" ry="0.95" id="ellipse58" style="fill:#ffff00;stroke:#ff7f00;stroke-width:0.69" />
+    </g>
+    <path style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.69;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" id="path38-0" d="m 422.23,344.55 c -2.49,5.01 -3.81,9.84 -4.05,13.22 -0.39,5.52 3.48,5.85 6.22,0.99 1.10,-1.97 1.79,-4.70 2.49,-7.45 0.58,-2.29 1.34,-4.60 0.76,-6.52 -1.28,-4.26 -4.12,-2.86 -5.42,-0.24 z" />
+    <path style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.69;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" id="path5890" d="m 340.41,338.09 c 1.21,-3.80 3.60,-9.21 6.24,-12.35 3.53,-4.19 6.63,-2.32 5.36,2.80 -0.54,2.19 -1.58,4.87 -2.64,7.50 -0.88,2.19 -1.64,4.50 -3.15,5.74 -3.34,2.76 -7.36,1.16 -5.80,-3.70 z" />
+    <path d="m 358.08,330.07 c -1.16,5.45 -3.30,10.13 -5.05,13.03 -2.85,4.73 -5.93,2.64 -5.14,-2.83 0.32,-2.22 1.37,-4.83 2.43,-7.47 0.88,-2.19 1.64,-4.50 3.15,-5.74 3.34,-2.76 5.35,-0.47 4.60,3.02 z" id="path5912" style="opacity:1;vector-effect:none;fill:#ffff00;fill-opacity:1;stroke:#000000;stroke-width:0.69;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" />
+    </g>
+</g></svg>

@@ -335,7 +335,6 @@ export type DiagramFigure = {
   id: string;
   numbered: { part: string; n: number }[];
   labels?: "numbers" | "names" | "blanks";
-  highlight?: string[];
   lang?: "az" | "ru" | "en";
   /** Names written beside the numbers in violet: the key on the answer sheet, a student's answer in their results. */
   answers?: Record<string, string>;

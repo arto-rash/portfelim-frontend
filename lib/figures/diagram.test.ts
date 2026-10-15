@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { loadDiagram, renderDiagram, setDiagramSource } from "./diagram";
+import { diagramOffset, diagramPartAt, loadDiagram, renderDiagram, setDiagramSource } from "./diagram";
 import { DIAGRAMS } from "./diagrams";
 import type { DiagramFigure } from "./types";
 
@@ -11,25 +11,27 @@ setDiagramSource({ svg: async (id) => readFileSync(path.join(ART, `${id}.svg`), 
 
 const all = (id: string): DiagramFigure => ({ v: 1, kind: "diagram", id, numbered: DIAGRAMS.find((d) => d.id === id)!.parts.map((p, i) => ({ part: p.id, n: i + 1 })) });
 
-test("every catalogue part is drawn, named in three languages and anchored on the drawing", () => {
+test("every catalogue part is named in three languages and anchored on its drawing", () => {
   const ids = new Set<string>();
   for (const d of DIAGRAMS) {
     assert.ok(!ids.has(d.id), `${d.id} twice`);
     ids.add(d.id);
     const svg = readFileSync(path.join(ART, `${d.id}.svg`), "utf8");
     assert.ok(!/<text\b/.test(svg), `${d.id}: the art has no text in it`);
-    const drawn = new Set([...svg.matchAll(/data-part="([a-z_]+)"/g)].map((m) => m[1]));
+    assert.ok(!/<script|\son[a-z]+=|javascript:|<image|<foreignObject/i.test(svg), `${d.id}: the art is shapes only`);
+    const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)!.map(Number);
+    assert.deepEqual([w, h], [d.width, d.height], `${d.id}: the catalogue has the drawing's size`);
     const parts = new Set<string>();
     for (const p of d.parts) {
       assert.ok(!parts.has(p.id), `${d.id}.${p.id} twice`);
       parts.add(p.id);
-      assert.ok(drawn.has(p.id), `${d.id}.${p.id} has no <g data-part> in the art`);
       for (const lang of ["az", "ru", "en"] as const) assert.ok(p.names[lang]?.trim(), `${d.id}.${p.id} has no ${lang} name`);
       assert.ok(/^[\p{Script=Cyrillic}\s().,-]+$/u.test(p.names.ru), `${d.id}.${p.id}: the Russian name is all Cyrillic`);
       const [x, y] = p.at;
       assert.ok(x > 0 && x < d.width && y > 0 && y < d.height, `${d.id}.${p.id} anchor off the drawing`);
     }
-    for (const id of drawn) assert.ok(parts.has(id), `${d.id}: <g data-part="${id}"> is not in the catalogue`);
+    // Parts are told apart by where they are: never two anchors nearly on one spot.
+    for (const a of d.parts) for (const b of d.parts) if (a !== b) assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) >= 10, `${d.id}: ${a.id} and ${b.id} too close`);
   }
 });
 
@@ -63,14 +65,19 @@ test("labels never overlap and their leader lines never cross", async () => {
   }
 });
 
-test("a diagram draws numbers, names in the test's language, boxes, answers and tints", async () => {
-  const fig: DiagramFigure = { v: 1, kind: "diagram", id: "heart", numbered: [{ part: "aorta", n: 1 }, { part: "left_ventricle", n: 2 }], highlight: ["aorta"], answers: { aorta: "Aorta" } };
+test("a diagram draws numbers, names in the test's language, boxes and answers", async () => {
+  const fig: DiagramFigure = { v: 1, kind: "diagram", id: "heart", numbered: [{ part: "aorta", n: 1 }, { part: "left_ventricle", n: 2 }], answers: { aorta: "Aorta" } };
   await loadDiagram(fig);
   const r = renderDiagram(fig)!;
-  assert.match(r.svg, /data-el="part:left_ventricle"/);
+  // The drawing's ids carry its name (two drawings on a page keep their own gradients).
+  assert.ok(!/id="(?!dg-heart-)/.test(r.svg.replace(/^<svg[^>]*>/, "")) && !/url\(#(?!dg-heart-)/.test(r.svg));
   assert.match(r.svg, />2<\/text>/);
   assert.match(r.svg, /fill="#4f36dd">Aorta</);
-  assert.match(r.svg, /stroke="#f97316"/);
+  // The editor's dots: one per part not numbered yet; a tap near a part finds it.
+  const hinted = renderDiagram({ ...fig, answers: undefined }, { hints: true })!.svg;
+  assert.equal([...hinted.matchAll(/<g data-el="part:/g)].length, 14 - 2);
+  assert.equal(diagramPartAt(fig, diagramOffset(fig) + 300, 188), "pulmonary_artery");
+  assert.equal(diagramPartAt(fig, 2, 2), null);
   assert.match(renderDiagram({ ...fig, labels: "names", lang: "ru", answers: undefined })!.svg, />Аорта</);
   assert.match(renderDiagram({ ...fig, labels: "blanks", answers: undefined })!.svg, /<rect [^>]*height="26"/);
   // Badges alone keep slim columns, so the drawing stays large on a phone.
