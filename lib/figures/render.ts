@@ -5,6 +5,7 @@ import { renderFraction } from "./fraction";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
+import { renderVenn } from "./venn";
 import { renderShape } from "./shape";
 import { renderSolid } from "./solid";
 import { renderStats } from "./stats";
@@ -38,6 +39,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderStats(figure);
     case "music":
       return renderMusic(figure);
+    case "venn":
+      return renderVenn(figure);
     default:
       return null;
   }

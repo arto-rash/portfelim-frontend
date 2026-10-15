@@ -1,6 +1,7 @@
 "use client";
 
 import { FigureView } from "@/components/figures/FigureView";
+import { VennAnswerView } from "@/components/figures/VennAnswerInput";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -331,9 +332,11 @@ function Results() {
                               <div className="mt-2 space-y-2 text-sm">
                                 <div>
                                   <p className="text-xs text-slate-500">{t("student_answer")}</p>
-                                  <p className="rounded bg-white px-2 py-1 text-slate-800">
-                                    {q.student_text || "–"}
-                                  </p>
+                                  {q.meta?.venn_input && q.figure?.kind === "venn" ? (
+                                    <VennAnswerView figure={q.figure} value={q.student_text} />
+                                  ) : (
+                                    <p className="rounded bg-white px-2 py-1 text-slate-800">{q.student_text || "–"}</p>
+                                  )}
                                 </div>
                                 <div>
                                   <p className="text-xs text-slate-500">{t("answer_key_label")}</p>

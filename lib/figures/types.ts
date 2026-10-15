@@ -303,7 +303,27 @@ export type MusicFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure;
+/**
+ * A Venn diagram (lib/figures/venn.ts): two or three sets as long ovals
+ * (room to write, for comparing two characters, two cells…) or circles (sets
+ * in maths); words or numbers written in the parts, parts shaded, a box for
+ * everything. Parts: "a", "b", "c" (only that set), "ab", "ac", "bc", "abc"
+ * (shared), "none" (outside them all).
+ */
+export type VennRegion = "a" | "b" | "c" | "ab" | "ac" | "bc" | "abc" | "none";
+export type VennFigure = {
+  v: 1;
+  kind: "venn";
+  sets: string[];
+  shape?: "oval" | "circle";
+  regions?: Partial<Record<VennRegion, string[]>>;
+  shade?: VennRegion[];
+  /** The box around everything, with its name ("Sinif", "U"); absent: no box. */
+  universe?: string;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

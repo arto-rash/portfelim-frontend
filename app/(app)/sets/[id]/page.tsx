@@ -34,6 +34,7 @@ import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import { FIGURE_ADD_BUTTON, FigureSlot } from "@/components/figures/FigureSlot";
 import { MusicAnswerInput } from "@/components/figures/MusicAnswerInput";
+import { parseVennAnswer, VennAnswerInput } from "@/components/figures/VennAnswerInput";
 
 type EditQ = {
   /**
@@ -101,6 +102,11 @@ function toApi(q: EditQ): Question {
     meta.music_input = q.figure.view;
     delete meta.accept;
   } else delete meta.music_input;
+  // Written into a Venn diagram's parts: only an open question on a Venn figure (the API words the model answer from the parts).
+  if (!(meta.venn_input && q.type === "open" && q.figure?.kind === "venn")) {
+    delete meta.venn_input;
+    delete meta.venn_key;
+  }
 
   return {
     id: q.id,
@@ -1106,7 +1112,30 @@ function Editor() {
                 />
               )}
 
-              {q.type === "open" && (
+              {/* A Venn figure: the student may write in each of its parts. */}
+              {q.type === "open" && q.figure?.kind === "venn" && (
+                <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-ink-secondary md:min-h-9">
+                  <input
+                    type="checkbox"
+                    checked={!!q.meta.venn_input}
+                    onChange={(e) => patchQuestion(i, { meta: { ...q.meta, venn_input: e.target.checked || undefined, venn_key: e.target.checked ? q.meta.venn_key : undefined } })}
+                    className="h-5 w-5 accent-brand-600"
+                  />
+                  {t("venn_answer_toggle")}
+                </label>
+              )}
+              {q.type === "open" && q.meta.venn_input && q.figure?.kind === "venn" && (
+                <div className="mt-2">
+                  <span className="block text-xs font-medium text-slate-500">{t("venn_answer_key")}</span>
+                  <VennAnswerInput
+                    figure={q.figure}
+                    value={q.meta.venn_key ? JSON.stringify(Object.fromEntries(Object.entries(q.meta.venn_key).map(([r, l]) => [r, (l ?? []).join("\n")]))) : ""}
+                    // Lines as typed (an Enter starts the next point); empty ones are dropped when saved.
+                    onChange={(v) => patchQuestion(i, { meta: { ...q.meta, venn_key: Object.fromEntries(Object.entries(parseVennAnswer(v)).map(([r, txt]) => [r, (txt ?? "").split("\n")])) } })}
+                  />
+                </div>
+              )}
+              {q.type === "open" && !(q.meta.venn_input && q.figure?.kind === "venn") && (
                 <div className="mt-3">
                   <label className="block text-xs font-medium text-slate-500">{t("model_answer_field")}</label>
                   <RichField

@@ -15,6 +15,7 @@ import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
 import { MAP_STARTER, MapEditor } from "./MapEditor";
 import { MUSIC_STARTER, MusicEditor } from "./MusicEditor";
+import { VENN_STARTER, VennEditor } from "./VennEditor";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
 import { SolidEditor } from "./SolidEditor";
@@ -50,10 +51,11 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
   ["fraction", FRACTION_STARTER],
   ["circuit", CIRCUIT_STARTER],
   ["music", MUSIC_STARTER],
+  ["venn", VENN_STARTER],
 ];
 
 /** The kinds as offered, by subject: geometry, then graphs and fractions, data, physics, the rest. */
-const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "physics", "circuit", "map", "music", "image"];
+const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "map", "music", "image"];
 
 export function FigureSlot({
   figure,
@@ -157,6 +159,8 @@ export function FigureSlot({
         <PhysicsEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={edit} />
+      ) : editing && figure.kind === "venn" ? (
+        <VennEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "music" ? (
         <MusicEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "map" ? (

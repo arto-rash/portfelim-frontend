@@ -146,6 +146,13 @@ export function ClassPlotIcon({ plot }: { plot: "histogram" | "polygon" | "ogive
 
 /** The kinds of figure, for the "+ Fiqur" picker: what each one draws. */
 export const FigureKindIcon: Record<string, () => React.ReactElement> = {
+  venn: () => (
+    <Svg>
+      <ellipse cx="9" cy="12" rx="6.5" ry="5.5" />
+      <ellipse cx="15" cy="12" rx="6.5" ry="5.5" />
+      <path d="M12 7.6C13.4 8.7 14 10.3 14 12S13.4 15.3 12 16.4C10.6 15.3 10 13.7 10 12S10.6 8.7 12 7.6Z" fill="currentColor" fillOpacity={0.35} stroke="none" />
+    </Svg>
+  ),
   music: () => (
     <Svg>
       <path d="M2 7H22M2 10.5H22M2 14H22M2 17.5H22" strokeWidth={0.9} />
@@ -419,6 +426,35 @@ export const MusicIcon: Record<string, () => React.ReactElement> = {
       <rect x="6" y="3.5" width="12" height="17" rx="2.5" strokeDasharray="2.5 2" strokeWidth={1.5} />
       <path d="M10 9.5C10 7 14 7 14 9.5C14 11.5 12 11.5 12 13.5" strokeWidth={1.6} />
       <circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+};
+
+/** Venn diagrams: two or three sets, long ovals or circles. */
+export const VennIcon: Record<string, () => React.ReactElement> = {
+  two: () => (
+    <Svg>
+      <ellipse cx="9" cy="12" rx="6.5" ry="5.5" />
+      <ellipse cx="15" cy="12" rx="6.5" ry="5.5" />
+    </Svg>
+  ),
+  three: () => (
+    <Svg>
+      <circle cx="9" cy="9.5" r="5" />
+      <circle cx="15" cy="9.5" r="5" />
+      <circle cx="12" cy="15" r="5" />
+    </Svg>
+  ),
+  oval: () => (
+    <Svg>
+      <ellipse cx="8.5" cy="12" rx="7" ry="4.6" />
+      <ellipse cx="15.5" cy="12" rx="7" ry="4.6" />
+    </Svg>
+  ),
+  circle: () => (
+    <Svg>
+      <circle cx="9" cy="12" r="6" />
+      <circle cx="15" cy="12" r="6" />
     </Svg>
   ),
 };

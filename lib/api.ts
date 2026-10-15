@@ -218,6 +218,10 @@ export type QuestionMeta = {
   ambiguous?: string[];
   /** A fill-in answered by writing notes on its music figure (the key is notes: "G4", "C4+E4+G4", "5:3"). */
   music_input?: "stave" | "piano" | "guitar";
+  /** An open question answered in the parts of its Venn figure (the answer: {"a": "…", "ab": "…"} as text). */
+  venn_input?: boolean;
+  /** …and the model answer, part by part. */
+  venn_key?: Partial<Record<"a" | "b" | "c" | "ab" | "ac" | "bc" | "abc" | "none", string[]>>;
 };
 
 export type Question = {
@@ -500,6 +504,7 @@ export type StudentSubmissionDetail = {
     is_correct: boolean | null;
     awarded: number | null;
     feedback?: string | null;
+    meta?: QuestionMeta | null;
   }[];
 };
 
@@ -579,6 +584,8 @@ export type PublicQuestion = {
   matrix?: boolean;
   /** fill_blank answered by writing notes on the question's own stave, piano or guitar */
   music_input?: "stave" | "piano" | "guitar" | null;
+  /** open question answered in the parts of its Venn figure */
+  venn_input?: boolean;
 };
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
