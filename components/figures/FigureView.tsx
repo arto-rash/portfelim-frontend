@@ -5,6 +5,7 @@ import { figurePictureUrl } from "@/lib/api";
 import { ExploreFigure } from "./ExploreFigure";
 import { ZoomableMap } from "./ZoomableMap";
 import { loadMap, mapReady } from "@/lib/figures/map";
+import { diagramReady, loadDiagram } from "@/lib/figures/diagram";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -18,24 +19,25 @@ import type { Figure } from "@/lib/figures/types";
  * safe to inject.
  */
 export function FigureView({ figure, className = "", interactive = false }: { figure: Figure | null | undefined; className?: string; interactive?: boolean }) {
-  // A map draws once its data has arrived (fetched once, then shared by every map on the page).
+  // A map or a diagram draws once its data has arrived (fetched once, then shared by every figure on the page).
   const [loaded, setLoaded] = useState(0);
-  const waiting = figure?.kind === "map" && !mapReady(figure);
+  const waiting = (figure?.kind === "map" && !mapReady(figure)) || (figure?.kind === "diagram" && !diagramReady(figure));
   useEffect(() => {
-    if (figure?.kind !== "map" || mapReady(figure)) return;
+    if (!figure || !waiting) return;
     let live = true;
-    loadMap(figure).then(
+    (figure.kind === "map" ? loadMap(figure) : figure.kind === "diagram" ? loadDiagram(figure) : Promise.resolve()).then(
       () => live && setLoaded((n) => n + 1),
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [figure]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` redraws a map whose data just arrived
+  }, [figure, waiting]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` redraws a map or diagram whose data just arrived
   const rendered = useMemo(() => (figure && figure.kind !== "image" ? renderFigure(figure) : null), [figure, loaded]);
   // A caller's own width wins over the default (two max-widths would race in the CSS).
-  const width = className.includes("max-w-") ? "" : "max-w-[480px]";
+  // A library diagram has small parts to tell apart: it may be wider.
+  const width = className.includes("max-w-") ? "" : figure?.kind === "diagram" ? "max-w-[640px]" : "max-w-[480px]";
 
   // A picture: our copy, at most as wide as a graph, with its small credit (the site it came from, or author · license).
   if (figure?.kind === "image") {
@@ -66,7 +68,7 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
     );
   }
 
-  if (waiting) return <div data-figure="map" aria-busy="true" className={`${width} aspect-[2/1] animate-pulse rounded-lg border border-line bg-slate-50 ${className}`} />;
+  if (waiting) return <div data-figure={figure?.kind} aria-busy="true" className={`${width} ${figure?.kind === "diagram" ? "aspect-[4/3]" : "aspect-[2/1]"} animate-pulse rounded-lg border border-line bg-slate-50 ${className}`} />;
 
   if (!rendered) return null;
 

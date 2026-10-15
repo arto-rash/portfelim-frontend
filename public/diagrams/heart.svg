@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <defs>
+    <radialGradient id="h-muscle" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="#ec958d"/><stop offset="0.6" stop-color="#d4675f"/><stop offset="1" stop-color="#b9504a"/></radialGradient>
+    <linearGradient id="h-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9463f"/><stop offset="0.45" stop-color="#f27a72"/><stop offset="1" stop-color="#c93b34"/></linearGradient>
+    <linearGradient id="h-redv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9463f"/><stop offset="0.45" stop-color="#f27a72"/><stop offset="1" stop-color="#c93b34"/></linearGradient>
+    <linearGradient id="h-blue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f6fb8"/><stop offset="0.45" stop-color="#78a5e0"/><stop offset="1" stop-color="#3966ad"/></linearGradient>
+    <linearGradient id="h-bluev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6fb8"/><stop offset="0.45" stop-color="#78a5e0"/><stop offset="1" stop-color="#3966ad"/></linearGradient>
+    <radialGradient id="h-cav-r" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#bcd5f3"/><stop offset="1" stop-color="#8fb3e3"/></radialGradient>
+    <radialGradient id="h-cav-l" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#fbc2bd"/><stop offset="1" stop-color="#ef9d97"/></radialGradient>
+  </defs>
+
+  <!-- Great vessels, behind the heart -->
+  <g data-part="pulmonary_artery">
+    <path d="M246 222 C244 176 248 146 262 126 C274 110 292 102 312 102 L476 96 L478 126 L322 132 C302 133 292 142 290 160 L288 222 Z" fill="url(#h-blue)" stroke="#29508f" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M258 134 C234 122 196 116 132 116 L132 144 C184 144 220 148 250 160 Z" fill="url(#h-bluev)" stroke="#29508f" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="477" cy="111" rx="6" ry="15" fill="#a9c6ee" stroke="#29508f" stroke-width="1.4"/>
+    <ellipse cx="132" cy="130" rx="6" ry="14" fill="#a9c6ee" stroke="#29508f" stroke-width="1.4"/>
+  </g>
+  <g data-part="superior_vena_cava">
+    <path d="M182 34 L224 34 L228 196 L180 200 Z" fill="url(#h-blue)" stroke="#29508f" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="203" cy="34" rx="21" ry="7" fill="#a9c6ee" stroke="#29508f" stroke-width="1.6"/>
+    <path d="M194 46 L196 190" stroke="#fff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g data-part="inferior_vena_cava">
+    <path d="M176 268 L218 276 L214 380 L172 380 Z" fill="url(#h-blue)" stroke="#29508f" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="193" cy="380" rx="21" ry="7" fill="#a9c6ee" stroke="#29508f" stroke-width="1.6"/>
+  </g>
+  <g data-part="pulmonary_veins">
+    <path d="M430 206 L522 192 L525 220 L438 234 Z" fill="url(#h-redv)" stroke="#952823" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M436 246 L527 248 L525 276 L432 272 Z" fill="url(#h-redv)" stroke="#952823" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="523" cy="206" rx="6" ry="14" fill="#f8b1ac" stroke="#952823" stroke-width="1.4"/>
+    <ellipse cx="526" cy="262" rx="6" ry="14" fill="#f8b1ac" stroke="#952823" stroke-width="1.4"/>
+  </g>
+  <g data-part="aorta">
+    <path d="M300 226 C298 170 296 118 312 88 C330 56 376 48 404 70 C430 90 432 132 430 178 L396 178 C398 140 398 108 386 96 C372 84 352 88 344 104 C336 122 338 172 340 226 Z" fill="url(#h-red)" stroke="#952823" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M330 76 L322 30 M357 64 L357 22 M386 68 L398 28" stroke="#952823" stroke-width="17" stroke-linecap="round" fill="none"/>
+    <path d="M330 76 L322 30 M357 64 L357 22 M386 68 L398 28" stroke="#ef6c64" stroke-width="12.5" stroke-linecap="round" fill="none"/>
+    <path d="M318 200 C314 150 316 116 328 96" stroke="#fff" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="413" cy="178" rx="17" ry="6" fill="#f8b1ac" stroke="#952823" stroke-width="1.4"/>
+  </g>
+
+  <!-- The heart's muscle wall: tilted, the apex down and to the right -->
+  <path d="M166 204 C138 246 144 306 182 346 C222 390 286 424 352 444 C374 424 422 380 446 322 C468 264 460 216 430 194 C402 174 362 178 334 190 L304 198 L272 188 C240 176 192 174 166 204 Z" fill="url(#h-muscle)" stroke="#82302b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M184 214 C166 246 170 290 196 322" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Chambers: blood without oxygen on the right side (blue), with oxygen on the left (red) -->
+  <g data-part="right_atrium">
+    <path d="M186 214 C168 238 168 272 190 292 C214 302 252 298 274 288 C278 264 280 232 276 208 C250 196 208 196 186 214 Z" fill="url(#h-cav-r)" stroke="#35599a" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g data-part="left_atrium">
+    <path d="M332 210 C358 196 400 194 422 212 C440 228 440 260 426 282 C398 292 362 292 332 284 C328 260 328 234 332 210 Z" fill="url(#h-cav-l)" stroke="#9f322c" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g data-part="right_ventricle">
+    <path d="M198 314 C230 306 266 306 288 312 C292 352 294 386 300 414 C262 398 220 362 198 314 Z" fill="url(#h-cav-r)" stroke="#35599a" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g data-part="left_ventricle">
+    <path d="M324 312 C356 304 398 304 424 312 C422 352 394 394 352 426 C338 416 326 402 322 388 C320 362 320 336 324 312 Z" fill="url(#h-cav-l)" stroke="#9f322c" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g data-part="septum">
+    <path d="M288 200 C302 198 318 198 330 202 C326 242 324 274 322 302 C320 342 322 372 328 402 C320 414 308 416 302 414 C296 382 292 342 290 302 C290 270 288 234 288 200 Z" fill="#b5463f" stroke="#82302b" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M300 214 C304 260 304 330 310 396" stroke="#fff" stroke-opacity="0.18" stroke-width="3" fill="none"/>
+  </g>
+
+  <!-- Valves: leaflets, with the cords that hold them -->
+  <g data-part="tricuspid_valve">
+    <path d="M204 300 C212 318 226 318 232 300 Z M234 300 C242 320 256 320 262 300 Z M262 300 C267 314 276 314 278 300 Z" fill="#fff6dd" stroke="#b08636" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M218 314 L232 352 M248 316 L240 354 M270 310 L262 350" stroke="#f3e2b8" stroke-width="1.2"/>
+  </g>
+  <g data-part="mitral_valve">
+    <path d="M336 302 C344 328 368 330 376 302 Z M378 302 C386 326 408 326 416 302 Z" fill="#fff6dd" stroke="#b08636" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M356 324 L366 366 M398 322 L386 366" stroke="#f3e2b8" stroke-width="1.2"/>
+  </g>
+
+  <!-- Which way the blood goes (not parts): down the upper vein, up the lower one -->
+  <g fill="#ffffff" fill-opacity="0.9" stroke="none">
+    <path d="M194 120 l18 0 l-9 15 z"/>
+    <path d="M186 352 l18 0 l-9 -15 z"/>
+  </g>
+</svg>

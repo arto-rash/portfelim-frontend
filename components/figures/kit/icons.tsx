@@ -146,6 +146,15 @@ export function ClassPlotIcon({ plot }: { plot: "histogram" | "polygon" | "ogive
 
 /** The kinds of figure, for the "+ Fiqur" picker: what each one draws. */
 export const FigureKindIcon: Record<string, () => React.ReactElement> = {
+  // A drawing with a leader line to a numbered badge: a labelled diagram.
+  diagram: () => (
+    <Svg>
+      <path d="M6 5C9 3.5 12 5 11.5 9C14.5 9.5 14 14 11 15.5C10 19 5.5 19.5 4.5 15.5C2 13.5 3 9.5 5.5 9C4.5 7.5 5 6 6 5Z" />
+      <circle cx="9" cy="11" r="1" fill="currentColor" stroke="none" />
+      <path d="M9 11H16.5" strokeWidth={1.2} />
+      <circle cx="19" cy="11" r="2.6" />
+    </Svg>
+  ),
   venn: () => (
     <Svg>
       <ellipse cx="9" cy="12" rx="6.5" ry="5.5" />

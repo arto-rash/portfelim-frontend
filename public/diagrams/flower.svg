@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <defs>
+    <linearGradient id="f-petal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c5"/><stop offset="1" stop-color="#e2729f"/></linearGradient>
+    <linearGradient id="f-petal2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c5"/><stop offset="1" stop-color="#e2729f"/></linearGradient>
+    <linearGradient id="f-green" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f9f3e"/><stop offset="0.5" stop-color="#86c25e"/><stop offset="1" stop-color="#579338"/></linearGradient>
+    <radialGradient id="f-ovary" cx="0.45" cy="0.4" r="0.7"><stop offset="0" stop-color="#cfe9a8"/><stop offset="1" stop-color="#9cc96b"/></radialGradient>
+    <radialGradient id="f-anther" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f0b72e"/></radialGradient>
+  </defs>
+
+  <!-- Stalk and the swollen top it ends in -->
+  <g data-part="pedicel">
+    <path d="M286 352 C284 380 282 410 280 452 L320 452 C318 410 316 380 314 352 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M296 362 L292 446" stroke="#fff" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g data-part="receptacle">
+    <path d="M246 330 C258 312 342 312 354 330 C350 350 330 362 300 362 C270 362 250 350 246 330 Z" fill="#8cc463" stroke="#3f7224" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+  <!-- The petals behind, seen through the cut (part of the same whorl) -->
+  <g data-part="petal">
+    <path d="M262 318 C226 270 214 200 236 150 C252 116 286 108 300 140 C314 108 348 116 364 150 C386 200 374 270 338 318 Z" fill="#fbd0e1" stroke="#d58aac" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M300 146 L300 300 M252 170 C262 220 276 270 286 312 M348 170 C338 220 324 270 314 312" stroke="#f2b3cc" stroke-width="1.5" fill="none"/>
+  </g>
+  <!-- Sepals: the green cup under the petals -->
+  <g data-part="sepal">
+    <path d="M252 334 C224 336 196 324 182 300 C176 290 186 284 196 290 C216 302 236 310 256 316 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M348 334 C376 336 404 324 418 300 C424 290 414 284 404 290 C384 302 364 310 344 316 Z" fill="url(#f-green)" stroke="#3f7224" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <!-- Petals, cut through: one on each side -->
+  <g data-part="petal">
+    <path d="M254 320 C214 300 150 276 112 210 C96 182 104 150 134 152 C176 156 226 214 262 300 Z" fill="url(#f-petal)" stroke="#b44a78" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M346 320 C386 300 450 276 488 210 C504 182 496 150 466 152 C424 156 374 214 338 300 Z" fill="url(#f-petal2)" stroke="#b44a78" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M144 172 C170 196 210 242 244 296 M456 172 C430 196 390 242 356 296" stroke="#fff" stroke-opacity="0.35" stroke-width="2.5" fill="none"/>
+  </g>
+
+  <!-- Stamens: a stalk (filament) with the pollen sac (anther) on top -->
+  <g data-part="filament">
+    <path d="M266 318 C254 270 236 230 222 180" stroke="#e8d27a" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M334 318 C346 270 364 230 378 180" stroke="#e8d27a" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M276 316 C270 280 262 250 256 214" stroke="#e8d27a" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M324 316 C330 280 338 250 344 214" stroke="#e8d27a" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g data-part="anther">
+    <ellipse cx="220" cy="170" rx="11" ry="17" transform="rotate(-18 220 170)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
+    <ellipse cx="380" cy="170" rx="11" ry="17" transform="rotate(18 380 170)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
+    <ellipse cx="255" cy="204" rx="9.5" ry="15" transform="rotate(-10 255 204)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
+    <ellipse cx="345" cy="204" rx="9.5" ry="15" transform="rotate(10 345 204)" fill="url(#f-anther)" stroke="#b07f12" stroke-width="1.4"/>
+  </g>
+  <g data-part="pollen" fill="#f2c234" stroke="#b07f12" stroke-width="0.8">
+    <circle cx="200" cy="150" r="3"/><circle cx="208" cy="140" r="2.5"/><circle cx="194" cy="162" r="2.5"/>
+    <circle cx="400" cy="150" r="3"/><circle cx="392" cy="140" r="2.5"/><circle cx="406" cy="162" r="2.5"/>
+  </g>
+
+  <!-- Pistil: the sticky top (stigma), the neck (style), the swollen base (ovary) with the ovules inside -->
+  <g data-part="ovary">
+    <path d="M300 238 C328 240 344 266 342 292 C340 314 324 328 300 328 C276 328 260 314 258 292 C256 266 272 240 300 238 Z" fill="url(#f-ovary)" stroke="#557d2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M276 262 C270 276 270 292 274 304" stroke="#fff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+  <g data-part="ovule" fill="#fff5cf" stroke="#b39a46" stroke-width="1.1">
+    <ellipse cx="290" cy="270" rx="7" ry="9"/><ellipse cx="310" cy="270" rx="7" ry="9"/>
+    <ellipse cx="290" cy="296" rx="7" ry="9"/><ellipse cx="310" cy="296" rx="7" ry="9"/>
+  </g>
+  <g data-part="style">
+    <path d="M292 240 C292 200 294 160 294 128 L306 128 C306 160 308 200 308 240 Z" fill="#b8dc8a" stroke="#557d2e" stroke-width="1.4" stroke-linejoin="round"/>
+  </g>
+  <g data-part="stigma">
+    <path d="M300 96 C318 96 330 106 328 118 C326 128 314 132 300 132 C286 132 274 128 272 118 C270 106 282 96 300 96 Z" fill="#d6e46a" stroke="#7d8a1f" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M284 104 L286 110 M296 100 L296 106 M308 100 L307 106 M318 104 L316 110" stroke="#9aa82a" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+</svg>

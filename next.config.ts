@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // of the bundle and the files in the deployment.
   serverExternalPackages: ["@resvg/resvg-js"],
   outputFileTracingIncludes: {
-    "/api/figure": ["./lib/figures/fonts/**/*", "./public/maps/**/*"],
+    "/api/figure": ["./lib/figures/fonts/**/*", "./public/maps/**/*", "./public/diagrams/**/*"],
   },
   async redirects() {
     return [

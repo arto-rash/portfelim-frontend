@@ -323,7 +323,26 @@ export type VennFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure;
+/**
+ * A labelled diagram from the library (lib/figures/diagrams.ts): the heart,
+ * the eye, a flower… Parts are numbered (or named, or given an empty box to
+ * write in) with leader lines; some can be tinted. Nothing on it names what
+ * is asked: numbers or boxes when the names are the answer.
+ */
+export type DiagramFigure = {
+  v: 1;
+  kind: "diagram";
+  id: string;
+  numbered: { part: string; n: number }[];
+  labels?: "numbers" | "names" | "blanks";
+  highlight?: string[];
+  lang?: "az" | "ru" | "en";
+  /** Names written beside the numbers in violet: the key on the answer sheet, a student's answer in their results. */
+  answers?: Record<string, string>;
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

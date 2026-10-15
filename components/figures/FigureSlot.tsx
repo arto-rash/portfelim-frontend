@@ -16,6 +16,7 @@ import { GraphEditor } from "./GraphEditor";
 import { MAP_STARTER, MapEditor } from "./MapEditor";
 import { MUSIC_STARTER, MusicEditor } from "./MusicEditor";
 import { VENN_STARTER, VennEditor } from "./VennEditor";
+import { DIAGRAM_STARTER, DiagramEditor } from "./DiagramEditor";
 import { ImagePicker } from "./ImagePicker";
 import { ShapeEditor } from "./ShapeEditor";
 import { SolidEditor } from "./SolidEditor";
@@ -55,7 +56,7 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
 ];
 
 /** The kinds as offered, by subject: geometry, then graphs and fractions, data, physics, the rest. */
-const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "map", "music", "image"];
+const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "diagram", "map", "music", "image"];
 
 export function FigureSlot({
   figure,
@@ -91,6 +92,8 @@ export function FigureSlot({
     // Place names in the teacher's language.
     else if (kind === "map") onChange({ ...structuredClone(MAP_STARTER), ...(lang !== "az" ? { lang } : {}) });
     // Note names in the teacher's language (do re mi; до ре ми).
+    // Part names in the teacher's language.
+    else if (kind === "diagram") onChange({ ...structuredClone(DIAGRAM_STARTER), ...(lang !== "az" ? { lang } : {}) });
     else if (kind === "music") onChange({ ...structuredClone(MUSIC_STARTER), ...(lang !== "az" ? { lang } : {}) });
     else onChange(structuredClone(STARTERS.find(([k]) => k === kind)![1]));
     setEditing(true);
@@ -163,6 +166,8 @@ export function FigureSlot({
         <VennEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "music" ? (
         <MusicEditor figure={figure} onChange={edit} />
+      ) : editing && figure.kind === "diagram" ? (
+        <DiagramEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "map" ? (
         <MapEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "image" ? (

@@ -4,6 +4,8 @@ import { Resvg } from "@resvg/resvg-js";
 import { generalPosition } from "@/lib/figures/construction";
 import { resolveCurves } from "@/lib/figures/curves";
 import { loadMap, setMapSource } from "@/lib/figures/map";
+import { loadDiagram, setDiagramSource } from "@/lib/figures/diagram";
+import { diagramDef } from "@/lib/figures/diagrams";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -34,6 +36,15 @@ const MAPS = path.join(process.cwd(), "public/maps");
 setMapSource({
   json: async (file) => JSON.parse(await readFile(path.join(MAPS, file), "utf8")),
   tile: async (file) => `data:image/jpeg;base64,${(await readFile(path.join(MAPS, "relief", file))).toString("base64")}`,
+});
+
+/** Diagram art from disk, by catalogue id only (never a path from the request). */
+const DIAGRAMS = path.join(process.cwd(), "public/diagrams");
+setDiagramSource({
+  svg: async (id) => {
+    if (!diagramDef(id)) throw new Error(`Unknown diagram ${id}`);
+    return readFile(path.join(DIAGRAMS, `${id}.svg`), "utf8");
+  },
 });
 
 function problem(status: number, message: string) {
@@ -87,6 +98,13 @@ export async function POST(request: Request) {
       await loadMap(figure);
     } catch {
       return problem(422, "Unknown map area");
+    }
+  }
+  if (figure.kind === "diagram") {
+    try {
+      await loadDiagram(figure);
+    } catch {
+      return problem(422, "Unknown diagram");
     }
   }
 

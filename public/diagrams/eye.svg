@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <defs>
+    <radialGradient id="e-vitreous" cx="0.45" cy="0.42" r="0.65"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3f1f8"/></radialGradient>
+    <radialGradient id="e-iris" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#7fb4d6"/><stop offset="1" stop-color="#3f7fac"/></radialGradient>
+    <linearGradient id="e-lens" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d7eefb"/><stop offset="0.5" stop-color="#f6fcff"/><stop offset="1" stop-color="#cfe8f7"/></linearGradient>
+    <linearGradient id="e-nerve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d36a"/><stop offset="0.5" stop-color="#fbe7a2"/><stop offset="1" stop-color="#e9c04f"/></linearGradient>
+    <linearGradient id="e-muscle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9786b"/><stop offset="0.5" stop-color="#ee9a8d"/><stop offset="1" stop-color="#c9665a"/></linearGradient>
+  </defs>
+
+  <!-- Muscles that turn the eye (outside the white) -->
+  <g data-part="eye_muscle">
+    <path d="M330 92 C380 70 450 64 520 70 L522 98 C452 96 392 104 346 122 Z" fill="url(#e-muscle)" stroke="#9c4438" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M330 368 C380 390 450 396 520 390 L522 362 C452 364 392 356 346 338 Z" fill="url(#e-muscle)" stroke="#9c4438" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M360 96 L500 82 M360 364 L500 378" stroke="#fff" stroke-opacity="0.3" stroke-width="3"/>
+  </g>
+  <!-- Optic nerve, leaving at the back -->
+  <g data-part="optic_nerve">
+    <path d="M436 206 C470 206 510 200 566 196 L566 262 C510 258 470 254 436 254 Z" fill="url(#e-nerve)" stroke="#a6801f" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M450 218 C490 216 530 212 560 210 M450 230 C490 230 530 228 560 228 M450 242 C490 244 530 244 560 246" stroke="#c9a23a" stroke-width="1" fill="none" stroke-opacity="0.7"/>
+  </g>
+
+  <!-- The white (sclera), the dark layer under it (choroid), the light-sensing layer (retina) -->
+  <g data-part="sclera">
+    <path d="M196 116 C236 76 300 62 356 74 C432 92 474 160 474 230 C474 300 432 368 356 386 C300 398 236 384 196 344 C210 312 214 268 214 230 C214 192 210 148 196 116 Z" fill="#fbfaf6" stroke="#8a8378" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g data-part="choroid">
+    <path d="M212 132 C248 100 302 88 352 98 C420 114 456 172 456 230 C456 288 420 346 352 362 C302 372 248 360 212 328 C224 298 228 264 228 230 C228 196 224 162 212 132 Z" fill="#a8574b" stroke="#7c3a30" stroke-width="1.4" stroke-linejoin="round"/>
+  </g>
+  <g data-part="retina">
+    <path d="M222 144 C256 116 304 106 350 114 C410 128 442 180 442 230 C442 280 410 332 350 346 C304 354 256 344 222 316 C234 290 238 260 238 230 C238 200 234 170 222 144 Z" fill="#f3b49b" stroke="#c9775e" stroke-width="1.3" stroke-linejoin="round"/>
+  </g>
+  <g data-part="vitreous_body">
+    <path d="M230 154 C262 128 306 120 348 126 C402 138 430 184 430 230 C430 276 402 322 348 334 C306 340 262 332 230 306 C242 282 246 256 246 230 C246 204 242 178 230 154 Z" fill="url(#e-vitreous)" stroke="#bcd8e6" stroke-width="1"/>
+  </g>
+  <!-- Where the nerve leaves (no light cells), and the spot of sharpest sight -->
+  <g data-part="blind_spot">
+    <path d="M428 212 C440 216 444 244 428 248 C434 238 434 222 428 212 Z" fill="#f5d977" stroke="#a6801f" stroke-width="1.2"/>
+  </g>
+  <g data-part="yellow_spot">
+    <ellipse cx="438" cy="186" rx="7" ry="11" fill="#f7d54a" stroke="#b8901c" stroke-width="1.2"/>
+  </g>
+
+  <!-- Front of the eye -->
+  <g data-part="aqueous_humor">
+    <path d="M168 168 C150 196 146 264 168 292 C176 270 178 252 178 230 C178 208 176 190 168 168 Z" fill="#e8f6fd" stroke="#a9d3e9" stroke-width="1"/>
+    <path d="M158 206 C156 222 156 238 158 254" stroke="#cbe7f5" stroke-width="2" fill="none"/>
+  </g>
+  <g data-part="cornea">
+    <path d="M196 116 C168 140 148 180 146 230 C148 280 168 320 196 344 C176 316 160 278 158 230 C160 182 176 144 196 116 Z" fill="#cfeaf8" stroke="#6aa7c7" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M170 160 C160 180 156 202 156 224" stroke="#fff" stroke-width="3" stroke-opacity="0.8" fill="none" stroke-linecap="round"/>
+  </g>
+  <g data-part="ciliary_body">
+    <path d="M204 130 C214 146 220 158 222 170 L212 172 C206 160 200 148 196 138 Z" fill="#8e4a3f" stroke="#64302a" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M204 330 C214 314 220 302 222 290 L212 288 C206 300 200 312 196 322 Z" fill="#8e4a3f" stroke="#64302a" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M214 170 L208 184 M214 290 L208 276" stroke="#c9b9a8" stroke-width="1" />
+  </g>
+  <g data-part="iris">
+    <path d="M178 160 L190 160 L192 206 L180 206 Z" fill="url(#e-iris)" stroke="#2b5d82" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M178 300 L190 300 L192 254 L180 254 Z" fill="url(#e-iris)" stroke="#2b5d82" stroke-width="1.3" stroke-linejoin="round"/>
+  </g>
+  <g data-part="pupil">
+    <path d="M180 206 L192 206 L192 254 L180 254 Z" fill="#20303c" fill-opacity="0.07"/>
+  </g>
+  <g data-part="lens">
+    <path d="M206 186 C224 194 232 212 232 230 C232 248 224 266 206 274 C190 266 184 248 184 230 C184 212 190 194 206 186 Z" fill="url(#e-lens)" stroke="#7fb3d1" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M200 200 C194 212 192 222 192 232" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Light coming in, focused on the retina (not a part) -->
+  <g stroke="#f2b33d" stroke-width="1.6" stroke-dasharray="6 4" fill="none" stroke-opacity="0.85">
+    <path d="M40 196 L188 214 L438 186"/>
+    <path d="M40 264 L188 246 L438 186"/>
+  </g>
+</svg>
