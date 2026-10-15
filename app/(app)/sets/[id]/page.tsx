@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, SearchX, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { azOrdinal } from "@/lib/oneBox";
 import {
   api,
@@ -21,6 +21,7 @@ import { useAuth } from "@/lib/auth";
 import { useChoice, useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { NotFoundView } from "@/components/NotFoundView";
 import { controlCompactClasses, Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
@@ -598,7 +599,7 @@ function Editor() {
         {failure === "failed" ? (
           <EmptyState icon={CloudOff} title={t("set_load_failed")} description={t("set_load_failed_hint")} action={{ label: t("retry"), onClick: () => { setLoading(true); void load(); } }} />
         ) : (
-          <EmptyState icon={SearchX} title={t("set_not_found")} description={t("set_not_found_hint")} action={{ label: t("back_to_exams"), href: "/exams" }} />
+          <NotFoundView title={t("set_not_found")} body={t("set_not_found_hint")} action={{ label: t("back_to_exams"), href: "/exams" }} />
         )}
       </div>
     );

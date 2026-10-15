@@ -8,11 +8,11 @@ import { VennAnswerInput } from "@/components/figures/VennAnswerInput";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Clock, SearchX } from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 import { api, ApiError, type Integrity, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { deviceId, enterFullscreen, loadAttempt, saveAttempt, useIntegrity } from "@/lib/quizIntegrity";
 import { Content } from "@/components/Content";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { NotFoundView } from "@/components/NotFoundView";
 import { CodeLanguage, useCodeLanguages } from "@/components/CodeLanguage";
 import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -215,9 +215,7 @@ export default function StudentQuizPage() {
 
   if (missing) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10">
-        <EmptyState icon={SearchX} title={t("quiz_not_found")} description={t("quiz_not_found_hint")} action={{ label: t("quiz_enter_code"), href: "/quiz" }} />
-      </div>
+      <NotFoundView title={t("quiz_not_found")} body={t("quiz_not_found_hint")} action={{ label: t("quiz_enter_code"), href: "/quiz" }} />
     );
   }
 
