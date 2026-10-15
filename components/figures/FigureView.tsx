@@ -5,7 +5,9 @@ import { figurePictureUrl } from "@/lib/api";
 import { ExploreFigure } from "./ExploreFigure";
 import { ZoomableMap } from "./ZoomableMap";
 import { loadMap, mapReady } from "@/lib/figures/map";
-import { diagramReady, loadDiagram } from "@/lib/figures/diagram";
+import { diagramReady, loadDiagram, renderDiagram } from "@/lib/figures/diagram";
+import { diagramDef } from "@/lib/figures/diagrams";
+import type { DiagramFigure } from "@/lib/figures/types";
 import { renderFigure } from "@/lib/figures/render";
 import type { Figure } from "@/lib/figures/types";
 
@@ -80,11 +82,54 @@ export function FigureView({ figure, className = "", interactive = false }: { fi
     return <ExploreFigure figure={figure} className={className} />;
   }
 
+  if (figure?.kind === "diagram" && (figure.labels === "names" || figure.labels === "blanks" || Object.keys(figure.answers ?? {}).length)) {
+    return <WordyDiagram figure={figure} svg={rendered.svg} className={`${width} ${className}`} />;
+  }
+
   return (
     <div
       data-figure={figure?.kind}
       className={`${width} overflow-hidden rounded-lg border border-line [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${className}`}
       dangerouslySetInnerHTML={{ __html: rendered.svg }}
     />
+  );
+}
+
+/**
+ * A diagram with words beside its parts (names, boxes to write in, answers)
+ * is drawn as it prints on a wide screen; on a phone the words would be too
+ * small to read, so the parts get number badges and the words a list under
+ * the drawing, in the page's own type.
+ */
+function WordyDiagram({ figure, svg, className }: { figure: DiagramFigure; svg: string; className: string }) {
+  const compact = useMemo(() => renderDiagram({ ...figure, labels: "numbers", answers: undefined }), [figure]);
+  const def = diagramDef(figure.id);
+  const box = "overflow-hidden rounded-lg border border-line [&>svg]:block [&>svg]:h-auto [&>svg]:w-full";
+  const items = [...(figure.numbered ?? [])].sort((a, b) => a.n - b.n);
+  return (
+    <div data-figure="diagram" className={className}>
+      <div className={`hidden sm:block ${box}`} dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="sm:hidden">
+        {compact && <div className={box} dangerouslySetInnerHTML={{ __html: compact.svg }} />}
+        <ol className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-[15px] min-[360px]:grid-cols-2">
+          {items.map((x) => {
+            const answer = figure.answers?.[x.part];
+            const name = def?.parts.find((p) => p.id === x.part)?.names[figure.lang ?? "az"];
+            return (
+              <li key={x.part} className="flex min-w-0 items-baseline gap-2">
+                <span className="grid h-6 w-6 shrink-0 place-items-center self-center rounded-full border-[1.5px] border-ink text-xs font-bold text-ink">{x.n}</span>
+                {answer ? (
+                  <span className="font-semibold text-[#4f36dd]">{answer}</span>
+                ) : figure.labels === "names" ? (
+                  <span className="text-ink">{name}</span>
+                ) : (
+                  <span aria-hidden className="h-5 flex-1 border-b border-dashed border-ink-muted" />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
   );
 }
