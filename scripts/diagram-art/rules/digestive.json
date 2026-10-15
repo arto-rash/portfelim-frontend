@@ -1,0 +1,1 @@
+{"drop_groups": ["layer2", "layer3", "layer5"], "drop": [151, 152, 153, 159, 172, 173], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 230}

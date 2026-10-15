@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 560" width="460" height="560">
+<defs>
+<linearGradient id="rod" x1="0" x2="1"><stop offset="0" stop-color="#8a8f96"/><stop offset=".45" stop-color="#d9dde2"/><stop offset="1" stop-color="#7a8088"/></linearGradient>
+<clipPath id="pb"><path transform="translate(212 62) rotate(60) translate(-70 0)" d="M0 4 L0 84 Q0 90 6 90 L64 90 Q70 90 70 84 L70 6 Q71 1 77 -2 L76 -5 Q70 -4 66 0 L4 0 Q0 0 0 4 Z"/></clipPath>
+<clipPath id="rb"><path d="M141 366 L141 529 Q141 534 146 534 L252 534 Q257 534 257 529 L257 362 Z"/></clipPath>
+</defs>
+<rect x="30" y="540" width="300" height="16" rx="4" fill="#5d636b" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="64" y="64" width="10" height="477" rx="3" fill="url(#rod)" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- ring: back arc -->
+<path d="M193 170 A57 8 0 0 1 307 170" fill="none" stroke="#6f757d" stroke-width="4"/>
+<!-- receiving beaker -->
+<path d="M134 354 Q140 357 140 366 L140 529 Q140 536 147 536 L251 536 Q258 536 258 529 L258 362 Q258 358 262 356" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="138" y="478" width="124" height="60" fill="#cfe8f7" clip-path="url(#rb)"/>
+<path d="M141 478 L257 478" stroke="#7fb6d8" stroke-width="1.2"/>
+<path d="M255 402 L257 402 L257 478 L254.5 478 Z" fill="#cfe8f7"/>
+<path d="M134 354 Q140 357 140 366 L140 529 Q140 536 147 536 L251 536 Q258 536 258 529 L258 362 Q258 358 262 356" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- funnel -->
+<path d="M164 128 L336 128 L257 248 L257 402 L243 392 L243 248 Z" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M243 248 L257 248" stroke="#333" stroke-width="1"/>
+<!-- filter paper -->
+<path d="M176 135 L324 135 L250 236 Z" fill="#fbfaf3" stroke="#9a937c" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M200.4 168 L299.6 168 L250 236 Z" fill="#cdb98f"/>
+<path d="M228 207 Q236 202 242 206 Q250 201 258 206 Q265 203 272 207 L250 236 Z" fill="#8b6a3e"/>
+<path d="M200.4 168 L299.6 168" stroke="#a48d5e" stroke-width="1.2"/>
+<path d="M176 135 L324 135 L250 236 Z" fill="none" stroke="#9a937c" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M214 135 L250 236" stroke="#9a937c" stroke-width="1"/>
+<path d="M164 128 L336 128 L257 248 L257 402 L243 392 L243 248 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- ring: front arc and arm -->
+<rect x="56" y="157" width="26" height="26" rx="3" fill="#6f757d" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="69" cy="170" r="4" fill="#3f444a"/>
+<path d="M82 167 L193 167 L193 173 L82 173 Z" fill="#9aa0a7" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M193 170 A57 8 0 0 0 307 170" fill="none" stroke="#333" stroke-width="6"/>
+<path d="M193 170 A57 8 0 0 0 307 170" fill="none" stroke="#9aa0a7" stroke-width="3.5"/>
+<!-- glass rod -->
+<path d="M200 24 L236 176" stroke="#333" stroke-width="7.5" stroke-linecap="round"/>
+<path d="M200 24 L236 176" stroke="#eef7fc" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M214 70 L226 120 L229 135" stroke="#cdb98f" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<!-- pouring beaker -->
+<path transform="translate(212 62) rotate(60) translate(-70 0)" d="M0 4 L0 84 Q0 90 6 90 L64 90 Q70 90 70 84 L70 6 Q71 1 77 -2 L76 -5 Q70 -4 66 0 L4 0 Q0 0 0 4 Z" fill="#e8f4fb"/>
+<rect x="90" y="60" width="130" height="60" fill="#cdb98f" clip-path="url(#pb)"/>
+<path d="M90 60 L215 60" stroke="#a48d5e" stroke-width="1.2" clip-path="url(#pb)"/>
+<path transform="translate(212 62) rotate(60) translate(-70 0)" d="M0 4 L0 84 Q0 90 6 90 L64 90 Q70 90 70 84 L70 6 Q71 1 77 -2 L76 -5 Q70 -4 66 0 L4 0 Q0 0 0 4 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,1 @@
+{"drop_groups": ["layer1", "layer4"], "drop_if": {"tag": ["text", "line", "polyline"]}, "crop": "auto", "width": 320}

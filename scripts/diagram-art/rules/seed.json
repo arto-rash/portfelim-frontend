@@ -1,0 +1,1 @@
+{"drop": [0, 70, 71, 72, 73, 74, 75], "drop_if": {"fill": ["rgb(0, 0, 0)"], "tag": ["line", "polyline", "text"]}, "crop": "auto", "width": 460}

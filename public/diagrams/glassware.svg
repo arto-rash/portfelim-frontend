@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 600" width="460" height="600">
+<defs>
+<clipPath id="cb"><path d="M326 28 Q332 30 332 38 L332 144 Q332 150 338 150 L432 150 Q438 150 438 144 L438 28 Z"/></clipPath>
+<clipPath id="cc"><path d="M30 150 C26 150 24 146 26 142 L66 70 L66 26 L94 26 L94 70 L134 142 C136 146 134 150 130 150 Z"/></clipPath>
+<clipPath id="cr"><path d="M70 187 L70 230.1 A46 46 0 1 0 90 230.1 L90 187 Z"/></clipPath>
+<clipPath id="cl"><path d="M68 412 C40 418 30 435 30 455 C30 478 45 487 80 487 C115 487 130 478 130 455 C130 435 120 418 92 412 Z"/></clipPath>
+<clipPath id="cy"><path d="M168 42 Q172 44 172 50 L172 574 L198 574 L198 42 Z"/></clipPath>
+<clipPath id="ct"><path d="M368 378 Q372 380 372 386 L372 546 A14 14 0 0 0 400 546 L400 378 Z"/></clipPath>
+<clipPath id="cp"><path d="M272 40 L272 330 C258 336 258 380 272 386 L273.6 586 L276.4 586 L278 386 C292 380 292 336 278 330 L278 40 Z"/></clipPath>
+<radialGradient id="flame" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff9a3c"/></radialGradient>
+</defs>
+<!-- beaker -->
+<path d="M326 28 Q332 30 332 38 L332 144 Q332 150 338 150 L432 150 Q438 150 438 144 L438 28" fill="#e8f4fb"/>
+<rect x="330" y="96" width="110" height="56" fill="#cfe8f7" clip-path="url(#cb)"/>
+<path d="M332 96H438" stroke="#7fb6d8" stroke-width="1.2"/>
+<path d="M338 60H348" stroke="#333" stroke-width="1.1"/><path d="M338 78H348" stroke="#333" stroke-width="1.1"/><path d="M338 96H348" stroke="#333" stroke-width="1.1"/><path d="M338 114H348" stroke="#333" stroke-width="1.1"/><path d="M338 132H348" stroke="#333" stroke-width="1.1"/>
+<path d="M326 28 Q332 30 332 38 L332 144 Q332 150 338 150 L432 150 Q438 150 438 144 L438 28" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- conical flask -->
+<path d="M30 150 C26 150 24 146 26 142 L66 70 L66 26 L94 26 L94 70 L134 142 C136 146 134 150 130 150 Z" fill="#e8f4fb"/>
+<rect x="20" y="114" width="120" height="40" fill="#cdeccf" clip-path="url(#cc)"/>
+<path d="M46 114H114" stroke="#83c08a" stroke-width="1.2"/>
+<path d="M30 150 C26 150 24 146 26 142 L66 70 L66 26 L94 26 L94 70 L134 142 C136 146 134 150 130 150 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="62" y="21" width="36" height="6" rx="2.5" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- round-bottom flask on a cork ring -->
+<ellipse cx="80" cy="324" rx="30" ry="7" fill="#c8a06a" stroke="#333" stroke-width="1.5"/>
+<path d="M70 187 L70 230.1 A46 46 0 1 0 90 230.1 L90 187 Z" fill="#e8f4fb"/>
+<rect x="30" y="288" width="100" height="40" fill="#f9d9a6" clip-path="url(#cr)"/>
+<path d="M36 288H124" stroke="#d9a75a" stroke-width="1.2" clip-path="url(#cr)"/>
+<path d="M70 187 L70 230.1 A46 46 0 1 0 90 230.1 L90 187 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="66" y="182" width="28" height="6" rx="2.5" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- spirit lamp -->
+<path d="M80 352 C72 364 70 376 72 384 C74 392 86 392 88 384 C90 376 88 364 80 352 Z" fill="url(#flame)" stroke="#e08a2e" stroke-width="1"/>
+<rect x="77.5" y="386" width="5" height="16" fill="#f4f1e6" stroke="#333" stroke-width="1"/>
+<path d="M68 412 C40 418 30 435 30 455 C30 478 45 487 80 487 C115 487 130 478 130 455 C130 435 120 418 92 412 Z" fill="#e8f4fb"/>
+<rect x="25" y="452" width="110" height="40" fill="#dfe6fb" clip-path="url(#cl)"/>
+<path d="M30 452H130" stroke="#9aa9d8" stroke-width="1.2" clip-path="url(#cl)"/>
+<path d="M68 412 C40 418 30 435 30 455 C30 478 45 487 80 487 C115 487 130 478 130 455 C130 435 120 418 92 412 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="66" y="400" width="28" height="13" rx="2" fill="#b9bec5" stroke="#333" stroke-width="1.5"/>
+<!-- evaporating dish (porcelain) -->
+<path d="M18 530 Q22 586 80 586 Q138 586 142 530 Z" fill="#f8f8f3" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M14 527 Q16 531 22 531" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="531" rx="58" ry="4" fill="#ecece4" stroke="none"/>
+<!-- measuring cylinder -->
+<path d="M160 574 L210 574 L212 584 L158 584 Z" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M168 42 Q172 44 172 50 L172 574 L198 574 L198 42" fill="#e8f4fb"/>
+<rect x="170" y="330" width="30" height="246" fill="#cfe8f7" clip-path="url(#cy)"/>
+<path d="M172 330 Q185 334 198 330" stroke="#7fb6d8" stroke-width="1.2" fill="none"/>
+<path d="M186 80H198" stroke="#333" stroke-width="1.3"/><path d="M186 128H198" stroke="#333" stroke-width="1.3"/><path d="M186 176H198" stroke="#333" stroke-width="1.3"/><path d="M186 224H198" stroke="#333" stroke-width="1.3"/><path d="M186 272H198" stroke="#333" stroke-width="1.3"/><path d="M186 320H198" stroke="#333" stroke-width="1.3"/><path d="M186 368H198" stroke="#333" stroke-width="1.3"/><path d="M186 416H198" stroke="#333" stroke-width="1.3"/><path d="M186 464H198" stroke="#333" stroke-width="1.3"/><path d="M186 512H198" stroke="#333" stroke-width="1.3"/><path d="M186 560H198" stroke="#333" stroke-width="1.3"/>
+<path d="M191 104H198" stroke="#333" stroke-width="1.1"/><path d="M191 152H198" stroke="#333" stroke-width="1.1"/><path d="M191 200H198" stroke="#333" stroke-width="1.1"/><path d="M191 248H198" stroke="#333" stroke-width="1.1"/><path d="M191 296H198" stroke="#333" stroke-width="1.1"/><path d="M191 344H198" stroke="#333" stroke-width="1.1"/><path d="M191 392H198" stroke="#333" stroke-width="1.1"/><path d="M191 440H198" stroke="#333" stroke-width="1.1"/><path d="M191 488H198" stroke="#333" stroke-width="1.1"/><path d="M191 536H198" stroke="#333" stroke-width="1.1"/>
+<path d="M168 42 Q172 44 172 50 L172 574 L198 574 L198 42" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- funnel -->
+<path d="M330 190 L442 190 L392 268 L392 342 L380 334 L380 268 Z" fill="#e8f4fb" stroke="#333" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M380 268 L392 268" stroke="#333" stroke-width="1"/>
+<!-- test tube -->
+<path d="M368 378 Q372 380 372 386 L372 546 A14 14 0 0 0 400 546 L400 378" fill="#e8f4fb"/>
+<rect x="370" y="500" width="32" height="62" fill="#f3c4c4" clip-path="url(#ct)"/>
+<path d="M372 500H400" stroke="#d48a8a" stroke-width="1.2"/>
+<path d="M368 378 Q372 380 372 386 L372 546 A14 14 0 0 0 400 546 L400 378" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- volumetric pipette -->
+<path d="M272 40 L272 330 C258 336 258 380 272 386 L273.6 586 L276.4 586 L278 386 C292 380 292 336 278 330 L278 40 Z" fill="#e8f4fb"/>
+<rect x="255" y="140" width="40" height="450" fill="#cfe8f7" clip-path="url(#cp)"/>
+<path d="M272 40 L272 330 C258 336 258 380 272 386 L273.6 586 L276.4 586 L278 386 C292 380 292 336 278 330 L278 40 Z" fill="none" stroke="#333" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M270 140H280" stroke="#333" stroke-width="1.5"/>
+</svg>

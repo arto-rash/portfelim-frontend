@@ -1,0 +1,1 @@
+{"drop": [128], "drop_if": {"tag": ["line", "polyline", "text"]}, "crop": "auto", "width": 460}

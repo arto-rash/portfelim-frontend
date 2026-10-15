@@ -132,7 +132,9 @@ export function renderDiagram(fig: DiagramFigure, opts: { hints?: boolean } = {}
   const L = left.length ? col : 12;
   const R = right.length ? col : 12;
   const width = L + def.width + R;
-  const height = def.height;
+  // A drawing used under an attribution licence carries its author's line under it.
+  const credit = def.source && def.source.license.startsWith("CC BY") ? `${def.source.author} · ${def.source.license}` : null;
+  const height = def.height + (credit ? 16 : 0);
   const out: string[] = [`<g transform="translate(${L} 0)">${inner(svg, def.id)}</g>`];
   // In the editor: a faint dot on every part not numbered yet — where a tap numbers it.
   if (opts.hints) {
@@ -164,8 +166,9 @@ export function renderDiagram(fig: DiagramFigure, opts: { hints?: boolean } = {}
     }
     out.push(`</g>`);
   };
-  spread(left.map((x) => ({ y: parts.get(x.part)!.at[1] })), 18, height - 18).forEach((y, i) => label(left[i], y, true));
-  spread(right.map((x) => ({ y: parts.get(x.part)!.at[1] })), 18, height - 18).forEach((y, i) => label(right[i], y, false));
+  spread(left.map((x) => ({ y: parts.get(x.part)!.at[1] })), 18, def.height - 18).forEach((y, i) => label(left[i], y, true));
+  spread(right.map((x) => ({ y: parts.get(x.part)!.at[1] })), 18, def.height - 18).forEach((y, i) => label(right[i], y, false));
 
+  if (credit) out.push(`<text x="${width - 6}" y="${height - 4}" font-family="${FONT}" font-size="9.5" text-anchor="end" fill="#94a3b8">${esc(credit)}</text>`);
   return { svg: svgDocument(width, height, out.join(""), fig.alt ?? def.title[lang]), width, height };
 }
