@@ -146,13 +146,21 @@ export function ClassPlotIcon({ plot }: { plot: "histogram" | "polygon" | "ogive
 
 /** The kinds of figure, for the "+ Fiqur" picker: what each one draws. */
 export const FigureKindIcon: Record<string, () => React.ReactElement> = {
-  // A drawing with a leader line to a numbered badge: a labelled diagram.
-  diagram: () => (
+  // A DNA double helix: biology's own picture.
+  biology: () => (
     <Svg>
-      <path d="M6 5C9 3.5 12 5 11.5 9C14.5 9.5 14 14 11 15.5C10 19 5.5 19.5 4.5 15.5C2 13.5 3 9.5 5.5 9C4.5 7.5 5 6 6 5Z" />
-      <circle cx="9" cy="11" r="1" fill="currentColor" stroke="none" />
-      <path d="M9 11H16.5" strokeWidth={1.2} />
-      <circle cx="19" cy="11" r="2.6" />
+      <path d="M7 2.5C7 8 17 8 17 12S7 16 7 21.5" />
+      <path d="M17 2.5C17 8 7 8 7 12S17 16 17 21.5" />
+      <path d="M8.6 5.2H15.4M10.3 8.4H13.7M10.3 15.6H13.7M8.6 18.8H15.4" strokeWidth={1.3} />
+    </Svg>
+  ),
+  // A conical flask with a liquid and bubbles: chemistry.
+  chemistry: () => (
+    <Svg>
+      <path d="M9.5 3H14.5M10.3 3V9.5L4.6 19.2C4 20.3 4.8 21.5 6 21.5H18C19.2 21.5 20 20.3 19.4 19.2L13.7 9.5V3" />
+      <path d="M6.8 15.5H17.2L19.4 19.2C20 20.3 19.2 21.5 18 21.5H6C4.8 21.5 4 20.3 4.6 19.2Z" fill="currentColor" fillOpacity={0.3} stroke="none" />
+      <circle cx="10.5" cy="12.6" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="13.2" cy="11" r="0.7" fill="currentColor" stroke="none" />
     </Svg>
   ),
   venn: () => (

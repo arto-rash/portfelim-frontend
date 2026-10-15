@@ -341,7 +341,25 @@ export type DiagramFigure = {
   alt?: string;
 };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure;
+/** A mark on one element of the periodic table: a tint, a number to ask about, or hidden ("?"). */
+export type PeriodicMark = { z: number; color?: "yellow" | "blue" | "green" | "red"; n?: number; hidden?: boolean };
+
+export type PeriodicFigure = {
+  v: 1;
+  kind: "periodic";
+  /** The whole table, the main groups of periods 1–4, or one element as a big tile. */
+  view?: "full" | "main" | "cell";
+  /** The element of the "cell" view. */
+  z?: number;
+  marks?: PeriodicMark[];
+  show?: { mass?: boolean; names?: boolean; colors?: boolean };
+  /** Group numbers 1–18 or, as Azerbaijani books write them, I A – VIII A. */
+  groups?: "arabic" | "roman";
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

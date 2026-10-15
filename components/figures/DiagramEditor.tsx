@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { diagramPartAt, diagramReady, loadDiagram, renderDiagram } from "@/lib/figures/diagram";
-import { DIAGRAMS, diagramDef, type DiagramSubject } from "@/lib/figures/diagrams";
+import { BIOLOGY_SUBJECTS, DIAGRAMS, diagramDef, type DiagramSubject } from "@/lib/figures/diagrams";
 import type { DiagramFigure } from "@/lib/figures/types";
 import { KindTiles } from "./kit/KindTiles";
 import { HEAD, tile } from "./kit/controls";
@@ -17,10 +17,10 @@ import { HEAD, tile } from "./kit/controls";
  */
 
 export const DIAGRAM_STARTER: DiagramFigure = { v: 1, kind: "diagram", id: "heart", numbered: [] };
+export const LAB_STARTER: DiagramFigure = { v: 1, kind: "diagram", id: "glassware", numbered: [] };
 
-const SUBJECTS: DiagramSubject[] = ["body", "plant", "cell", "lab"];
-
-export function DiagramEditor({ figure, onChange }: { figure: DiagramFigure; onChange: (next: DiagramFigure) => void }) {
+/** The Biologiya section shows its subjects; the Kimya section passes ["lab"]. */
+export function DiagramEditor({ figure, onChange, subjects: only = BIOLOGY_SUBJECTS }: { figure: DiagramFigure; onChange: (next: DiagramFigure) => void; subjects?: DiagramSubject[] }) {
   const { t } = useI18n();
   const def = diagramDef(figure.id) ?? DIAGRAMS[0];
   const lang = figure.lang ?? "az";
@@ -69,7 +69,7 @@ export function DiagramEditor({ figure, onChange }: { figure: DiagramFigure; onC
     onChange({ v: 1, kind: "diagram", id, numbered: [], ...(figure.labels ? { labels: figure.labels } : {}), ...(figure.lang ? { lang: figure.lang } : {}) });
   };
 
-  const subjects = SUBJECTS.filter((s) => DIAGRAMS.some((d) => d.subject === s));
+  const subjects = only.filter((s) => DIAGRAMS.some((d) => d.subject === s));
   const names = new Map(def.parts.map((p) => [p.id, p.names[lang]]));
 
   return (

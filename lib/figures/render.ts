@@ -7,6 +7,7 @@ import { renderMap } from "./map";
 import { renderMusic } from "./music";
 import { renderVenn } from "./venn";
 import { renderDiagram } from "./diagram";
+import { renderPeriodic } from "./periodic";
 import { renderShape } from "./shape";
 import { renderSolid } from "./solid";
 import { renderStats } from "./stats";
@@ -44,6 +45,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderVenn(figure);
     case "diagram":
       return renderDiagram(figure);
+    case "periodic":
+      return renderPeriodic(figure);
     default:
       return null;
   }

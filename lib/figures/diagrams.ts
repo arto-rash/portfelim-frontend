@@ -8,7 +8,9 @@
  * (resources/data/diagrams.json) by scripts/export-diagrams.mts.
  */
 
-export type DiagramSubject = "body" | "plant" | "cell" | "lab";
+export type DiagramSubject = "body" | "animal" | "plant" | "cell" | "lab";
+/** The subjects of the Biologiya section; "lab" belongs to Kimya. */
+export const BIOLOGY_SUBJECTS: DiagramSubject[] = ["body", "animal", "plant", "cell"];
 export type Names = { az: string; ru: string; en: string };
 export type DiagramPart = { id: string; names: Names; also?: string[]; at: [number, number]; side?: "left" | "right" };
 /** Where a drawing comes from; an attribution licence ("CC BY 3.0") puts the author under the drawing. */
@@ -225,7 +227,7 @@ export const DIAGRAMS: DiagramDef[] = [
     height: 298,
     source: { author: "Mariana Ruiz Villarreal (LadyofHats)", url: "https://commons.wikimedia.org/wiki/File:Average_prokaryote_cell-_en.svg", license: "public domain" },
     parts: [
-      P("pili", "Pililər", "Пили (ворсинки)", "Pili", [135.2, 78.9], "left", ["pili", "fimbriyalar", "xovcuqlar", "qılcıqlar", "пили", "фимбрии", "ворсинки", "pilus", "fimbriae"]),
+      P("pili", "Xovcuqlar (pililər)", "Пили (ворсинки)", "Pili", [135.2, 78.9], "left", ["pililər", "pili", "fimbriyalar", "xovcuqlar", "qılcıqlar", "пили", "фимбрии", "ворсинки", "pilus", "fimbriae"]),
       P("plasmid", "Plazmid", "Плазмида", "Plasmid", [142, 122], "left", ["plazmidlər", "плазмиды"]),
       P("cytoplasm", "Sitoplazma", "Цитоплазма", "Cytoplasm", [110, 165], "left"),
       P("ribosome", "Ribosom", "Рибосома", "Ribosome", [86.2, 181.5], "left", ["ribosomlar", "рибосомы", "ribosomes"]),
@@ -251,8 +253,8 @@ export const DIAGRAMS: DiagramDef[] = [
       P("spongy", "Süngəri toxuma", "Губчатая ткань", "Spongy mesophyll", [30, 195], "left", ["süngəri mezofil", "süngərvari toxuma", "süngəri parenxim", "губчатый мезофилл", "губчатая паренхима", "spongy layer"]),
       P("lower_epidermis", "Alt epidermis (dəricik)", "Нижний эпидермис (кожица)", "Lower epidermis", [25, 262], "left", ["alt dəricik", "epidermis", "dəricik", "нижняя кожица", "эпидермис", "кожица", "epidermis"]),
       P("vascular_bundle", "Yarpaq damarı (ötürücü dəstə)", "Жилка (проводящий пучок)", "Vein (vascular bundle)", [400, 108], "right", ["damar", "ötürücü dəstə", "keçirici dəstə", "ötürücü toxuma", "жилка", "проводящий пучок", "vein", "vascular bundle"]),
-      P("xylem", "Ksilem (oduncaq)", "Ксилема (древесина)", "Xylem", [430, 120], "right", ["ksilema", "oduncaq", "oduncaq boruları", "su boruları", "ксилема", "древесина", "сосуды"]),
-      P("phloem", "Floem (lub)", "Флоэма (луб)", "Phloem", [432, 145], "right", ["floema", "lub", "ləf", "ələkvari borular", "флоэма", "луб", "ситовидные трубки"]),
+      P("xylem", "Oduncaq (ksilema)", "Ксилема (древесина)", "Xylem", [430, 120], "right", ["ksilem", "ksilema", "oduncaq", "oduncaq boruları", "su boruları", "ксилема", "древесина", "сосуды"]),
+      P("phloem", "Lub (floema)", "Флоэма (луб)", "Phloem", [432, 145], "right", ["floem", "floema", "lub", "ləf", "ələkvari borular", "флоэма", "луб", "ситовидные трубки"]),
       P("air_space", "Hüceyrəarası boşluq", "Межклетник", "Air space", [290, 228], "right", ["hüceyrəarası sahə", "hava boşluğu", "межклетники", "межклеточное пространство", "intercellular space", "air spaces"]),
       P("guard_cell", "Qapayıcı hüceyrə", "Замыкающая клетка", "Guard cell", [198, 252], "right", ["qapayıcı hüceyrələr", "замыкающие клетки", "guard cells"]),
       P("stoma", "Ağızcıq", "Устьице", "Stoma", [183, 262], "right", ["ağızcıqlar", "stoma", "ağızcıq yarığı", "устьица", "устьичная щель", "stomata"]),
@@ -272,7 +274,7 @@ export const DIAGRAMS: DiagramDef[] = [
       P("hypocotyl", "Rüşeym gövdəciyi", "Подсемядольное колено (стебелёк)", "Hypocotyl", [245, 450], "left", ["gövdəcik", "rüşeymin gövdəciyi", "hipokotil", "стебелёк", "зародышевый стебелёк", "гипокотиль"]),
       P("radicle", "Rüşeym kökcüyü", "Зародышевый корешок", "Radicle", [330, 289], "right", ["kökcük", "rüşeymin kökcüyü", "корешок", "embryonic root"]),
       P("hilum", "Toxum çapığı", "Рубчик", "Hilum", [290, 330], "right", ["çapıq", "göbəkcik", "рубчик семени"]),
-      P("micropyle", "Mikropile (toxumgiriş)", "Микропиле (пыльцевход)", "Micropyle", [273, 370], "right", ["mikropile", "toxumgiriş", "tozcuqgiriş", "микропиле", "пыльцевход", "семявход"]),
+      P("micropyle", "Tozcuq girişi (mikropile)", "Микропиле (пыльцевход)", "Micropyle", [273, 370], "right", ["mikropile", "toxumgiriş", "tozcuqgiriş", "tozcuq girişi", "микропиле", "пыльцевход", "семявход"]),
     ],
   },
   {
@@ -286,7 +288,7 @@ export const DIAGRAMS: DiagramDef[] = [
       P("thermometer", "Termometr", "Термометр", "Thermometer", [74, 150], "left"),
       P("flask", "Dibi yumru kolba", "Круглодонная колба", "Round-bottom flask", [72, 462], "left", ["distillə kolbası", "Vürs kolbası", "kolba", "колба Вюрца", "перегонная колба", "distillation flask"]),
       P("mixture", "Qarışıq (distillə olunan maye)", "Перегоняемая смесь", "Mixture being distilled", [72, 512], "left", ["qarışıq", "maye", "məhlul", "смесь", "жидкость", "mixture", "liquid"]),
-      P("heating_bath", "Qızdırıcı hamam", "Нагревательная баня", "Heating bath", [38, 532], "left", ["su hamamı", "yağ hamamı", "hamam", "водяная баня", "масляная баня", "water bath", "oil bath"]),
+      P("heating_bath", "Su hamamı", "Нагревательная баня", "Heating bath", [38, 532], "left", ["qızdırıcı hamam", "yağ hamamı", "hamam", "водяная баня", "масляная баня", "water bath", "oil bath"]),
       P("hot_plate", "Elektrik qızdırıcı", "Электроплитка", "Hot plate", [72, 602], "left", ["qızdırıcı", "plitə", "elektrik plitəsi", "нагреватель", "heater"]),
       P("water_out", "Suyun çıxışı", "Выход воды", "Water out", [191, 251], "right", ["su çıxışı", "isti suyun çıxışı", "выход охлаждающей воды"]),
       P("water_in", "Suyun girişi", "Вход воды", "Water in", [343, 302], "right", ["su girişi", "soyuq suyun girişi", "вход охлаждающей воды"]),
@@ -430,7 +432,7 @@ export const DIAGRAMS: DiagramDef[] = [
     parts: [
       P("dendrites", "Dendritlər", "Дендриты", "Dendrites", [50, 55], "left", ["dendrit", "dendritlər", "дендрит", "dendrite"]),
       P("synapse", "Sinaps", "Синапс", "Synapse", [170, 120], "left", ["sinapslar", "синапсы"]),
-      P("rough_er", "Dənəli endoplazmatik şəbəkə", "Шероховатая ЭПС", "Rough endoplasmic reticulum", [150, 158], "left", ["endoplazmatik şəbəkə", "EPŞ", "dənəli EPŞ", "Nissl cisimcikləri", "эндоплазматическая сеть", "ЭПС", "шероховатая эндоплазматическая сеть", "вещество Ниссля", "rough ER", "endoplasmic reticulum", "Nissl body"]),
+      P("rough_er", "Dənəvər endoplazmatik şəbəkə", "Шероховатая ЭПС", "Rough endoplasmic reticulum", [150, 158], "left", ["endoplazmatik şəbəkə", "EPŞ", "dənəli endoplazmatik şəbəkə", "dənəli EPŞ", "Nissl cisimcikləri", "эндоплазматическая сеть", "ЭПС", "шероховатая эндоплазматическая сеть", "вещество Ниссля", "rough ER", "endoplasmic reticulum", "Nissl body"]),
       P("golgi", "Holci kompleksi", "Аппарат Гольджи", "Golgi apparatus", [88, 170], "left", ["Holci aparatı", "Qolji kompleksi", "Golji kompleksi", "комплекс Гольджи", "Golgi body", "Golgi complex"]),
       P("nucleus", "Nüvə", "Ядро", "Nucleus", [118, 178], "left"),
       P("nucleolus", "Nüvəcik", "Ядрышко", "Nucleolus", [134, 186], "left"),
