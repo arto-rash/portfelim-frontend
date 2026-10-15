@@ -46,6 +46,9 @@ function groupSets(sets: QuestionSet[]): Group[] {
   }));
 }
 
+/** Tests shown before "Daha çox göstər". */
+const PAGE = 24;
+
 /** The generated-sets grid (exam or homework library), with generation polling. */
 export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework"; newHref: string }) {
   const { refresh } = useAuth();
@@ -55,6 +58,9 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
   const [sets, setSets] = useState<QuestionSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A long library: find a test by its title, and see it a page at a time.
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
 
   const load = useCallback(async () => {
     try {
@@ -121,14 +127,30 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         icon={purpose === "homework" ? BookOpen : FileText}
         title={purpose === "homework" ? t("no_homework") : t("no_exams")}
         description={purpose === "homework" ? t("no_homework_hint") : undefined}
-        action={{ label: t("create_first"), href: newHref }}
+        action={{ label: t(purpose === "homework" ? "create_first_homework" : "create_first"), href: newHref }}
       />
     );
   }
 
+  const needle = query.trim().toLocaleLowerCase();
+  const found = needle ? groups.filter((g) => g.variants.some((v) => (v.title || "").toLocaleLowerCase().includes(needle))) : groups;
+  const visible = found.slice(0, limit);
+
   return (
+    <>
+    {groups.length > 9 && (
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))}
+        placeholder={t("library_search")}
+        aria-label={t("library_search")}
+        className="mt-6 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-white px-3 text-sm outline-none focus:border-brand-500 sm:max-w-sm md:min-h-9"
+      />
+    )}
+    {found.length === 0 && <p className="mt-6 text-sm text-ink-muted">{t("library_none_match")}</p>}
     <StaggerList className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {groups.map((g) => {
+      {visible.map((g) => {
         const first = g.variants[0];
         const multi = g.variants.length > 1;
         const groupId = first.group_id;
@@ -286,5 +308,17 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
         );
       })}
     </StaggerList>
+    {found.length > visible.length && (
+      <div className="mt-6 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setLimit((n) => n + PAGE)}
+          className="min-h-11 rounded-full border border-line bg-white px-5 text-sm font-semibold text-ink-secondary hover:bg-surface-subtle md:min-h-9"
+        >
+          {t("show_more")} ({found.length - visible.length})
+        </button>
+      </div>
+    )}
+    </>
   );
 }

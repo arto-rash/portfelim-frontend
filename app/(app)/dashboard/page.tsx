@@ -110,7 +110,7 @@ function RecentColumn({
         <p className="mt-3 text-sm text-ink-muted">
           {t(emptyKey)}{" "}
           <Link href={newHref} className="font-medium text-brand-600 hover:underline">
-            {t("create_first")}
+            {t(emptyKey === "no_homework" ? "create_first_homework" : "create_first")}
           </Link>
         </p>
       ) : (
