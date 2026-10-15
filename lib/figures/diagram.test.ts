@@ -26,7 +26,7 @@ test("every catalogue part is named in three languages and anchored on its drawi
       assert.ok(!parts.has(p.id), `${d.id}.${p.id} twice`);
       parts.add(p.id);
       for (const lang of ["az", "ru", "en"] as const) assert.ok(p.names[lang]?.trim(), `${d.id}.${p.id} has no ${lang} name`);
-      assert.ok(/^[\p{Script=Cyrillic}\s().,-]+$/u.test(p.names.ru), `${d.id}.${p.id}: the Russian name is all Cyrillic`);
+      assert.ok(/^[\p{Script=Cyrillic}\s().,–-]+$/u.test(p.names.ru), `${d.id}.${p.id}: the Russian name is all Cyrillic`);
       const [x, y] = p.at;
       assert.ok(x > 0 && x < d.width && y > 0 && y < d.height, `${d.id}.${p.id} anchor off the drawing`);
     }
@@ -37,7 +37,7 @@ test("every catalogue part is named in three languages and anchored on its drawi
 
 /** The leader lines drawn: [anchor x, anchor y, label x, label y] per label. */
 function leaders(svg: string) {
-  return [...svg.matchAll(/<g data-el="label:[a-z_]+"><path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map((m) => m.slice(1, 5).map(Number));
+  return [...svg.matchAll(/<g data-el="label:[a-z0-9_]+"><path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map((m) => m.slice(1, 5).map(Number));
 }
 
 test("labels never overlap and their leader lines never cross", async () => {

@@ -97,7 +97,9 @@ else:
     group = f'<g transform="translate({pad} {pad}) scale({s:.5f}) translate({-x0} {-y0})">'
 txt = f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{defs}{group}{body}</g></svg>'
 txt = re.sub(r"\s+xmlns(:\w+)?=\"[^\"]*\"", "", txt[: txt.index(">") + 1]) .replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"', 1) + re.sub(r"\s+xmlns(:\w+)?=\"[^\"]*\"", "", txt[txt.index(">") + 1 :])
-txt = re.sub(r"(\d+\.\d{2})\d+", r"\1", txt)
+# Path data rounded to 2 decimals (plenty at this size); transforms and everything else kept exact,
+# since a matrix's tiny factors would move shapes.
+txt = re.sub(r'\s(d|points)="([^"]*)"', lambda m: f' {m.group(1)}="' + re.sub(r"(\d+\.\d{2})\d+", r"\1", m.group(2)) + '"', txt)
 txt = re.sub(r"ns\d+:", "", txt)
 open(out, "w").write(txt)
 print(out, W, H, len(txt))

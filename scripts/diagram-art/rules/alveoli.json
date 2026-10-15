@@ -1,0 +1,1 @@
+{"drop": [0, 1], "drop_groups": ["layer3"], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460}

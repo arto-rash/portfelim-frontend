@@ -1,0 +1,1 @@
+{"drop": [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460, "post": "restore full-precision transforms by id; minify.py 2; relpath.py 2; shorten ids; strip default styles"}

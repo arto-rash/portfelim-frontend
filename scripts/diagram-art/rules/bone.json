@@ -1,0 +1,1 @@
+{"drop_groups": ["g4604"], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460, "post": "then shrink: python3 -I minify.py bone.svg 1 && python3 -I relpath.py bone.svg 0 (346 KB -> 108 KB)"}

@@ -1,0 +1,1 @@
+{"drop": [0, 1, 23, 31], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460}

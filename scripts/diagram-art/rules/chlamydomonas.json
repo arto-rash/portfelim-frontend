@@ -1,0 +1,1 @@
+{"drop": [47, 48, 49, 193, 298], "drop_groups": ["layer4"], "drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460}

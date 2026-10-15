@@ -1,0 +1,1 @@
+{"drop_if": {"tag": ["text"]}, "crop": "auto", "width": 440, "post": "restore full-precision transforms by id; minify.py; relpath.py 1; shorten ids; strip default styles, round matrix() values"}

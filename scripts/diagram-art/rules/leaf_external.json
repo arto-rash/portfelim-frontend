@@ -1,0 +1,1 @@
+{"drop_if": {"tag": ["text"]}, "crop": "auto", "width": 460, "post": "minify.py 2; relpath.py 1; shorten ids; strip default styles"}

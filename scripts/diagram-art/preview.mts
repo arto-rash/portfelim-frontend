@@ -26,7 +26,7 @@ for (const [name, f, w] of [["numbers", fig, 0], ["names", { ...fig, labels: "na
   const r = renderDiagram(f)!;
   writeFileSync(path.join(outDir, `${def.id}_${name}.png`), new Resvg(r.svg, { fitTo: w ? { mode: "width", value: w } : { mode: "zoom", value: 1.4 }, font: fonts, background: "#fff" }).render().asPng());
   // Leader lines on one side must not cross; labels at least 30 apart.
-  const ls = [...r.svg.matchAll(/<g data-el="label:[a-z_]+"><path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map((m) => m.slice(1, 5).map(Number));
+  const ls = [...r.svg.matchAll(/<g data-el="label:[a-z0-9_]+"><path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map((m) => m.slice(1, 5).map(Number));
   const turn = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
   for (const side of [ls.filter((l) => l[2] < r.width / 2), ls.filter((l) => l[2] >= r.width / 2)])
     for (let a = 0; a < side.length; a++)
