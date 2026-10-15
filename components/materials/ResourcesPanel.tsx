@@ -103,11 +103,11 @@ export function ResourcesPanel() {
     try {
       setItems(await api.listResources());
     } catch {
-      setError("Could not load your resources.");
+      setError(t("load_failed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();

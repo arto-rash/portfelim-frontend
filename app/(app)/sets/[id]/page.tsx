@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, SearchX, Sparkles, TriangleAlert, X } from "lucide-react";
 import { azOrdinal } from "@/lib/oneBox";
 import {
   api,
@@ -20,6 +20,7 @@ import { passageRangeText, passageRunOf } from "@/lib/passages";
 import { useAuth } from "@/lib/auth";
 import { useChoice, useConfirm } from "@/components/ConfirmProvider";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { controlCompactClasses, Textarea } from "@/components/ui/Field";
 import { RequireRole } from "@/components/RequireRole";
 import { RichField } from "@/components/RichField";
@@ -180,6 +181,8 @@ function Editor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why the test did not open: gone or not this teacher's, or the request failed. */
+  const [failure, setFailure] = useState<"missing" | "failed" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refineText, setRefineText] = useState("");
   const [refining, setRefining] = useState(false);
@@ -206,8 +209,9 @@ function Editor() {
       setTitle(data.title);
       setLanguage(data.language);
       setQuestions((data.questions ?? []).map(toEdit));
-    } catch {
-      setError("Could not load this exam.");
+      setFailure(null);
+    } catch (err) {
+      setFailure(err instanceof ApiError && (err.status === 404 || err.status === 403) ? "missing" : "failed");
     } finally {
       setLoading(false);
     }
@@ -532,7 +536,7 @@ function Editor() {
       if (err instanceof ApiError && err.errors) {
         setError(Object.values(err.errors).flat().join(" "));
       } else {
-        setError(err instanceof ApiError ? err.message : "Could not save.");
+        setError(err instanceof ApiError ? err.message : t("save_failed"));
       }
       return false;
     } finally {
@@ -588,7 +592,17 @@ function Editor() {
   }
 
   if (loading) return <div className="grid place-items-center py-24 text-slate-400">Loading…</div>;
-  if (!set) return <div className="mx-auto max-w-3xl px-4 py-10 text-red-600">{error ?? "Not found."}</div>;
+  if (!set) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        {failure === "failed" ? (
+          <EmptyState icon={CloudOff} title={t("set_load_failed")} description={t("set_load_failed_hint")} action={{ label: t("retry"), onClick: () => { setLoading(true); void load(); } }} />
+        ) : (
+          <EmptyState icon={SearchX} title={t("set_not_found")} description={t("set_not_found_hint")} action={{ label: t("back_to_exams"), href: "/exams" }} />
+        )}
+      </div>
+    );
+  }
 
   if (set.status === "processing")
     return (

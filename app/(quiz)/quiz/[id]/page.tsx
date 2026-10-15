@@ -8,10 +8,11 @@ import { VennAnswerInput } from "@/components/figures/VennAnswerInput";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, SearchX } from "lucide-react";
 import { api, ApiError, type Integrity, type PublicQuestion, type QuizAnswerValue } from "@/lib/api";
 import { deviceId, enterFullscreen, loadAttempt, saveAttempt, useIntegrity } from "@/lib/quizIntegrity";
 import { Content } from "@/components/Content";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { CodeLanguage, useCodeLanguages } from "@/components/CodeLanguage";
 import { SortableList } from "@/components/SortableList";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -42,6 +43,7 @@ export default function StudentQuizPage() {
 
   const [step, setStep] = useState<Step>("form");
   const [info, setInfo] = useState<Info | null>(null);
+  const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -111,7 +113,7 @@ export default function StudentQuizPage() {
           setAlreadyDone(err.message);
           setStep("done");
         } else if (!quiet) {
-          setError(err instanceof ApiError ? err.message : "Could not start the quiz.");
+          setError(err instanceof ApiError ? err.message : t("quiz_start_failed"));
         } else {
           saveAttempt(id, null);
         }
@@ -127,8 +129,10 @@ export default function StudentQuizPage() {
     let data: Info;
     try {
       data = await api.quizInfo(id);
-    } catch {
-      setError(t("no_quiz_code"));
+    } catch (err) {
+      // No such test (a mistyped or old link): one plain card. Anything else: say so, with a way to try again.
+      if (err instanceof ApiError && err.status === 404) setMissing(true);
+      else setError(t("quiz_load_failed"));
       return;
     }
     setInfo(data);
@@ -163,7 +167,7 @@ export default function StudentQuizPage() {
       saveAttempt(id, null);
       setStep("done");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not submit.");
+      setError(err instanceof ApiError ? err.message : t("quiz_submit_failed"));
     } finally {
       setBusy(false);
     }
@@ -209,9 +213,26 @@ export default function StudentQuizPage() {
   const canStart =
     (needsLogin || name.trim().length >= 2 || !!user) && (!needsPassword || password.trim().length >= 3);
 
+  if (missing) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10">
+        <EmptyState icon={SearchX} title={t("quiz_not_found")} description={t("quiz_not_found_hint")} action={{ label: t("quiz_enter_code"), href: "/quiz" }} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      {error && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <span>{error}</span>
+          {!info && (
+            <button type="button" onClick={() => void loadInfo()} className="shrink-0 font-semibold underline">
+              {t("retry")}
+            </button>
+          )}
+        </div>
+      )}
 
       {step === "form" && (
         <form onSubmit={start} className="rounded-xl border border-slate-200 bg-white p-6">

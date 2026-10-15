@@ -35,9 +35,9 @@ function AdminResources() {
     try {
       setItems(await api.adminResources());
     } catch {
-      setError("Could not load resources.");
+      setError(t("load_failed"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();

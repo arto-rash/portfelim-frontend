@@ -75,11 +75,11 @@ function Results() {
     try {
       setQuiz(await api.quizResults(id));
     } catch {
-      setError("Could not load results.");
+      setError(t("load_failed"));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     load();

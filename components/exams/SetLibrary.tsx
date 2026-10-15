@@ -60,11 +60,11 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
     try {
       setSets(await api.listSets(purpose));
     } catch {
-      setError("Could not load.");
+      setError(t("load_failed"));
     } finally {
       setLoading(false);
     }
-  }, [purpose]);
+  }, [purpose, t]);
 
   useEffect(() => {
     load();
