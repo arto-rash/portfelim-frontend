@@ -15,10 +15,13 @@ export function RetryButton({
   id,
   onDone,
   compact = false,
+  className,
 }: {
   id: number;
   onDone?: () => void;
   compact?: boolean;
+  /** The look of the actions around it (a card's buttons); the small outlined button by default. */
+  className?: string;
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
@@ -63,9 +66,9 @@ export function RetryButton({
         onClick={retry}
         disabled={busy}
         title={err ?? undefined}
-        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-brand-600 transition-colors hover:bg-brand-50 disabled:opacity-60"
+        className={`${className ?? "inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-brand-600 transition-colors hover:bg-brand-50"} disabled:opacity-60`}
       >
-        <RotateCw size={13} className={busy ? "animate-spin" : ""} />
+        <RotateCw size={className ? 15 : 13} className={busy ? "animate-spin" : ""} aria-hidden />
         {busy ? t("retrying") : t("retry")}
       </button>
       {err && <span className="text-xs text-danger">{err}</span>}

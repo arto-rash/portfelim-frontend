@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Copy, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
+import { BookOpen, CircleAlert, Copy, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -260,12 +260,14 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                       {t("open_edit")}
                     </Link>
                   ) : first.status === "failed" ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span className="text-danger" title={first.error_message ?? ""}>
+                    // The card's own actions: retry looks like "Aç və redaktə et", the state like "Paylaş", in red.
+                    <>
+                      <RetryButton id={first.id} onDone={load} className={`${ACTION} bg-brand-50 text-brand-700 hover:bg-brand-100`} />
+                      <span className={`${ACTION} text-danger`} title={first.error_message ?? ""}>
+                        <CircleAlert size={15} aria-hidden />
                         {t("failed_status")}
                       </span>
-                      <RetryButton id={first.id} onDone={load} />
-                    </span>
+                    </>
                   ) : (
                     <span className="text-warning">{t("preparing")}</span>
                   )}
