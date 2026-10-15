@@ -42,7 +42,7 @@ export function ChemistryEditor({ figure, onChange }: { figure: ChemistryFigure;
   return (
     <div className="space-y-2">
       {/* One row; on a phone it scrolls sideways inside itself. */}
-      <div role="tablist" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+      <div role="tablist" className="scroll-cue -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
         {TABS.map((tab) => (
           <button
             key={tab.kind}

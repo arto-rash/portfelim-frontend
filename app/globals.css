@@ -594,3 +594,14 @@ math-field::part(menu-toggle) {
     font-size: 16px;
   }
 }
+
+/* A row that scrolls sideways on a phone (tabs, pictures): its right edge fades, so the cut-off item reads as
+   "there is more", not as a broken layout. */
+.scroll-cue {
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+@media (min-width: 768px) {
+  .scroll-cue {
+    mask-image: none;
+  }
+}

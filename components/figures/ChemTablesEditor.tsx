@@ -21,7 +21,8 @@ import { HEAD, tile } from "./kit/controls";
  */
 
 export const SOLUBILITY_STARTER: SolubilityFigure = { v: 1, kind: "solubility", view: "part", cations: [...PART_CATIONS], anions: [...PART_ANIONS] };
-export const ACTIVITY_STARTER: ActivityFigure = { v: 1, kind: "activity" };
+/** Two rows by default: one row of 20 symbols is too small to read on a phone. */
+export const ACTIVITY_STARTER: ActivityFigure = { v: 1, kind: "activity", view: "wrap" };
 export const PH_STARTER: PhFigure = { v: 1, kind: "ph" };
 
 type Tap = "color" | "number" | "hide";

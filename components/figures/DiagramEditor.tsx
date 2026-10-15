@@ -77,7 +77,7 @@ export function DiagramEditor({ figure, onChange, subjects: only = BIOLOGY_SUBJE
       {/* The library: a subject, then its drawings as pictures. */}
       <div className="space-y-2">
         {subjects.length > 1 && (
-          <div role="tablist" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          <div role="tablist" className="scroll-cue flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
             {subjects.map((s) => (
               <button key={s} type="button" role="tab" aria-selected={subject === s} onClick={() => setSubject(s)} className={`${tile(subject === s)} min-h-11 px-3.5 text-sm md:min-h-9`}>
                 {t(`diag_subject_${s}` as MessageKey)}
@@ -85,7 +85,7 @@ export function DiagramEditor({ figure, onChange, subjects: only = BIOLOGY_SUBJE
             ))}
           </div>
         )}
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+        <div className="scroll-cue -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           {DIAGRAMS.filter((d) => d.subject === subject).map((d) => (
             <button key={d.id} type="button" aria-pressed={d.id === figure.id} onClick={() => choose(d.id)} className={`${tile(d.id === figure.id)} w-24 shrink-0 gap-1 p-1.5`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- our own small SVG */}
@@ -96,6 +96,8 @@ export function DiagramEditor({ figure, onChange, subjects: only = BIOLOGY_SUBJE
         </div>
       </div>
 
+      {/* The one thing to do, said before the drawing (on a phone the drawing fills the screen). */}
+      <p className="text-sm text-ink-secondary">{t("diag_hint_number")}</p>
       {rendered ? (
         <div
           data-figure-editor="diagram"
@@ -106,8 +108,6 @@ export function DiagramEditor({ figure, onChange, subjects: only = BIOLOGY_SUBJE
       ) : (
         <div aria-busy="true" className="aspect-[4/3] max-w-[640px] animate-pulse rounded-lg border border-line bg-white" />
       )}
-
-      <p className="text-xs text-ink-muted">{t("diag_hint_number")}</p>
 
       {/* What is numbered, in order: tap one to take its number off. */}
       <div className="space-y-1.5">

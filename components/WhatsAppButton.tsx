@@ -30,9 +30,10 @@ export function WhatsAppButton() {
       document.removeEventListener("focusout", onOut);
     };
   }, []);
-  // The new-exam form is a long column of fields with its own bottom bar: on a
-  // phone the button would always cover one of them, so it shows there only on wide screens.
-  const hideOnPhone = typing || pathname === "/new";
+  // The new-exam form is a long column of fields with its own bottom bar, and
+  // the test editor's figures fill the screen edge to edge: on a phone the
+  // button would always cover one of them, so there it shows only on wide screens.
+  const hideOnPhone = typing || pathname === "/new" || pathname.startsWith("/sets/");
 
   return (
     <a
