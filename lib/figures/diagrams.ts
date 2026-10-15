@@ -905,3 +905,20 @@ export const DIAGRAMS: DiagramDef[] = [
 ];
 
 export const diagramDef = (id: string) => DIAGRAMS.find((d) => d.id === id);
+
+/**
+ * A matching question on a diagram: each number on the figure with its
+ * part's name ("1" → "Aorta"), in number order — the backend builds the
+ * same pairs when it saves (Diagrams::pairs).
+ */
+export function diagramPairs(fig: { id: string; numbered?: { part: string; n: number }[]; lang?: "az" | "ru" | "en" }, lang: "az" | "ru" | "en" = "az"): { l: string; r: string }[] {
+  const def = diagramDef(fig.id);
+  if (!def) return [];
+  const l = fig.lang ?? lang;
+  return [...(fig.numbered ?? [])]
+    .sort((a, b) => a.n - b.n)
+    .flatMap((x) => {
+      const p = def.parts.find((q) => q.id === x.part);
+      return p ? [{ l: String(x.n), r: p.names[l] }] : [];
+    });
+}

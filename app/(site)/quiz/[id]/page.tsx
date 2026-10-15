@@ -3,6 +3,7 @@
 import { isNeutralCaption } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import { MusicAnswerInput } from "@/components/figures/MusicAnswerInput";
+import { DiagramMatchInput } from "@/components/figures/DiagramMatchInput";
 import { VennAnswerInput } from "@/components/figures/VennAnswerInput";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -390,7 +391,11 @@ export default function StudentQuizPage() {
                     />
                   )}
 
-                  {q.type === "matching" && (
+                  {/* Names placed on the numbers of the question's diagram. */}
+                  {q.type === "matching" && q.diagram_match && (
+                    <DiagramMatchInput left={q.left ?? []} options={q.options} value={answers[q.id] as number[] | undefined} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
+                  )}
+                  {q.type === "matching" && !q.diagram_match && (
                     <div className="mt-3 space-y-3">
                       {/* Right column rendered once as a lettered legend, so math
                           shows properly (a <select> can only display plain text). */}

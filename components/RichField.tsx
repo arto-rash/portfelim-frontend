@@ -151,6 +151,14 @@ const LineOnly = Extension.create({
   },
 });
 
+/** Whether a pointer is down anywhere on the page (a field losing focus to a press waits for it to end). */
+let pressing = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", () => (pressing = true), true);
+  document.addEventListener("pointerup", () => setTimeout(() => (pressing = false), 0), true);
+  document.addEventListener("pointercancel", () => (pressing = false), true);
+}
+
 function RichFieldInner({ value, onChange, className, compact = false, pictures = false, placeholder = "", rows }: Props) {
   const { t } = useI18n();
   const [eq, setEq] = useState({ open: false, latex: "", editing: false });
@@ -334,11 +342,16 @@ function RichFieldInner({ value, onChange, className, compact = false, pictures 
       className={className}
       onFocus={() => setFocused(true)}
       onBlur={(ev) => {
-        if (!ev.currentTarget.contains(ev.relatedTarget as Node)) {
+        if (ev.currentTarget.contains(ev.relatedTarget as Node)) return;
+        const close = () => {
           setFocused(false);
           setTableGrid(false);
           setMatrixGrid(false);
-        }
+        };
+        // A press elsewhere takes the focus on its way down: the toolbar goes once the press is over,
+        // or the page under the finger would jump up and the tap land on something else.
+        if (pressing) document.addEventListener("pointerup", () => setTimeout(close, 0), { once: true, capture: true });
+        else close();
       }}
     >
       <div className="flex min-w-0 flex-col">

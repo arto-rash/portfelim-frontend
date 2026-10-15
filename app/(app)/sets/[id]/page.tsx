@@ -31,6 +31,7 @@ import { RetryButton } from "@/components/RetryButton";
 import { clearedField, editorHtmlToMarkup } from "@/lib/examMarkup";
 import { FEATURES } from "@/lib/features";
 import type { Figure } from "@/lib/figures/types";
+import { diagramPairs } from "@/lib/figures/diagrams";
 import { FigureView } from "@/components/figures/FigureView";
 import { FIGURE_ADD_BUTTON, FigureSlot } from "@/components/figures/FigureSlot";
 import { MusicAnswerInput } from "@/components/figures/MusicAnswerInput";
@@ -102,6 +103,9 @@ function toApi(q: EditQ): Question {
     meta.music_input = q.figure.view;
     delete meta.accept;
   } else delete meta.music_input;
+  // Names placed on a diagram's numbers: only a matching question on a library diagram; the pairs come from the figure.
+  const diagramMatch = !!meta.diagram_match && q.type === "matching" && q.figure?.kind === "diagram";
+  if (!diagramMatch) delete meta.diagram_match;
   // Written into a Venn diagram's parts: only an open question on a Venn figure (the API words the model answer from the parts).
   if (!(meta.venn_input && q.type === "open" && q.figure?.kind === "venn")) {
     delete meta.venn_input;
@@ -116,7 +120,7 @@ function toApi(q: EditQ): Question {
     figure: q.figure,
     option_figures: isChoice && q.optionFigures.some(Boolean) ? q.options.map((_, i) => q.optionFigures[i] ?? null) : null,
     answer_figure: q.answerFigure,
-    options: q.type === "matching" ? q.pairs : isChoice || q.type === "ordering" ? q.options.map(clearedField) : [],
+    options: q.type === "matching" ? (diagramMatch && q.figure?.kind === "diagram" ? diagramPairs(q.figure) : q.pairs) : isChoice || q.type === "ordering" ? q.options.map(clearedField) : [],
     answer: isChoice ? clearedField(q.options[q.correctIndex] ?? "") : q.type === "fill_blank" ? q.answer.trim() : clearedField(q.answer),
     explanation: clearedField(q.explanation),
     meta,
@@ -1064,7 +1068,27 @@ function Editor() {
                 </div>
               )}
 
-              {q.type === "matching" && (
+              {/* A diagram: students may place the parts' names on its numbers (the pairs come from the figure). */}
+              {q.type === "matching" && q.figure?.kind === "diagram" && (
+                <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-ink-secondary md:min-h-9">
+                  <input type="checkbox" checked={!!q.meta.diagram_match} onChange={(e) => patchQuestion(i, { meta: { ...q.meta, diagram_match: e.target.checked || undefined } })} className="h-5 w-5 accent-brand-600" />
+                  {t("diag_match_toggle")}
+                </label>
+              )}
+              {q.type === "matching" && q.meta.diagram_match && q.figure?.kind === "diagram" && (
+                <div className="mt-2 space-y-1">
+                  <div className="flex flex-wrap gap-1.5">
+                    {diagramPairs(q.figure).map((p) => (
+                      <span key={p.l} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-sm">
+                        <span className="grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-ink text-xs font-bold">{p.l}</span>
+                        {p.r}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-ink-muted">{t("diag_match_teacher_hint")}</p>
+                </div>
+              )}
+              {q.type === "matching" && !(q.meta.diagram_match && q.figure?.kind === "diagram") && (
                 <div className="mt-3 space-y-2">
                   {q.pairs.map((pair, pi) => (
                     // On a phone the two sides stack (left above, its match below), so

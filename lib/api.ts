@@ -222,6 +222,8 @@ export type QuestionMeta = {
   venn_input?: boolean;
   /** …and the model answer, part by part. */
   venn_key?: Partial<Record<"a" | "b" | "c" | "ab" | "ac" | "bc" | "abc" | "none", string[]>>;
+  /** A matching question on a library diagram: students place the parts' names on its numbers (the pairs come from the figure). */
+  diagram_match?: boolean;
 };
 
 export type Question = {
@@ -586,6 +588,8 @@ export type PublicQuestion = {
   music_input?: "stave" | "piano" | "guitar" | null;
   /** open question answered in the parts of its Venn figure */
   venn_input?: boolean;
+  /** matching on a diagram: names placed on its numbers */
+  diagram_match?: boolean;
 };
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
