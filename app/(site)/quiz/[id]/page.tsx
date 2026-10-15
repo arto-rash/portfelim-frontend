@@ -2,6 +2,7 @@
 
 import { isNeutralCaption } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
+import { MusicAnswerInput } from "@/components/figures/MusicAnswerInput";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -334,7 +335,8 @@ export default function StudentQuizPage() {
                     </span>
                     <Content source={q.prompt} />
                   </div>
-                  {q.figure && <FigureView figure={q.figure} className="mt-3" interactive />}
+                  {/* Notes as the answer: the figure itself is where they are written (below). */}
+                  {q.figure && !(q.type === "fill_blank" && q.music_input && q.figure.kind === "music") && <FigureView figure={q.figure} className="mt-3" interactive />}
 
                   {(q.type === "mcq" || q.type === "true_false") && (
                     // Choices that are figures sit in a grid, each picture inside its choice.
@@ -361,7 +363,10 @@ export default function StudentQuizPage() {
                     </div>
                   )}
 
-                  {q.type === "fill_blank" && q.matrix && (
+                  {q.type === "fill_blank" && q.music_input && q.figure?.kind === "music" && (
+                    <MusicAnswerInput figure={q.figure} mode={q.music_input} value={(answers[q.id] as string) ?? ""} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
+                  )}
+                  {q.type === "fill_blank" && !q.music_input && q.matrix && (
                     <>
                       <textarea
                         value={(answers[q.id] as string) ?? ""}
@@ -373,7 +378,7 @@ export default function StudentQuizPage() {
                       <p className="mt-1 text-xs text-slate-500">{t("matrix_answer_hint")}</p>
                     </>
                   )}
-                  {q.type === "fill_blank" && !q.matrix && (
+                  {q.type === "fill_blank" && !q.music_input && !q.matrix && (
                     <input
                       value={(answers[q.id] as string) ?? ""}
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}

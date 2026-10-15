@@ -298,6 +298,8 @@ export type MusicFigure = {
   stave?: MusicStave;
   piano?: MusicPiano;
   guitar?: MusicGuitar;
+  /** Notes drawn over it in violet: the key on the answer sheet, a student's answer in their results. */
+  extra?: string[][];
   alt?: string;
 };
 

@@ -281,6 +281,8 @@ export function answerLabel(mode: MusicInput, text: string, names: Names = "solf
     const words = { az: ["sim", "lad"], ru: ["струна", "лад"], en: ["string", "fret"] }[lang];
     return parsed.map(([sf]) => { const [s, f] = sf.split(":"); return `${s} ${words[0]} – ${f} ${words[1]}`; }).join("; ");
   }
+  // A piano's keys read low to high, however they were tapped.
+  if (mode === "piano") parsed.sort((x, y) => midi(parsePitch(x[0])!) - midi(parsePitch(y[0])!));
   const one = (p: string) => pitchLabel(parsePitch(p)!, names, lang);
   if (parsed.length === 1 && parsed[0].length === 1) return one(parsed[0][0]);
   return parsed.map((chord) => chord.map((p) => pitchName(parsePitch(p)!, names, lang)).join("+")).join(", ");

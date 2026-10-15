@@ -33,6 +33,7 @@ import { FEATURES } from "@/lib/features";
 import type { Figure } from "@/lib/figures/types";
 import { FigureView } from "@/components/figures/FigureView";
 import { FIGURE_ADD_BUTTON, FigureSlot } from "@/components/figures/FigureSlot";
+import { MusicAnswerInput } from "@/components/figures/MusicAnswerInput";
 
 type EditQ = {
   /**
@@ -95,6 +96,11 @@ function toApi(q: EditQ): Question {
   const meta: QuestionMeta = { ...q.meta };
   if (q.type === "fill_blank" && accept.length) meta.accept = accept;
   else delete meta.accept;
+  // Notes as the answer follow the figure: its view, and only while it is music.
+  if (meta.music_input && q.type === "fill_blank" && q.figure?.kind === "music") {
+    meta.music_input = q.figure.view;
+    delete meta.accept;
+  } else delete meta.music_input;
 
   return {
     id: q.id,
@@ -990,7 +996,25 @@ function Editor() {
                 </div>
               )}
 
-              {q.type === "fill_blank" && (
+              {/* A music figure: the student may write the answer as notes on it. */}
+              {q.type === "fill_blank" && q.figure?.kind === "music" && (
+                <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-ink-secondary md:min-h-9">
+                  <input
+                    type="checkbox"
+                    checked={!!q.meta.music_input}
+                    onChange={(e) => patchQuestion(i, { meta: { ...q.meta, music_input: e.target.checked && q.figure?.kind === "music" ? q.figure.view : undefined }, answer: "" })}
+                    className="h-5 w-5 accent-brand-600"
+                  />
+                  {t("music_answer_toggle")}
+                </label>
+              )}
+              {q.type === "fill_blank" && q.meta.music_input && q.figure?.kind === "music" && (
+                <div className="mt-2">
+                  <span className="block text-xs font-medium text-slate-500">{t("music_answer_key")}</span>
+                  <MusicAnswerInput figure={q.figure} mode={q.figure.view} value={q.answer} onChange={(answer) => patchQuestion(i, { answer })} />
+                </div>
+              )}
+              {q.type === "fill_blank" && !(q.meta.music_input && q.figure?.kind === "music") && (
                 <div className="mt-3 grid gap-x-3 gap-y-2 sm:grid-cols-2">
                   {/* Kept as plain markup ($x^2$, `code`): a student's typed answer is compared with it. */}
                   <div>

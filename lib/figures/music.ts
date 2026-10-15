@@ -500,7 +500,7 @@ export function renderGuitar(fig: MusicFigure, extra: string[] = []): Rendered {
  * the answer sheet) in violet: chords for a stave, pitches for a piano,
  * "string:fret" for a guitar.
  */
-export function renderMusic(fig: MusicFigure, extra: string[][] = [], opts: { room?: number } = {}): Rendered {
+export function renderMusic(fig: MusicFigure, extra: string[][] = fig.extra ?? [], opts: { room?: number } = {}): Rendered {
   if (fig.view === "piano") return renderPiano(fig, extra.flat());
   if (fig.view === "guitar") return renderGuitar(fig, extra.flat());
   return renderStave(fig, extra, opts.room ?? 0);

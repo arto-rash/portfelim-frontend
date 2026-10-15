@@ -5,7 +5,8 @@ import type { Figure } from "@/lib/figures/types";
 import { ChevronRight } from "lucide-react";
 import { Content } from "@/components/Content";
 import { useI18n } from "@/lib/i18n";
-import type { MatchPair, QuestionType } from "@/lib/api";
+import type { MatchPair, QuestionMeta, QuestionType } from "@/lib/api";
+import { answerLabel, parseAnswer } from "@/lib/figures/musicMath";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
@@ -17,6 +18,8 @@ export type ReviewQuestion = {
   options: string[] | MatchPair[];
   option_figures?: (Figure | null)[] | null;
   answer_figure?: Figure | null;
+  figure?: Figure | null;
+  meta?: QuestionMeta | null;
   points: number;
   correct_index: number | null;
   correct_answer: string | null;
@@ -72,6 +75,34 @@ export function AnswerReview({ q }: { q: ReviewQuestion }) {
         })}
         {q.student_index === null && <p className="text-xs text-slate-400">{t("no_answer_given")}</p>}
         {q.answer_figure && <FigureView figure={q.answer_figure} className="mt-2" />}
+      </div>
+    );
+  }
+
+  // Notes as the answer: drawn on the question's figure — what the student wrote, and the key when it differs.
+  const music = q.type === "fill_blank" && q.meta?.music_input && q.figure?.kind === "music" ? { mode: q.meta.music_input, figure: q.figure } : null;
+  if (music) {
+    const drawn = (text: string | null) => ({ ...music.figure, extra: parseAnswer(music.mode, text ?? "") ?? [] });
+    const name = (text: string) => answerLabel(music.mode, text, music.figure.names ?? "solfege", music.figure.lang ?? "az");
+    return (
+      <div className="mt-2 space-y-2 text-sm">
+        <div className={`rounded border px-2 py-1.5 ${q.is_correct ? "border-emerald-300 bg-emerald-50" : q.student_text ? "border-red-300 bg-red-50" : "border-slate-200"}`}>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500">{t("student_answer")}:</span>
+            <span className="font-medium text-slate-800">{q.student_text ? name(q.student_text) : "–"}</span>
+            {q.is_correct !== null && <span className={`ml-auto text-xs font-medium ${q.is_correct ? "text-emerald-700" : "text-red-700"}`}>{q.is_correct ? "✓" : "✗"}</span>}
+          </div>
+          {q.student_text && <FigureView figure={drawn(q.student_text)} className="mt-1 max-w-[420px]" />}
+        </div>
+        {!q.is_correct && q.correct_answer && (
+          <div className="rounded bg-emerald-50 px-2 py-1.5">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500">{t("answer_key_label")}:</span>
+              <span className="font-medium text-slate-800">{name(q.correct_answer)}</span>
+            </div>
+            <FigureView figure={drawn(q.correct_answer)} className="mt-1 max-w-[420px]" />
+          </div>
+        )}
       </div>
     );
   }

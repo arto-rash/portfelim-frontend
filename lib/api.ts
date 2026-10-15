@@ -207,7 +207,7 @@ export type QuestionMeta = {
   skill?: string;
   accept?: string[];
   /** The answer check after generation: the key was confirmed by running the code. */
-  verified?: "run" | "stats" | "calc";
+  verified?: "run" | "stats" | "calc" | "matrix" | "music";
   /** …and corrected to what the code really prints. */
   key_fixed?: boolean;
   /** The AI solved it again and confidently disagrees with the key: the teacher decides. */
@@ -216,6 +216,8 @@ export type QuestionMeta = {
   key_suggestion?: string;
   /** The answer check found more than one right option: their letters. */
   ambiguous?: string[];
+  /** A fill-in answered by writing notes on its music figure (the key is notes: "G4", "C4+E4+G4", "5:3"). */
+  music_input?: "stave" | "piano" | "guitar";
 };
 
 export type Question = {
@@ -575,6 +577,8 @@ export type PublicQuestion = {
   points: number;
   /** fill_blank whose answer is a matrix: typed row by row */
   matrix?: boolean;
+  /** fill_blank answered by writing notes on the question's own stave, piano or guitar */
+  music_input?: "stave" | "piano" | "guitar" | null;
 };
 
 /** Answer wire format per type: index (choice), text (open/fill), positions (matching/ordering). */
