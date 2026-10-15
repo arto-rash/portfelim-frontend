@@ -57,9 +57,31 @@ const VIOLET = "#4f36dd";
  * name in front: two drawings on one page must not share a gradient's id.
  */
 function inner(svg: string, id: string): string {
-  const body = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  const body = scopeStyles(svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""), `dg-${id}`);
   // xlink:href written the modern way (the page declares no xlink namespace).
-  return body.replace(/xlink:href=/g, "href=").replace(/\bid="([^"]+)"/g, `id="dg-${id}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#dg-${id}-$1)`).replace(/href="#([^"]+)"/g, `href="#dg-${id}-$1"`);
+  return `<g class="dg-${id}">${body.replace(/xlink:href=/g, "href=").replace(/\bid="([^"]+)"/g, `id="dg-${id}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#dg-${id}-$1)`).replace(/href="#([^"]+)"/g, `href="#dg-${id}-$1"`)}</g>`;
+}
+
+/**
+ * A drawing's own <style> rules made to apply inside it only: in a web page a
+ * <style> in an SVG styles the whole document, so "a { font-size: 20px }" in
+ * one drawing would restyle the app's links, and two drawings' ".cls-1" would
+ * fight. Every selector gets the drawing's class in front; at-rules go.
+ */
+function scopeStyles(body: string, scope: string): string {
+  return body.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/g, (_, css: string) => {
+    const plain = css.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@[^{;]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}|@[^;{]+;/g, "");
+    const rules = plain.replace(/([^{}]+)\{([^{}]*)\}/g, (_r, sel: string, decl: string) => {
+      const scoped = sel
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((x) => (/^(svg|:root)$/i.test(x) ? `.${scope}` : `.${scope} ${x}`))
+        .join(",");
+      return scoped ? `${scoped}{${decl.trim()}}` : "";
+    });
+    return `<style>${rules}</style>`;
+  });
 }
 
 /** Label rows on one side: as near their part's height as they can be, never closer than GAP. */

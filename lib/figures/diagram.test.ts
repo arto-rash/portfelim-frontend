@@ -84,3 +84,14 @@ test("a diagram draws numbers, names in the test's language, boxes and answers",
   assert.ok(renderDiagram({ ...fig, answers: undefined })!.width < renderDiagram({ ...fig, labels: "names" })!.width);
   assert.equal(renderDiagram({ ...fig, id: "nothing" }), null);
 });
+
+test("a drawing's own styles never reach the page", async () => {
+  // The eye's art carries "a { … font-size: 20px }" and several drawings use ".cls-1": each stays inside its drawing.
+  for (const id of ["eye", "alveoli", "animal_cell", "brain"]) {
+    const fig: DiagramFigure = { v: 1, kind: "diagram", id, numbered: [] };
+    await loadDiagram(fig);
+    const svg = renderDiagram(fig)!.svg;
+    for (const [, css] of svg.matchAll(/<style>([\s\S]*?)<\/style>/g))
+      for (const [, sel] of css.matchAll(/([^{}]+)\{/g)) for (const one of sel.split(",")) assert.ok(one.trim().startsWith(`.dg-${id}`), `${id}: "${one.trim()}" is not scoped`);
+  }
+});
