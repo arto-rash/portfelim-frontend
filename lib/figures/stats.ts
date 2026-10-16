@@ -591,8 +591,9 @@ export function distName(dist: StatsDist, params: StatsParams = {}): string {
   }
 }
 
-/** The letter a critical value is written with. */
-const critLetter = (dist: StatsDist) => (dist === "t" ? "t" : dist === "chi2" ? "χ²" : dist === "f" ? "F" : dist === "normal" ? "z" : "x");
+/** The letter a critical value is written with: z only on the standard normal curve, a value of X on any other. */
+const critLetter = (dist: StatsDist, params: StatsParams) =>
+  dist === "t" ? "t" : dist === "chi2" ? "χ²" : dist === "f" ? "F" : dist === "normal" && (params.mu ?? 0) === 0 && (params.sigma ?? 1) === 1 ? "z" : "x";
 
 /** A probability as the tables write it: four places, trailing zeros dropped. */
 const prob4 = (p: number) => String(Math.round(p * 10000) / 10000).replace("-", "−");
@@ -768,7 +769,7 @@ function renderContinuous(fig: StatsFigure, width: number, height: number): stri
     // Clear of the curve: the line rises above it and the name stands on the line's top.
     const top = Math.max(b.top + 14, Math.min(y(f(c)), b.bottom) - 34);
     parts.push(`<path d="M${r2(x(c))} ${b.bottom}V${r2(top)}" stroke="${CURVES[1]}" stroke-width="1.8"/>`);
-    const text = `${critLetter(dist)} = ${formatNumber(Math.round(c * 1000) / 1000)}`;
+    const text = `${critLetter(dist, params)} = ${formatNumber(Math.round(c * 1000) / 1000)}`;
     const half = textWidth(text, 12) / 2;
     parts.push(label(Math.min(b.right - half, Math.max(b.left + half, x(c))), top - 6, text, { anchor: "middle", size: 12, fill: CURVES[1] }));
   }
