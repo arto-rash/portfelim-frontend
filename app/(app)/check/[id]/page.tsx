@@ -8,6 +8,7 @@ import { api, ApiError, photoPage, type PaperItem, type PhotoCheck, type PhotoPa
 import { shrinkPhoto } from "@/lib/photo";
 import { useI18n } from "@/lib/i18n";
 import { useConfirm } from "@/components/ConfirmProvider";
+import { Content } from "@/components/Content";
 import { RequireRole } from "@/components/RequireRole";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
@@ -297,7 +298,7 @@ function ItemRow({ item, onAnswer, onPoints }: { item: PaperItem; onAnswer: (a: 
         </span>
         <div className="min-w-0 flex-1">
           <div className="line-clamp-2 text-ink">
-            <span className="text-ink-muted">{item.n}.</span> {item.question}
+            <span className="text-ink-muted">{item.n}.</span> <Content source={item.question} />
           </div>
           <div className="mt-1 text-ink-secondary">
             <span className="text-xs text-ink-muted">{t("check_answered")}:</span> <span className="font-medium text-ink">{item.student_answer || "—"}</span>
