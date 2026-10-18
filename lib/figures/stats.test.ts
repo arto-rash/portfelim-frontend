@@ -122,6 +122,14 @@ test("release 2: a binomial's bars, its shaded k and the printed probabilities",
   assert.ok(!texts(renderStats(F({ plot: "dist", dist: "binomial", params: { n: 10, p: 0.5 } }))!.svg).includes("0.1172"));
 });
 
+test("a normal curve's critical values are z only when it is the standard one", () => {
+  const z = texts(renderStats(F({ plot: "dist", dist: "normal", show: { critical: true } }))!.svg);
+  assert.ok(z.includes("z = 1.96") || z.includes("z = −1.96"), z.join(" | "));
+  const x = texts(renderStats(F({ plot: "dist", dist: "normal", params: { mu: 70, sigma: 10 }, show: { critical: true } }))!.svg);
+  assert.ok(x.includes("x = 89.6"), x.join(" | "));
+  assert.ok(!x.some((t) => t.startsWith("z =")));
+});
+
 test("release 2: critical values, the overlay legend and the step CDF", () => {
   const t = texts(renderStats(F({ plot: "dist", dist: "t", params: { df: 10 }, show: { critical: true, area: true } }))!.svg);
   assert.ok(t.includes("t = 2.228") && t.includes("t = −2.228"));
