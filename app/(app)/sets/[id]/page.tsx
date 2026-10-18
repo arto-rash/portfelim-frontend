@@ -1249,8 +1249,8 @@ function Editor() {
 
               {/* The same formula-aware field as the question: a plain input
                   showed the AI's LaTeX as raw "$\sqrt{25}$" code. */}
-              <div className="mt-3">
-                <label className="block text-xs font-medium text-slate-500">{t("explanation_label")}</label>
+              {/* Closed by default, so the card stays calm; the exports always carry it. */}
+              <Collapsible label={t("explanation_label")} className="mt-3">
                 <RichField
                   pictures
                   value={q.explanation}
@@ -1259,7 +1259,7 @@ function Editor() {
                   placeholder={t("explanation_ph")}
                   className="mt-1"
                 />
-              </div>
+              </Collapsible>
 
               {/* For the answer key only: never shown to students before they answer. */}
               {FEATURES.figures && (
@@ -1338,5 +1338,24 @@ export default function EditorPage() {
     <RequireRole roles={["teacher"]}>
       <Editor />
     </RequireRole>
+  );
+}
+
+/** A small labelled section that opens with a chevron; closed until the teacher opens it. */
+function Collapsible({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-slate-500 hover:text-ink md:min-h-8"
+      >
+        <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+        {label}
+      </button>
+      {open && children}
+    </div>
   );
 }
