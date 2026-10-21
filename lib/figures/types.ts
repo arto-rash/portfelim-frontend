@@ -449,7 +449,69 @@ export type MachineFigure = {
   alt?: string;
 };
 
-export type Figure = MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * A wave (lib/figures/wave.ts): transverse, as a sine curve against distance x (its wavelength λ) or against
+ * time t (its period T), or longitudinal, as compressions and rarefactions. `length` is λ in m, `period` T in s,
+ * `amplitude` A in m. `unknown` ("lambda", "A", "T", "f", "v") is written "?"; f = 1/T and v = λ/T follow.
+ */
+export type WaveFigure = {
+  v: 1;
+  kind: "wave";
+  wave: "transverse" | "longitudinal";
+  axis?: "x" | "t";
+  length?: number;
+  period?: number;
+  amplitude?: number;
+  cycles?: number;
+  unknown?: string;
+  cm?: boolean;
+  labels?: Record<string, string>;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; grid?: boolean; dims?: boolean };
+  alt?: string;
+};
+
+/**
+ * A heating or cooling curve (lib/figures/heating.ts): temperature (°C) against time (min) through corner
+ * points; a flat piece is a change of state (melting, boiling; condensing, freezing when cooling). `letters`
+ * names the points A, B, C… as books do.
+ */
+export type HeatingFigure = {
+  v: 1;
+  kind: "heating";
+  points: [number, number][];
+  letters?: boolean;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; grid?: boolean };
+  alt?: string;
+};
+
+/**
+ * Light bending (lib/figures/optics.ts): a ray crossing from a medium n1 into n2 at `angle`° to the normal
+ * (reflected back wholly past the critical angle), a ray through a prism with apex angle `apex`° and index `n`,
+ * or an object before two thin lenses (`lenses`: place and focal length in cm, − for a diverging one) with the
+ * image each makes. `unknown`: "beta" (the refraction angle), "critical", "deviation", "image" (the final image's
+ * distance from the second lens).
+ */
+export type OpticsFigure = {
+  v: 1;
+  kind: "optics";
+  setup: "refraction" | "prism" | "lenses";
+  n1?: number;
+  n2?: number;
+  angle?: number;
+  apex?: number;
+  n?: number;
+  lenses?: { x: number; f: number }[];
+  object?: { x: number; h: number };
+  unknown?: string;
+  labels?: Record<string, string>;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; reflected?: boolean };
+  alt?: string;
+};
+
+export type Figure = WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

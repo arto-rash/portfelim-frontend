@@ -5,6 +5,9 @@ import { renderFraction } from "./fraction";
 import { renderMotion } from "./motion";
 import { renderProjectile } from "./projectile";
 import { renderMachine } from "./machine";
+import { renderWave } from "./wave";
+import { renderHeating } from "./heating";
+import { renderOptics } from "./optics";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -45,6 +48,12 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "optics":
+      return renderOptics(figure);
+    case "heating":
+      return renderHeating(figure);
+    case "wave":
+      return renderWave(figure);
     case "machine":
       return renderMachine(figure);
     case "projectile":

@@ -10,6 +10,7 @@ import { IconToggle } from "./kit/IconToggle";
 import { HEAD, tile } from "./kit/controls";
 import { AddButton } from "./kit/Buttons";
 import { MoreSection } from "./kit/MoreSection";
+import { Choice } from "./kit/Choice";
 import { NumberField } from "./NumberField";
 import { controlCompactClasses } from "@/components/ui/Field";
 
@@ -40,18 +41,6 @@ const round = (n: number) => Math.round(n * 10000) / 10000;
 const SUB = ["₁", "₂", "₃", "₄"];
 /** A book symbol with its index, as the editor writes it ("l_1" → "l₁"). */
 const pretty = (s: string) => s.replace(/_(\d)/, (_, d) => SUB[Number(d) - 1] ?? d);
-
-function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: React.ReactNode }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)} className={`${tile(value === o.id)} min-h-11 px-3 text-sm md:min-h-9`}>
-          <span className="whitespace-nowrap">{o.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 type Kind = "N" | "load" | "length" | "k" | "pct";
 
