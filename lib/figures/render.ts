@@ -15,6 +15,10 @@ import { renderMagnet } from "./magnet";
 import { renderBuoyancy } from "./buoyancy";
 import { renderGas } from "./gas";
 import { renderCharges } from "./charges";
+import { renderOscillation } from "./oscillation";
+import { renderNucleus } from "./nucleus";
+import { renderCollision } from "./collision";
+import { renderCircular } from "./circular";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -55,6 +59,14 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "collision":
+      return renderCollision(figure);
+    case "circular":
+      return renderCircular(figure);
+    case "oscillation":
+      return renderOscillation(figure);
+    case "nucleus":
+      return renderNucleus(figure);
     case "charges":
       return renderCharges(figure);
     case "gas":

@@ -651,7 +651,90 @@ export type ChargesFigure = {
   alt?: string;
 };
 
-export type Figure = BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * An oscillator (lib/figures/oscillation.ts): a pendulum of `length` m or a mass `mass` kg on a spring of
+ * stiffness `k` N/m, drawn beside its x–t graph (amplitude `amplitude` m). T = 2π√(l/g), T = 2π√(m/k).
+ * `unknown`: "T", "f", "l", "m", "k", "A".
+ */
+export type OscillationFigure = {
+  v: 1;
+  kind: "oscillation";
+  setup: "pendulum" | "spring";
+  length?: number;
+  mass?: number;
+  k?: number;
+  amplitude?: number;
+  g?: 9.8 | 10;
+  cycles?: number;
+  unknown?: string;
+  cm?: boolean;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; graph?: boolean };
+  alt?: string;
+};
+
+/**
+ * The atom and its nucleus (lib/figures/nucleus.ts): an atom's energy levels (eV, the lowest first) with photon
+ * transitions between them; a half-life decay curve (N₀ nuclei, half-life T in `unit`); an α/β decay chain from a
+ * nucleus (Z, A). `unknown`: "E" (a transition's photon energy), "N" (nuclei left at `at`), "T", the chain's last
+ * nucleus ("Z", "A").
+ */
+export type NucleusFigure = {
+  v: 1;
+  kind: "nucleus";
+  setup: "levels" | "decay" | "chain";
+  levels?: number[];
+  transitions?: { from: number; to: number }[];
+  n0?: number;
+  half?: number;
+  unit?: "s" | "min" | "h" | "d" | "y";
+  at?: number;
+  z?: number;
+  a?: number;
+  symbol?: string;
+  steps?: ("alpha" | "beta")[];
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * Two bodies colliding along a line (lib/figures/collision.ts): masses kg and velocities m/s (+ to the right)
+ * before; after, either elastic (both move on) or they stick together. Momentum kept. `unknown`: "u1", "u2"
+ * (a velocity after), "u" (the joined bodies'), "v1", "v2", "m1", "m2", "p" (the total momentum).
+ */
+export type CollisionFigure = {
+  v: 1;
+  kind: "collision";
+  masses: [number, number];
+  before: [number, number];
+  after?: [number, number];
+  stick?: boolean;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * A body going round a circle (lib/figures/circular.ts): radius `radius` m, speed `speed` m/s (or period `period`
+ * s); its velocity along the circle and its acceleration toward the centre. `unknown`: "v", "a", "T", "f", "omega",
+ * "R".
+ */
+export type CircularFigure = {
+  v: 1;
+  kind: "circular";
+  radius: number;
+  speed?: number;
+  period?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+export type Figure = OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);
