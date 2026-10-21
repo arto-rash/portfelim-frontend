@@ -52,6 +52,6 @@ test("the drawing names what the student finds, and writes values when asked", (
 test("a label keeps the asked quantity hidden while the givens show their values", () => {
   const svg = renderProjectile(F({ show: { values: true }, labels: { H: "H" } })).svg;
   assert.doesNotMatch(svg, /H = /);
-  assert.match(svg, /v₀ = 20 m\/s/);
+  assert.match(svg, /<tspan[^>]*>0<\/tspan><tspan[^>]*> = 20 m\/s/);
   assert.match(svg, /L = 34\.64 m/);
 });

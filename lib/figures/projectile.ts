@@ -57,7 +57,10 @@ export function projectileAt(m: ProjectileMotion, t: number) {
 const num = (n: number) => formatNumber(Math.round(n * 100) / 100);
 
 /** A label that is a quantity's symbol (H, v₀, α) is set in italics, as books do; "?" or a value is not. */
-const symbolic = (s: string) => /^[A-Za-zα-ω][₀-₉]?$/.test(s);
+const symbolic = (s: string) => /^[A-Za-zα-ω](?:[₀-₉]|_\w)?$/.test(s);
+
+/** About how wide a label is drawn (an index counts smaller), to leave room for it. */
+const textWidth = (s: string, size: number) => s.replace(/_\{?(\w+)\}?/g, (_, i) => i.slice(0, Math.ceil(i.length * 0.7))).length * size * 0.56;
 
 function arrow(x1: number, y1: number, x2: number, y2: number, color: string, width = 2.4, dash = ""): string {
   const len = Math.hypot(x2 - x1, y2 - y1);
@@ -81,10 +84,11 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   // The world box: from the launch point to past the landing, ground to above the top.
   const worldW = Math.max(m.range, 1);
   const worldH = Math.max(m.height, 1);
-  // A launch from a height has its tower at the left, the axis numbers and h₀'s measure beside it.
+  // A launch from a height stands on a tower at the left, measured by h₀ beside it as books draw it; its
+  // height needs no axis numbers then (the tower would sit between them and the axis).
   const tower = m.h0 > 0;
-  const W = 520, padL = tower ? (values ? 126 : 96) : 60, padR = 34, padT = 34, padB = 58;
-  const tickX = tower ? 32 : 7;
+  const h0Text = L.h0 ?? (values ? `h_0 = ${num(m.h0)} m` : "h_0");
+  const W = 520, padL = tower ? 24 + 16 + textWidth(h0Text, 13) + 14 : 60, padR = 40, padT = 40, padB = 58;
   const plotW = W - padL - padR, plotH = 240;
   const H = padT + plotH + padB;
   // Each axis its own scale, as books draw a throw: a low, long path stays readable; the numbered axes keep it honest.
@@ -100,19 +104,23 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     for (let x = stepX; x <= maxX + 1e-9; x += stepX) parts.push(`<path d="M${r2(X(x))} ${r2(Y(0))}V${r2(Y(maxY))}" stroke="${GRID}" stroke-width="1"/>`);
     for (let y = stepY; y <= maxY + 1e-9; y += stepY) parts.push(`<path d="M${r2(X(0))} ${r2(Y(y))}H${r2(X(maxX))}" stroke="${GRID}" stroke-width="1"/>`);
   }
-  for (let x = stepX; x <= maxX + 1e-9; x += stepX) parts.push(label(X(x), Y(0) + 17, formatNumber(r2(x)), { anchor: "middle", size: 11, fill: MUTED }));
-  for (let y = stepY; y <= maxY + 1e-9; y += stepY) parts.push(label(X(0) - tickX, Y(y) + 4, formatNumber(r2(y)), { anchor: "end", size: 11, fill: MUTED }));
-  // The axes' names at their ends, clear of the numbers.
-  parts.push(label(X(maxX) + 2, Y(0) - 7, "x, m", { anchor: "end", size: 12, fill: MUTED, italic: true }));
-  parts.push(label(X(0) + 6, Y(maxY) - 8, "y, m", { size: 12, fill: MUTED, italic: true }));
+  // Numbers short of the arrowheads, so the last one never sits on an arrow.
+  for (let x = stepX; x <= maxX - stepX * 0.3; x += stepX) parts.push(label(X(x), Y(0) + 17, formatNumber(r2(x)), { anchor: "middle", size: 11, fill: MUTED }));
+  if (!tower) for (let y = stepY; y <= maxY - stepY * 0.3; y += stepY) parts.push(label(X(0) - 7, Y(y) + 4, formatNumber(r2(y)), { anchor: "end", size: 11, fill: MUTED }));
 
-  // The ground, and a cliff or tower under a launch from a height.
-  parts.push(`<path d="M${r2(X(0) - 12)} ${r2(Y(0))}H${r2(X(maxX))}" stroke="${INK}" stroke-width="2"/>`);
-  if (m.h0 > 0) {
+  // The axes with arrows and their names beside the arrowheads; the x axis is the ground.
+  const xEnd = X(maxX) + 16, yEnd = Y(maxY) - 16;
+  parts.push(`<path d="M${r2(X(0) - (tower ? 24 : 0))} ${r2(Y(0))}H${r2(xEnd - 6)}" stroke="${INK}" stroke-width="2"/><path d="M${r2(xEnd)} ${r2(Y(0))}l-9 -4.5v9z" fill="${INK}"/>`);
+  parts.push(`<path d="M${r2(X(0))} ${r2(Y(0))}V${r2(yEnd + 6)}" stroke="${INK}" stroke-width="1.4"/><path d="M${r2(X(0))} ${r2(yEnd)}l-4.5 9h9z" fill="${INK}"/>`);
+  parts.push(label(xEnd, Y(0) - 9, "x, m", { anchor: "end", size: 12, fill: MUTED, italic: true }));
+  parts.push(label(X(0) + 9, yEnd + 8, "y, m", { size: 12, fill: MUTED, italic: true }));
+
+  // A tower under a launch from a height, its height measured at its left.
+  if (tower) {
     parts.push(`<rect x="${r2(X(0) - 24)}" y="${r2(Y(m.h0))}" width="24" height="${r2(m.h0 * sy)}" fill="#e9ecef" stroke="${INK}" stroke-width="1.5"/>`);
-    const dx = X(0) - tickX - 30;
+    const dx = X(0) - 24 - 12;
     parts.push(`<path d="M${r2(dx - 4)} ${r2(Y(0))}H${r2(dx + 4)}M${r2(dx - 4)} ${r2(Y(m.h0))}H${r2(dx + 4)}M${r2(dx)} ${r2(Y(0))}V${r2(Y(m.h0))}" stroke="${INK}" stroke-width="1.2"/>`);
-    parts.push(label(dx - 6, Y(m.h0 / 2) + 4, L.h0 ?? (values ? `h₀ = ${num(m.h0)} m` : "h₀"), { anchor: "end", size: 13, fill: INK, italic: L.h0 !== undefined ? symbolic(L.h0) : !values }));
+    parts.push(label(dx - 7, Y(m.h0 / 2) + 4, h0Text, { anchor: "end", size: 13, fill: INK, italic: L.h0 !== undefined ? symbolic(L.h0) : !values }));
   }
 
   // The path.
@@ -138,8 +146,10 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   if (show.range !== false && m.range > 0.01) {
     const y = Y(0) + 38;
     parts.push(`<path d="M${r2(X(0))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(m.range))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(0))} ${r2(y)}H${r2(X(m.range))}" stroke="${INK}" stroke-width="1.3"/>`);
-    parts.push(`<rect x="${r2(X(m.range / 2) - 34)}" y="${r2(y - 9)}" width="68" height="18" fill="#ffffff"/>`);
-    parts.push(label(X(m.range / 2), y + 5, L.L ?? (values ? `L = ${num(m.range)} m` : "L"), { anchor: "middle", size: 13, fill: INK, italic: L.L !== undefined ? symbolic(L.L) : !values }));
+    const text = L.L ?? (values ? `L = ${num(m.range)} m` : "L");
+    const gap = textWidth(text, 13) + 14;
+    parts.push(`<rect x="${r2(X(m.range / 2) - gap / 2)}" y="${r2(y - 9)}" width="${r2(gap)}" height="18" fill="#ffffff"/>`);
+    parts.push(label(X(m.range / 2), y + 5, text, { anchor: "middle", size: 13, fill: INK, italic: L.L !== undefined ? symbolic(L.L) : !values }));
   }
 
   // The launch: the ball, its speed and the angle.
@@ -152,13 +162,15 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   const ox = X(0), oy = Y(m.h0);
   const [l0x, l0y] = drawn(m.vx, m.vy);
   parts.push(arrow(ox, oy, ox + l0x, oy - l0y, CURVES[1], 2.6));
-  parts.push(label(ox + l0x + 6, oy - l0y - 6, L.v0 ?? (values ? `v₀ = ${num(v0)} m/s` : "v₀"), { size: 13, fill: CURVES[1], italic: L.v0 !== undefined ? symbolic(L.v0) : !values }));
+  parts.push(label(ox + l0x + 6, oy - l0y - 6, L.v0 ?? (values ? `v_0 = ${num(v0)} m/s` : "v_0"), { size: 13, fill: CURVES[1], italic: L.v0 !== undefined ? symbolic(L.v0) : !values }));
   if (Math.abs(angle) > 0.5) {
-    const r = 26, a = Math.atan2(l0y, l0x);
+    const r = 30, a = Math.atan2(l0y, l0x);
     parts.push(`<path d="M${r2(ox + r)} ${r2(oy)}A${r} ${r} 0 0 ${angle > 0 ? 0 : 1} ${r2(ox + r * Math.cos(a))} ${r2(oy - r * Math.sin(a))}" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
     parts.push(`<path d="M${r2(ox)} ${r2(oy)}H${r2(ox + r + 14)}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="3 3"/>`);
-    const mid = a / 2;
-    parts.push(label(ox + (r + 9) * Math.cos(mid), oy - (r + 9) * Math.sin(mid) + 4, L.angle ?? (values ? `${num(angle)}°` : "α"), { size: 12, fill: INK, italic: L.angle !== undefined ? symbolic(L.angle) : !values }));
+    // A narrow angle has no room inside its arc: its name goes just past the arc's end, on the dashed line's side.
+    const mid = a / 2, narrow = Math.abs(angle) < 28;
+    const [lx, ly] = narrow ? [ox + r + 5, oy + (angle > 0 ? 14 : -6)] : [ox + (r + 10) * Math.cos(mid), oy - (r + 10) * Math.sin(mid) + 4];
+    parts.push(label(lx, ly, L.angle ?? (values ? `${num(angle)}°` : "α"), { size: 12, fill: INK, italic: L.angle !== undefined ? symbolic(L.angle) : !values }));
   }
   parts.push(`<circle cx="${r2(ox)}" cy="${r2(oy)}" r="6" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`);
 
@@ -171,7 +183,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     if (show.components) {
       parts.push(arrow(px, py, px + lx, py, CURVES[2], 1.8, "5 4"));
       parts.push(arrow(px, py, px, py - ly, CURVES[2], 1.8, "5 4"));
-      parts.push(label(px + lx + 5, py + 4, "vₓ", { size: 12, fill: CURVES[2], italic: true }));
+      parts.push(label(px + lx + 5, py + 4, "v_x", { size: 12, fill: CURVES[2], italic: true }));
       parts.push(label(px + 6, py - ly + (p.vy > 0 ? -4 : 14), "v_y", { size: 12, fill: CURVES[2], italic: true }));
     }
     parts.push(arrow(px, py, px + lx, py - ly, CURVES[2], 2.4));
