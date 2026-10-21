@@ -294,6 +294,8 @@ export type QuestionSet = {
   num_open: number;
   status: "processing" | "completed" | "failed" | string;
   error_message?: string | null;
+  /** On the test page: the test's variants, this one included (none when it has no others). */
+  siblings?: { id: number; variant_number: number; status: string; error_message?: string | null }[];
   credits_spent: number;
   model_used?: string | null;
   questions_count?: number;

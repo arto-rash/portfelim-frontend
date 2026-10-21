@@ -8,6 +8,7 @@ import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/li
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { VariantSquares } from "./VariantSquares";
 import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -228,38 +229,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
 
               {multi ? (
                 // Each variant one tap: big numbered squares, a failed one red with its retry.
-                <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-xs font-medium text-ink-muted">{t("variants_label")}</span>
-                  {g.variants.map((v) =>
-                    v.status === "completed" ? (
-                      <Link
-                        key={v.id}
-                        href={`/sets/${v.id}`}
-                        aria-label={`${t("variants")} ${v.variant_number}`}
-                        className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-surface-subtle px-2 text-sm font-semibold text-ink-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 md:h-9 md:min-w-9"
-                      >
-                        {v.variant_number}
-                      </Link>
-                    ) : v.status === "failed" ? (
-                      <span
-                        key={v.id}
-                        title={v.error_message ?? ""}
-                        className="inline-flex h-11 items-center gap-1 rounded-lg border border-danger/30 bg-danger-bg px-2 text-sm font-semibold text-danger md:h-9"
-                      >
-                        {v.variant_number}
-                        <RetryButton id={v.id} onDone={load} compact />
-                      </span>
-                    ) : (
-                      <span
-                        key={v.id}
-                        title={t("preparing")}
-                        className="inline-flex h-11 min-w-11 animate-pulse items-center justify-center rounded-lg border border-warning/30 px-2 text-sm font-semibold text-warning md:h-9 md:min-w-9"
-                      >
-                        {v.variant_number}
-                      </span>
-                    ),
-                  )}
-                </div>
+                <VariantSquares variants={g.variants} className="relative z-10 mt-3" failedExtra={(v) => <RetryButton id={v.id} onDone={load} compact />} />
               ) : (
                 <p className="mt-1 text-xs text-ink-muted">
                   {[typeLine(first), FEATURES.credits ? `${first.credits_spent} ${t("credits")}` : ""].filter(Boolean).join(" · ")}
