@@ -404,16 +404,19 @@ export type MotionFigure = {
 };
 
 /**
- * A simple machine or a spring (lib/figures/machine.ts), drawn balanced and ideal:
+ * A simple machine or a spring (lib/figures/machine.ts), drawn balanced:
  * - a lever: a beam `length` m long on a pivot at `pivot` m from its left end, forces at `at` m pushing down (or
- *   up), numbered F₁, F₂… from the left, their arms l₁, l₂…;
- * - pulleys: one fixed, one movable, or a block and tackle with `ropes` ropes holding the load; load P, effort F;
- * - an inclined plane `length` m long (l) and `height` m high (h), a load P pulled up it by F along it;
+ *   up, or a load hanging as a box), numbered F₁, F₂… from the left, their arms l₁, l₂…;
+ * - pulleys: one fixed, one movable, or a block and tackle with `ropes` ropes holding the load; load mg, pull F;
+ * - an inclined plane `length` m long (l) and `height` m high (h), a load pulled up it by F along it;
+ * - a wheel and axle: the load's rope on the axle (radius `axle`, r), the pull on the wheel (`radius`, R);
  * - a spring stretched by a force (Hooke's law), hanging or as its F–x graph.
- * `unknown` is what the student finds ("F2", "l1", "effort", "load", "h", "l", "k", "x", "force"): the drawing writes "?"
- * for it and works it out from the rest, so it always balances.
+ * `unknown` is what the student finds ("F2", "l1", "effort", "load", "h", "l", "R", "r", "eta", "k", "x",
+ * "force"): the drawing writes "?" for it and works it out from the rest, so it always balances. Loads are kept
+ * in N; `mass` writes them as masses (m = load / g). `efficiency` (%) is the machine's FİƏ, 100 when ideal.
+ * `labels` rename quantities by the same keys ("load" → "P").
  */
-export type MachineType = "lever" | "pulley" | "incline" | "spring";
+export type MachineType = "lever" | "pulley" | "incline" | "wheel" | "spring";
 export type MachineFigure = {
   v: 1;
   kind: "machine";
@@ -421,15 +424,24 @@ export type MachineFigure = {
   length?: number;
   pivot?: number;
   height?: number;
-  forces?: { at: number; size: number; up?: boolean }[];
+  radius?: number;
+  axle?: number;
+  forces?: { at: number; size: number; up?: boolean; box?: boolean }[];
   setup?: "fixed" | "movable" | "tackle";
   ropes?: number;
   load?: number;
+  efficiency?: number;
   k?: number;
   force?: number;
   view?: "hang" | "graph";
   unknown?: string;
-  show?: { values?: boolean };
+  mass?: boolean;
+  g?: 9.8 | 10;
+  cm?: boolean;
+  labels?: Record<string, string>;
+  /** The language the units are spelt in (kq and sm in Azerbaijani, кг and см in Russian); SI letters when absent. */
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; dims?: boolean };
   alt?: string;
 };
 

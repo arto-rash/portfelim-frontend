@@ -29,7 +29,7 @@ test("pulleys: a fixed one only turns the pull, a movable one halves it, a tackl
 test("an inclined plane: F = P·h / l", () => {
   close(machineFacts(M({ machine: "incline", length: 2, height: 0.5, load: 100, unknown: "effort" })).value, 25);
   close(machineFacts(M({ machine: "incline", length: 2, height: 0.5, load: 100, unknown: "h" })).value, 0.5);
-  assert.ok(renderFigure(M({ machine: "incline", length: 10, height: 1, load: 500, unknown: "load", show: { values: true } }))!.svg.includes("P = ?"));
+  assert.ok(renderFigure(M({ machine: "incline", length: 10, height: 1, load: 500, unknown: "load", show: { values: true } }))!.svg.includes("mg = ?"));
 });
 
 test("a spring: F = kx", () => {
@@ -44,4 +44,23 @@ test("the unknown is written as ?, the rest named or valued", () => {
   assert.doesNotMatch(svg, / = 20 N/);
   assert.match(renderMachine(M({ machine: "spring", k: 200, force: 10, unknown: "x", show: { values: true } })).svg, /k = 200 N\/m/);
   for (const f of [M({ machine: "pulley", setup: "tackle", ropes: 5 }), M({ machine: "spring", view: "graph" }), M({})]) assert.ok(renderFigure(f)!.svg.includes("<svg"));
+});
+
+test("a wheel and axle: F·R = mg·r; efficiency makes the pull bigger", () => {
+  close(machineFacts(M({ machine: "wheel", radius: 0.5, axle: 0.1, load: 500, unknown: "effort" })).value, 100);
+  close(machineFacts(M({ machine: "wheel", radius: 0.5, axle: 0.1, load: 500, unknown: "effort", efficiency: 80 })).value, 125);
+  close(machineFacts(M({ machine: "incline", length: 5, height: 2, load: 100, unknown: "effort", efficiency: 80 })).value, 50);
+  close(machineFacts(M({ machine: "pulley", setup: "movable", load: 200, unknown: "eta", efficiency: 80 })).value, 80);
+});
+
+test("the teacher's names, masses, centimetres and the language's units", () => {
+  const svg = renderMachine(M({ machine: "lever", length: 1, pivot: 0.4, forces: [{ at: 0, size: 30, box: true }, { at: 1, size: 20 }], unknown: "F2", mass: true, cm: true, lang: "az", show: { values: true } })).svg;
+  assert.match(svg, /= 3 kq/);
+  assert.match(svg, /= 40 sm/);
+  assert.match(renderMachine(M({ machine: "pulley", setup: "fixed", load: 200, labels: { load: "P" }, show: { values: true } })).svg, /P = 200 N/);
+  assert.match(renderMachine(M({ machine: "spring", k: 200, force: 10, lang: "ru", show: { values: true } })).svg, /200 Н\/м/);
+  // The measuring lines can go, but never the one the student finds.
+  const noDims = renderMachine(M({ machine: "incline", length: 2, height: 0.5, load: 100, unknown: "h", show: { dims: false } })).svg;
+  assert.match(noDims, /h = \?/);
+  assert.doesNotMatch(noDims, />l</);
 });
