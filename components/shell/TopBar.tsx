@@ -63,9 +63,13 @@ export function TopBar({ user }: { user: User }) {
         {/* Below lg the sidebar is hidden, so this is the only place the mark
             appears in the app chrome. Above lg the sidebar already has it. */}
         <LogoMark build="tile" className="h-7 w-7 shrink-0 lg:hidden" title="Jabish" />
-        <h1 className="truncate font-display text-base font-bold text-ink">
-          {titleKey ? t(titleKey) : "Jabish"}
-        </h1>
+        {/* A page with a name of its own shows it. One without (a test, a lesson) shows the brand
+            only where the sidebar does not already show it beside the logo. */}
+        {titleKey ? (
+          <h1 className="truncate font-display text-base font-bold text-ink">{t(titleKey)}</h1>
+        ) : (
+          <span className="truncate font-display text-base font-bold text-ink lg:hidden">Jabish</span>
+        )}
       </div>
 
       <div className="flex items-center gap-2.5">
