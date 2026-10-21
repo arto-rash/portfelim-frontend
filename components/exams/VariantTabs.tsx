@@ -27,10 +27,12 @@ export function VariantTabs({
   const tab = "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-t-xl border border-b-0 px-4 text-sm font-semibold md:min-h-10";
 
   return (
-    <div role="tablist" aria-label={t("variants_label")} className="-mb-px flex items-end gap-1 overflow-x-auto [scrollbar-width:none]">
+    // Sticks under the save bar while the test scrolls, so the open variant is always in sight.
+    <div className="sticky top-[calc(3.5rem+3.25rem)] z-20 -mx-4 -mb-px bg-[var(--background)] px-4 pt-1">
+    <div role="tablist" aria-label={t("variants_label")} className="flex items-end gap-1 overflow-x-auto pr-3 [scrollbar-width:none]">
       {variants.map((v) =>
         v.id === currentId ? (
-          <span key={v.id} role="tab" aria-selected="true" className={`${tab} z-10 border-slate-200 bg-surface-subtle text-ink`}>
+          <span key={v.id} role="tab" aria-selected="true" className={`${tab} vtab-active z-10 border-line bg-white text-ink ${v.id === variants[0]?.id ? "vtab-first" : ""}`}>
             {name(v.variant_number)}
           </span>
         ) : (
@@ -40,7 +42,7 @@ export function VariantTabs({
             role="tab"
             aria-selected="false"
             title={v.status === "failed" ? (v.error_message ?? "") : v.status === "completed" ? undefined : t("preparing")}
-            className={`${tab} border-transparent text-ink-muted transition-colors hover:bg-surface-subtle/60 hover:text-ink`}
+            className={`${tab} mb-px border-transparent bg-surface-subtle text-ink-secondary transition-colors hover:bg-[var(--border)] hover:text-ink`}
           >
             {v.status === "processing" && <Loader2 size={13} className="animate-spin text-warning" aria-hidden />}
             {v.status === "failed" && <CircleAlert size={13} className="text-danger" aria-hidden />}
@@ -60,6 +62,7 @@ export function VariantTabs({
           {adding ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Plus size={18} aria-hidden />}
         </button>
       )}
+    </div>
     </div>
   );
 }

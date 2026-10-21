@@ -748,11 +748,12 @@ function Editor() {
       <div
         className={
           tabbed
-            ? `rounded-2xl border border-slate-200 bg-surface-subtle p-3 sm:p-5 ${allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`
+            ? `rounded-2xl border border-line bg-white p-4 shadow-card sm:p-6 ${allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`
             : ""
         }
       >
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      {/* In the tab's white sheet the title and questions need no cards of their own. */}
+      <div className={tabbed ? "px-1 pb-1" : "rounded-xl border border-slate-200 bg-white p-5"}>
         {/* A long title wraps onto more lines instead of running out of sight. */}
         <textarea
           ref={titleRef}
@@ -890,11 +891,11 @@ function Editor() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-4">
+      <div className={tabbed ? "mt-6" : "mt-5 space-y-4"}>
         {questions.map((q, i) => {
           return (
             <CodeLanguage key={i} lang={codeLangs[i]}>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className={tabbed ? "border-t border-line px-1 py-6" : "rounded-xl border border-slate-200 bg-white p-5"}>
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">

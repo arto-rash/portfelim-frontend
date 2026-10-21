@@ -605,3 +605,25 @@ math-field::part(menu-toggle) {
     mask-image: none;
   }
 }
+
+/* Variant tabs (components/exams/VariantTabs): the open tab is a white sheet with a violet
+   top edge, and curves into the test's sheet below like a browser tab. */
+.vtab-active { box-shadow: inset 0 2px 0 var(--brand-600); }
+.vtab-active::before,
+.vtab-active::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+.vtab-active::before {
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11px, var(--border) 11px, var(--border) 12px, #fff 12px);
+}
+.vtab-active::after {
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11px, var(--border) 11px, var(--border) 12px, #fff 12px);
+}
+.vtab-active.vtab-first::before { display: none; }
