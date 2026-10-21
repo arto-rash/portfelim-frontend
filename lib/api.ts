@@ -7,17 +7,20 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 const TOKEN_KEY = "fa_token";
 
+// A sign-in without "Məni xatırla" lives in sessionStorage: the browser forgets it when it closes.
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
 }
 
-export function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+export function setToken(token: string, remember = true) {
+  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  (remember ? sessionStorage : localStorage).removeItem(TOKEN_KEY);
 }
 
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
 }
 
 // The UI language — sent as Accept-Language so the API localizes
@@ -1389,7 +1392,7 @@ export const api = {
     ref?: string;
   }) => request<{ user: User; token: string }>("/register", { method: "POST", body: data, auth: false }),
 
-  login: (data: { email: string; password: string }) =>
+  login: (data: { email: string; password: string; remember?: boolean }) =>
     request<{ user: User; token: string; deletion_cancelled?: boolean }>("/login", { method: "POST", body: data, auth: false }),
 
   /** Mails a reset link; answers the same whether or not the address has an account. */
@@ -1400,7 +1403,7 @@ export const api = {
     request<{ message: string }>("/reset-password", { method: "POST", body: data, auth: false }),
 
   /** Exchanges a Google ID token for a session. Signs up on first use. */
-  googleSignIn: (data: { credential: string; ref?: string }) =>
+  googleSignIn: (data: { credential: string; ref?: string; remember?: boolean }) =>
     request<{ user: User; token: string; created: boolean; deletion_cancelled?: boolean }>("/auth/google", {
       method: "POST",
       body: data,

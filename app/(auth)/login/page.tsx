@@ -24,6 +24,8 @@ function Login() {
   const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
+  // "Məni xatırla": on by default (a teacher's own phone); off on a shared computer, the sign-in ends with the browser.
+  const [remember, setRemember] = useState(true);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Set when a stale confirmation link bounced the visitor here. Read once at
@@ -65,7 +67,7 @@ function Login() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    void completeSignIn(async () => ({ user: await login(email, password) }));
+    void completeSignIn(async () => ({ user: await login(email, password, remember) }));
   }
 
   return (
@@ -95,7 +97,7 @@ function Login() {
           most teachers arrive. The email form stays for everyone else. */}
       <GoogleButton
         disabled={submitting}
-        onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential))}
+        onCredential={(credential) => void completeSignIn(() => loginWithGoogle(credential, undefined, remember))}
         dividerLabel={t("or")}
       />
 
@@ -127,6 +129,15 @@ function Login() {
             autoComplete="current-password"
           />
         </div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            className="h-5 w-5 rounded border-slate-300 accent-brand-600"
+          />
+          {t("remember_me")}
+        </label>
         <button
           type="submit"
           disabled={submitting}

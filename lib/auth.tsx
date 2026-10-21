@@ -8,13 +8,13 @@ import { endImpersonation, isImpersonating } from "./impersonation";
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string, remember?: boolean) => Promise<User>;
   /**
    * Sign in or sign up with a Google ID token. `created` distinguishes a brand
    * new account from a returning one, which is what decides whether the caller
    * sends them into onboarding.
    */
-  loginWithGoogle: (credential: string, ref?: string) => Promise<{ user: User; created: boolean }>;
+  loginWithGoogle: (credential: string, ref?: string, remember?: boolean) => Promise<{ user: User; created: boolean }>;
   register: (data: {
     name: string;
     email: string;
@@ -102,18 +102,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (user?.analytics_ignore) setIgnored(true);
   }, [user]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const { user, token, deletion_cancelled } = await api.login({ email, password });
+  const login = useCallback(async (email: string, password: string, remember = true) => {
+    const { user, token, deletion_cancelled } = await api.login({ email, password, remember });
     if (deletion_cancelled) markAccountRestored();
-    setToken(token);
+    setToken(token, remember);
     setUser(user);
     return user;
   }, []);
 
-  const loginWithGoogle = useCallback(async (credential: string, ref?: string) => {
-    const { user, token, created, deletion_cancelled } = await api.googleSignIn({ credential, ref });
+  const loginWithGoogle = useCallback(async (credential: string, ref?: string, remember = true) => {
+    const { user, token, created, deletion_cancelled } = await api.googleSignIn({ credential, ref, remember });
     if (deletion_cancelled) markAccountRestored();
-    setToken(token);
+    setToken(token, remember);
     setUser(user);
 
     return { user, created };
