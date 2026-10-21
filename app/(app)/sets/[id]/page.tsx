@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { VariantSquares } from "@/components/exams/VariantSquares";
+import { VariantTabs } from "@/components/exams/VariantTabs";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
@@ -655,6 +655,8 @@ function Editor() {
     ...newVariants.filter((v) => !knownVariants.some((k) => k.id === v.id)).map((v) => ({ id: v.id, variant_number: v.variant_number, status: v.status })),
   ].sort((a, b) => a.variant_number - b.variant_number);
 
+  const tabbed = allVariants.length > 1;
+
   // The test's actions, shown in the pinned row from sm up and as their own row on a phone.
   const actions = (
     <>
@@ -738,7 +740,20 @@ function Editor() {
       {error && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
       {notice && <div className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</div>}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      {/* The test's variants as tabs, and the open one's tab holds the whole test: title, AI box,
+          questions (plain links: the unsaved-changes guard asks first). */}
+      {tabbed && (
+        <VariantTabs variants={allVariants} currentId={set?.id} onAdd={set?.status === "completed" ? handleNewVariant : undefined} adding={makingVariant} />
+      )}
+      <div
+        className={
+          tabbed
+            ? `rounded-2xl border border-line bg-white p-4 shadow-card sm:p-6 ${allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`
+            : ""
+        }
+      >
+      {/* In the tab's white sheet the title and questions need no cards of their own. */}
+      <div className={tabbed ? "px-1 pb-1" : "rounded-xl border border-slate-200 bg-white p-5"}>
         {/* A long title wraps onto more lines instead of running out of sight. */}
         <textarea
           ref={titleRef}
@@ -764,8 +779,6 @@ function Editor() {
             {questions.reduce((s, q) => s + (q.points || 0), 0)} {t("points").toLocaleLowerCase()}
           </span>
         </div>
-        {/* The test's other variants, one tap away (plain links: the unsaved-changes guard asks first). */}
-        {allVariants.length > 1 && <VariantSquares variants={allVariants} currentId={set?.id} openAll className="mt-3 border-t border-line pt-3" />}
       </div>
       {/* The editor shows the key under every question; say plainly that students never see it. */}
       <p className="mt-2 flex items-start gap-1.5 px-1 text-xs text-ink-muted">
@@ -878,11 +891,11 @@ function Editor() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-4">
+      <div className={tabbed ? "mt-6" : "mt-5 space-y-4"}>
         {questions.map((q, i) => {
           return (
             <CodeLanguage key={i} lang={codeLangs[i]}>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className={tabbed ? "border-t border-line px-1 py-6" : "rounded-xl border border-slate-200 bg-white p-5"}>
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
@@ -1343,6 +1356,7 @@ function Editor() {
             {t("add_from_bank")}
           </Link>
         )}
+      </div>
       </div>
     </div>
   );
