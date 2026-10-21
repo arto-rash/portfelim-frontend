@@ -103,7 +103,7 @@ export function TeacherCard({
           {teacher.subjects.slice(0, 3).map((slug) => (
             <span
               key={slug}
-              className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700"
+              className="rounded-md bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary"
             >
               {subjectLabel(slug)}
             </span>

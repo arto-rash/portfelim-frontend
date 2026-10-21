@@ -981,7 +981,7 @@ function NewExam() {
       className={`inline-flex max-w-full items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
         opts.muted
           ? "border-dashed border-line-strong text-ink-muted hover:border-brand-300 hover:text-ink"
-          : "border-brand-200 bg-brand-50 text-brand-800 hover:border-brand-400"
+          : "border-line bg-surface-subtle text-ink hover:border-brand-300"
       }`}
     >
       <span className="truncate">{label}</span>

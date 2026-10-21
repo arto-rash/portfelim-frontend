@@ -4,7 +4,7 @@ import Link from "next/link";
 import { VariantSquares } from "@/components/exams/VariantSquares";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { azOrdinal } from "@/lib/oneBox";
 import {
   api,
@@ -713,11 +713,16 @@ function Editor() {
         </Link>
         <div className="ml-auto hidden min-w-0 flex-wrap items-center justify-end gap-2 sm:flex">{actions}</div>
         <span className="ml-auto sm:hidden" />
+        {/* Violet only while there is something to save; saved, it is a quiet note, so the screen's one
+            filled violet button is the next real step. */}
         <button
           onClick={handleSave}
           disabled={saving || !dirty}
-          className="shrink-0 whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 sm:px-4"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold sm:px-4 ${
+            dirty || saving ? "bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50" : "text-ink-muted"
+          }`}
         >
+          {!dirty && !saving && <Check size={15} aria-hidden />}
           {saving ? t("saving") : dirty ? t("save_changes") : t("saved")}
         </button>
       </div>

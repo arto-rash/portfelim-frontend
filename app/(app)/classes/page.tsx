@@ -64,7 +64,7 @@ function ClassesTab() {
                   <div className="font-display text-lg font-bold text-ink">{c.name}</div>
                   {c.subject && <div className="mt-0.5 text-sm text-ink-muted">{c.subject}</div>}
                 </div>
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary">
                   <Users size={12} /> {c.students_count ?? 0}
                 </span>
               </div>
