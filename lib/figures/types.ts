@@ -734,7 +734,45 @@ export type CircularFigure = {
   alt?: string;
 };
 
-export type Figure = OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * A measuring instrument with a real scale (lib/figures/instrument.ts): a measuring cylinder, a dynamometer, a
+ * thermometer, an ammeter or voltmeter dial, a ruler against an object, a stopwatch. The scale runs `min`–`max`
+ * with numbers every `step` and `minor` divisions between; `value` is what it shows. `unknown`: "reading",
+ * "division" (the scale division, step/minor).
+ */
+export type InstrumentType = "cylinder" | "dynamometer" | "thermometer" | "ammeter" | "voltmeter" | "ruler" | "stopwatch";
+export type InstrumentFigure = {
+  v: 1;
+  kind: "instrument";
+  instrument: InstrumentType;
+  min?: number;
+  max?: number;
+  step?: number;
+  minor?: number;
+  value: number;
+  start?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+/**
+ * A model of the atom as physics books tell its history (lib/figures/atommodel.ts): Thomson's sphere of positive
+ * charge with electrons in it, Rutherford's α-particles scattered by a gold foil's nuclei, Bohr's orbits with an
+ * electron jumping between two of them (from `from` to `to`) and the photon it gives off or takes in.
+ */
+export type AtomModelFigure = {
+  v: 1;
+  kind: "atommodel";
+  model: "thomson" | "rutherford" | "bohr";
+  from?: number;
+  to?: number;
+  orbits?: number;
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+export type Figure = InstrumentFigure | AtomModelFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

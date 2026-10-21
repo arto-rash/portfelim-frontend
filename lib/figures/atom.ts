@@ -20,6 +20,8 @@ export type AtomFigure = {
   charge?: number;
   massNumber?: number;
   view?: AtomView;
+  /** Drawn from the Fizika section: it opens there again, not in Kimya. */
+  physics?: boolean;
   show?: {
     /** p⁺ and n⁰ in the nucleus (shells); on unless false. */
     nucleus?: boolean;

@@ -2,7 +2,7 @@
 
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
-import type { BuoyancyFigure, ChargesFigure, CircularFigure, CollisionFigure, GasFigure, NucleusFigure, OscillationFigure, ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
+import type { AtomFigure, AtomModelFigure, InstrumentFigure, BuoyancyFigure, ChargesFigure, CircularFigure, CollisionFigure, GasFigure, NucleusFigure, OscillationFigure, ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { PROJECTILE_STARTER, ProjectileEditor } from "./ProjectileEditor";
 import { MOTION_STARTER, MotionEditor } from "./MotionEditor";
@@ -21,6 +21,9 @@ import { OSCILLATION_STARTER, OscillationEditor } from "./OscillationEditor";
 import { NUCLEUS_STARTER, NucleusEditor } from "./NucleusEditor";
 import { COLLISION_STARTER, CollisionEditor } from "./CollisionEditor";
 import { CIRCULAR_STARTER, CircularEditor } from "./CircularEditor";
+import { INSTRUMENT_STARTER, InstrumentEditor } from "./InstrumentEditor";
+import { ATOMMODEL_STARTER, AtomModelEditor } from "./AtomModelEditor";
+import { ATOM_STARTER, AtomEditor } from "./AtomEditor";
 import { tile } from "./kit/controls";
 
 /**
@@ -29,10 +32,10 @@ import { tile } from "./kit/controls";
  * fresh, as in the Kimya section; an open figure opens on its own tab.
  */
 
-export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | BuoyancyFigure | GasFigure | ChargesFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure;
-export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet", "buoyancy", "gas", "charges", "oscillation", "nucleus", "collision", "circular"] as const;
+export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | BuoyancyFigure | GasFigure | ChargesFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | InstrumentFigure | AtomModelFigure | AtomFigure;
+export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet", "buoyancy", "gas", "charges", "oscillation", "nucleus", "collision", "circular", "instrument", "atommodel"] as const;
 
-type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "buoyancy" | "energy" | "ohm" | "charges" | "magnet" | "lens" | "optics" | "wave" | "heating" | "gas" | "oscillation" | "nucleus" | "collision" | "circular";
+type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "buoyancy" | "energy" | "ohm" | "charges" | "magnet" | "lens" | "optics" | "wave" | "heating" | "gas" | "oscillation" | "nucleus" | "collision" | "circular" | "instrument" | "atommodel" | "atom";
 const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   forces: { label: "phys_tab_forces", start: () => buildScene(SCENE_DEFAULTS.incline) },
   projectile: { label: "phys_tab_projectile", start: () => structuredClone(PROJECTILE_STARTER) },
@@ -48,6 +51,9 @@ const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   nucleus: { label: "phys_tab_nucleus", start: () => structuredClone(NUCLEUS_STARTER) },
   collision: { label: "phys_tab_collision", start: () => structuredClone(COLLISION_STARTER) },
   circular: { label: "phys_tab_circular", start: () => structuredClone(CIRCULAR_STARTER) },
+  instrument: { label: "phys_tab_instrument", start: () => structuredClone(INSTRUMENT_STARTER) },
+  atommodel: { label: "phys_tab_atommodel", start: () => structuredClone(ATOMMODEL_STARTER) },
+  atom: { label: "phys_tab_atom", start: () => ({ ...structuredClone(ATOM_STARTER), view: "shells", physics: true }) },
   ohm: { label: "phys_tab_ohm", start: () => structuredClone(OHM_STARTER) },
   magnet: { label: "phys_tab_magnet", start: () => structuredClone(MAGNET_STARTER) },
   lens: { label: "phys_tab_lens", start: () => buildScene(SCENE_DEFAULTS.lens) },
@@ -61,7 +67,8 @@ const GROUPS: { label: MessageKey; tabs: TabId[] }[] = [
   { label: "phys_group_elec", tabs: ["ohm", "charges", "magnet"] },
   { label: "phys_group_light", tabs: ["lens", "optics"] },
   { label: "phys_group_wave", tabs: ["oscillation", "wave", "heating", "gas"] },
-  { label: "phys_group_atom", tabs: ["nucleus"] },
+  { label: "phys_group_atom", tabs: ["atom", "atommodel", "nucleus"] },
+  { label: "phys_group_measure", tabs: ["instrument"] },
 ];
 
 /** The tab an open figure belongs on. */
@@ -80,7 +87,7 @@ export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; on
   // A new drawing spells its units in the teacher's language from the start (kq, sm; кг, см).
   const start = (id: TabId): PhysicsFigure => {
     const f = TABS[id].start();
-    return f.kind === "construction" ? f : { ...f, lang };
+    return f.kind === "construction" || f.kind === "atom" || f.kind === "atommodel" ? f : { ...f, lang };
   };
   const group = GROUPS.find((g) => g.tabs.includes(current)) ?? GROUPS[0];
   const chip = (on: boolean) => `${tile(on)} min-h-11 whitespace-nowrap px-3 text-sm md:min-h-9`;
@@ -137,6 +144,12 @@ export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; on
         <CollisionEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "circular" ? (
         <CircularEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "instrument" ? (
+        <InstrumentEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "atommodel" ? (
+        <AtomModelEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "atom" ? (
+        <AtomEditor figure={figure} onChange={onChange} />
       ) : (
         <PhysicsEditor figure={figure} onChange={onChange} />
       )}

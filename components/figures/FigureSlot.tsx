@@ -161,7 +161,7 @@ export function FigureSlot({
         <StatsEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "fraction" ? (
         <FractionEditor figure={figure} onChange={edit} />
-      ) : editing && ((figure.kind === "construction" && figure.scene) || (PHYSICS_KINDS as readonly string[]).includes(figure.kind)) ? (
+      ) : editing && ((figure.kind === "construction" && figure.scene) || (figure.kind === "atom" && figure.physics) || (PHYSICS_KINDS as readonly string[]).includes(figure.kind)) ? (
         <PhysicsSection figure={figure as PhysicsFigure} onChange={edit} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={edit} />
