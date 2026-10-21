@@ -655,6 +655,8 @@ function Editor() {
     ...newVariants.filter((v) => !knownVariants.some((k) => k.id === v.id)).map((v) => ({ id: v.id, variant_number: v.variant_number, status: v.status })),
   ].sort((a, b) => a.variant_number - b.variant_number);
 
+  const tabbed = allVariants.length > 1;
+
   // The test's actions, shown in the pinned row from sm up and as their own row on a phone.
   const actions = (
     <>
@@ -738,11 +740,19 @@ function Editor() {
       {error && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
       {notice && <div className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</div>}
 
-      {/* The test's variants as tabs on its card (plain links: the unsaved-changes guard asks first). */}
-      {allVariants.length > 1 && (
+      {/* The test's variants as tabs, and the open one's tab holds the whole test: title, AI box,
+          questions (plain links: the unsaved-changes guard asks first). */}
+      {tabbed && (
         <VariantTabs variants={allVariants} currentId={set?.id} onAdd={set?.status === "completed" ? handleNewVariant : undefined} adding={makingVariant} />
       )}
-      <div className={`rounded-xl border border-slate-200 bg-white p-5 ${allVariants.length > 1 && allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`}>
+      <div
+        className={
+          tabbed
+            ? `rounded-2xl border border-slate-200 bg-surface-subtle p-3 sm:p-5 ${allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`
+            : ""
+        }
+      >
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
         {/* A long title wraps onto more lines instead of running out of sight. */}
         <textarea
           ref={titleRef}
@@ -1345,6 +1355,7 @@ function Editor() {
             {t("add_from_bank")}
           </Link>
         )}
+      </div>
       </div>
     </div>
   );
