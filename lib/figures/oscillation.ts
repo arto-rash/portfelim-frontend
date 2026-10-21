@@ -73,7 +73,9 @@ export function renderOscillation(fig: OscillationFigure): Rendered {
   if (graph) {
     const gx = 260, gy = 40, gw = 250, gh = 170, mid = gy + gh / 2, cycles = Math.max(1, Math.min(3, Math.round(fig.cycles ?? 2)));
     const X = (t: number) => gx + (t / (f.T * cycles)) * gw, Y = (x: number) => mid - (x / f.amplitude) * (gh / 2 - 14);
+    // Grid every quarter period, numbered every half: the period can be read off the time axis.
     for (let i = 1; i <= cycles * 4; i++) parts.push(`<path d="M${r2(X((i * f.T) / 4))} ${gy}V${gy + gh}" stroke="${GRID}"/>`);
+    for (let i = 1; i <= cycles * 2; i++) parts.push(label(X((i * f.T) / 2), gy + gh + 14, num((i * f.T) / 2), { anchor: "middle", size: 10, fill: MUTED }));
     parts.push(`<path d="M${gx} ${gy + gh}V${gy - 8}M${gx} ${mid}H${gx + gw + 14}" stroke="${INK}" stroke-width="1.5"/>`, `<path d="M${gx + gw + 20} ${mid}l-8 -4v8z" fill="${INK}"/><path d="M${gx} ${gy - 14}l-4 8h8z" fill="${INK}"/>`);
     parts.push(label(gx + gw + 20, mid - 8, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(gx + 8, gy - 4, `x, ${fig.cm ? U.cm : U.m}`, { size: 12, fill: INK, italic: true }));
     let d = "";

@@ -27,7 +27,9 @@ export function renderCircular(fig: CircularFigure): Rendered {
   const c = circularFacts(fig);
   const U = unitsFor(fig.lang);
   const values = !!fig.show?.values, unknown = fig.unknown ?? "";
-  const say = (key: string, book: string, text: string) => (unknown === key ? `${book} = ?` : values ? `${book} = ${text}` : book);
+  // With something asked, only the givens are written; what follows from them (a from v) would give it away.
+  const given = (key: string) => key === "R" || (key === "v" && fig.speed !== undefined) || (key === "T" && fig.period !== undefined) || unknown === "";
+  const say = (key: string, book: string, text: string) => (unknown === key ? `${book} = ?` : values && given(key) ? `${book} = ${text}` : book);
   const W = 420, H = 320, cx = 190, cy = 165, r = 110, parts: string[] = [];
   parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 4"/>`, `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${INK}"/>`, label(cx - 8, cy + 18, "O", { size: 12, fill: MUTED, italic: true }));
   // The body up and to the right of the centre, going round anticlockwise.
