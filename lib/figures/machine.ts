@@ -250,19 +250,24 @@ function renderIncline(f: Extract<MachineFacts, { machine: "incline" }>, fig: Ma
   parts.push(`<rect x="${r2(cx - bw / 2)}" y="${r2(cy - bh / 2)}" width="${bw}" height="${bh}" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="1.6" transform="rotate(${r2((-a * 180) / Math.PI)} ${r2(cx)} ${r2(cy)})"/>`);
   const fx = cx + ux * (bw / 2), fy = cy + uy * (bw / 2);
   parts.push(arrow(fx, fy, fx + ux * 70, fy + uy * 70, CURVES[1], 2.6));
-  parts.push(label(fx + ux * 70 + 6, fy + uy * 70 + 5, named("F", `${num(f.effort)} N`, unknown === "effort", values), { size: 13, fill: CURVES[1], italic: it("effort") }));
+  // F named above its arrow's tip, clear of the slope.
+  const ftx = fx + ux * 70 + nx * 16, fty = fy + uy * 70 + ny * 16;
+  parts.push(label(ftx, fty + 4, named("F", `${num(f.effort)} N`, unknown === "effort", values), { size: 13, fill: CURVES[1], italic: it("effort") }));
   parts.push(arrow(cx, cy, cx, cy + 52, INK, 2.2));
-  parts.push(label(cx, cy + 70, named("P", `${num(f.load)} N`, unknown === "load", values), { anchor: "middle", size: 13, fill: INK, italic: it("load") }));
+  // P beside its arrow's tip when that is clear of the ground, else under the ground's hatching.
+  const pLow = cy + 52 > ground - 8;
+  parts.push(label(pLow ? cx : cx + 8, pLow ? Math.max(ground + 26, cy + 68) : cy + 48, named("P", `${num(f.load)} N`, unknown === "load", values), { anchor: pLow ? "middle" : "start", size: 13, fill: INK, italic: it("load") }));
   // l along the slope, outside it; h beside the upright side.
   // l measured along the slope, out past the box.
   const off = bh + 24, mx = (A[0] + B[0]) / 2 + nx * off, my = (A[1] + B[1]) / 2 + ny * off;
   parts.push(`<path d="M${r2(A[0] + nx * (off - 8))} ${r2(A[1] + ny * (off - 8))}L${r2(A[0] + nx * off)} ${r2(A[1] + ny * off)}L${r2(B[0] + nx * off)} ${r2(B[1] + ny * off)}L${r2(B[0] + nx * (off - 8))} ${r2(B[1] + ny * (off - 8))}" fill="none" stroke="${MUTED}" stroke-width="1.2"/>`);
-  parts.push(label(mx + nx * 8, my + ny * 8 + 4, named("l", `${num(f.length)} m`, unknown === "l", values), { anchor: "middle", size: 13, fill: INK, italic: it("l") }));
+  parts.push(label(mx + nx * 16, my + ny * 16 + 4, named("l", `${num(f.length)} m`, unknown === "l", values), { anchor: "middle", size: 13, fill: INK, italic: it("l") }));
   const hx = C[0] + 16;
   parts.push(`<path d="M${r2(hx - 4)} ${r2(B[1])}H${r2(hx + 4)}M${r2(hx - 4)} ${ground}H${r2(hx + 4)}M${r2(hx)} ${r2(B[1])}V${ground}" stroke="${MUTED}" stroke-width="1.2"/>`);
   parts.push(label(hx + 8, (B[1] + ground) / 2 + 5, named("h", `${num(f.height)} m`, unknown === "h", values), { size: 13, fill: INK, italic: it("h") }));
-  const top = Math.min(B[1], fy + uy * 70 - 16, my + ny * 8 - 16) - 10;
-  return { body: `<g transform="translate(0 ${r2(-top)})">${parts.join("")}</g>`, W, H: Math.round(Math.max(ground + 20, cy + 78) - top) };
+  // Everything drawn above the slope's top: the l line's far end, its name, F's name.
+  const top = Math.min(B[1], B[1] + ny * off, my + ny * 16 - 14, fty - 14) - 10;
+  return { body: `<g transform="translate(0 ${r2(-top)})">${parts.join("")}</g>`, W, H: Math.round(Math.max(ground + 34, cy + 76) - top) };
 }
 
 function renderSpring(f: Extract<MachineFacts, { machine: "spring" }>, fig: MachineFigure, values: boolean): { body: string; W: number; H: number } {
