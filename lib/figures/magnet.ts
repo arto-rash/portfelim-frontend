@@ -64,18 +64,42 @@ export function renderMagnet(fig: MagnetFigure): Rendered {
   } else if (fig.setup === "coil") {
     // A coil seen from the side, its current going up the near turns (or down, flipped), the poles at its ends.
     const x0 = 140, x1 = 320, cy = 150, turns = 7, north = coilNorth(fig);
-    parts.push(`<rect x="${x0 - 10}" y="${cy - 40}" width="${x1 - x0 + 20}" height="80" rx="8" fill="#f3f4f6" stroke="${MUTED}" stroke-width="1"/>`);
-    for (let i = 0; i < turns; i++) {
-      const x = x0 + ((x1 - x0) * (i + 0.5)) / turns;
-      parts.push(`<ellipse cx="${r2(x)}" cy="${cy}" rx="10" ry="44" fill="none" stroke="#b45309" stroke-width="2.2"/>`);
+    // One wire wound as a helix, seen a little from the side: the turns' back halves thin and pale behind the
+    // core, their front halves bold over it, each running on into the next, so it reads as a coil, not rings.
+    const R = 44, pitch = (x1 - x0) / turns, tilt = 0.28;
+    const at = (t: number): [number, number, number] => [x0 + (pitch * t) / (2 * Math.PI) + tilt * R * Math.sin(t), cy - R * Math.cos(t), Math.sin(t)];
+    const back: string[] = [], front: string[] = [];
+    let run: string[] = [], inFront: boolean | null = null;
+    const flush = () => {
+      if (run.length > 1) (inFront ? front : back).push(`M${run.join("L")}`);
+      run = [];
+    };
+    const n = turns * 48;
+    for (let k = 0; k <= n; k++) {
+      const [x, y, z] = at((2 * Math.PI * turns * k) / n);
+      const isFront = z >= 0;
+      if (inFront !== null && isFront !== inFront) {
+        const last = run[run.length - 1];
+        flush();
+        run.push(last);
+      }
+      inFront = isFront;
+      run.push(`${r2(x)} ${r2(y)}`);
     }
+    flush();
+    parts.push(`<path d="${back.join("")}" fill="none" stroke="#d6a77a" stroke-width="1.6"/>`);
+    parts.push(`<rect x="${x0 - 10}" y="${cy - 40}" width="${x1 - x0 + 20}" height="80" rx="8" fill="#f3f4f6" fill-opacity="0.85" stroke="${MUTED}" stroke-width="1"/>`);
+    parts.push(`<path d="${front.join("")}" fill="none" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>`);
     // The current shown on the near side of the first turn, its leads to a source below.
     const up = !fig.flip;
-    if (unknown !== "current") parts.push(arrow(x0 + 4, cy + (up ? 22 : -22), x0 + 4, cy + (up ? -22 : 22), CURVES[1], 2.4));
-    parts.push(label(x0 - 18, cy + 5, unknown === "current" ? "I = ?" : "I", { anchor: "end", size: 14, fill: CURVES[1], italic: unknown !== "current" }));
-    parts.push(`<path d="M${x0 + 13} ${cy + 44}V${cy + 90}H${(x0 + x1) / 2 - 8}M${x1 - 13} ${cy + 44}V${cy + 90}H${(x0 + x1) / 2 + 8}" fill="none" stroke="${INK}" stroke-width="2"/>`);
+    // The current shown going up a front half-turn.
+    if (unknown !== "current") parts.push(arrow(x0 + pitch * 0.25 + tilt * R + 8, cy + (up ? 18 : -18), x0 + pitch * 0.25 + tilt * R + 8, cy + (up ? -18 : 18), CURVES[1], 2.4));
+    parts.push(label(x0 - 30, cy - 6, unknown === "current" ? "I = ?" : "I", { anchor: "end", size: 14, fill: CURVES[1], italic: unknown !== "current" }));
+    // The leads carry on from the wire's two ends (both at the top of a turn) down to the source.
+    const [sx, sy] = at(0), [ex, ey] = at(2 * Math.PI * turns);
+    parts.push(`<path d="M${r2(sx)} ${r2(sy)}H${r2(x0 - 22)}V${cy + 90}H${(x0 + x1) / 2 - 8}M${r2(ex)} ${r2(ey)}H${r2(x1 + 22)}V${cy + 90}H${(x0 + x1) / 2 + 8}" fill="none" stroke="#b45309" stroke-width="2"/>`);
     parts.push(`<path d="M${(x0 + x1) / 2 - 8} ${cy + 78}V${cy + 102}M${(x0 + x1) / 2 + 2} ${cy + 84}V${cy + 96}" stroke="${INK}" stroke-width="2.4"/>`);
-    for (const [side, x] of [["left", x0 - 40], ["right", x1 + 40]] as const) {
+    for (const [side, x] of [["left", x0 - 52], ["right", x1 + 60]] as const) {
       const isN = side === north;
       const asked = unknown === "pole";
       parts.push(label(x, cy + 8, asked ? "?" : isN ? "N" : "S", { anchor: "middle", size: 22, fill: asked ? INK : isN ? RED : BLUE }));
