@@ -366,7 +366,44 @@ import type { ActivityFigure } from "./activity";
 import type { PhFigure } from "./ph";
 export type { AtomFigure, MoleculeFigure, SolubilityFigure, ActivityFigure, PhFigure };
 
-export type Figure = GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * A throw (lib/figures/projectile.ts): speed v0 (m/s) at `angle` degrees from
+ * height h0 (m), g 9.8 or 10. The path, H and L are worked out from these;
+ * `show.values` writes the numbers, otherwise the drawing names them for the
+ * student to find. `at` (s) marks the velocity at that moment.
+ */
+export type ProjectileFigure = {
+  v: 1;
+  kind: "projectile";
+  v0: number;
+  angle: number;
+  h0?: number;
+  g?: 9.8 | 10;
+  at?: number;
+  show?: { path?: boolean; apex?: boolean; range?: boolean; grid?: boolean; values?: boolean; components?: boolean };
+  /** What the drawing calls each quantity ("H", "?"…), when not the book's symbol. */
+  labels?: { v0?: string; angle?: string; h0?: string; H?: string; L?: string };
+  alt?: string;
+};
+
+/**
+ * A motion graph (lib/figures/motion.ts): coordinate, speed or acceleration
+ * against time, as straight pieces through `points` [t, value] (t rising from
+ * the first). `shade` tints the area under it between two times (the distance
+ * on a v–t graph); `show.values` draws the guides to each point's values.
+ */
+export type MotionGraph = "s" | "v" | "a";
+export type MotionFigure = {
+  v: 1;
+  kind: "motion";
+  graph: MotionGraph;
+  points: [number, number][];
+  shade?: [number, number];
+  show?: { grid?: boolean; values?: boolean };
+  alt?: string;
+};
+
+export type Figure = ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

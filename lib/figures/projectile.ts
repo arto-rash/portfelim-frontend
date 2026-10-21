@@ -1,0 +1,181 @@
+import type { ProjectileFigure, Rendered } from "./types";
+import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
+
+/**
+ * A body thrown at speed v₀ and angle α from a height h₀, as physics books
+ * draw it: the path over a grid in metres (each axis its own scale), the launch speed with its
+ * angle, the highest point H and the range L, and the velocity with its
+ * components at a moment the teacher picks. Values are written only when the
+ * teacher says so ("H = 20 m"); otherwise the drawing names them (H, L) and
+ * the student works them out. The numbers come from projectileMotion, the
+ * same formulas the backend checks answers with (App\Support\Kinematics).
+ */
+
+export const PROJECTILE_LIMITS = { v0: [1, 100], angle: [-80, 90], h0: [0, 500] } as const;
+
+export type ProjectileMotion = {
+  vx: number;
+  vy: number;
+  g: number;
+  h0: number;
+  /** Time of flight to the ground. */
+  time: number;
+  /** Highest point above the ground, and when it is reached (0 for a throw that never rises). */
+  height: number;
+  apexTime: number;
+  /** Horizontal distance to where it lands. */
+  range: number;
+  /** Speed on landing. */
+  landingSpeed: number;
+};
+
+const clamp = (n: unknown, lo: number, hi: number, fallback: number) => (typeof n === "number" && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback);
+
+/** The throw's numbers, kept in range: v₀ 1–100 m/s, α −80°–90°, h₀ 0–500 m, g 9.8 or 10. */
+export function projectileMotion(fig: Pick<ProjectileFigure, "v0" | "angle" | "h0" | "g">): ProjectileMotion {
+  const v0 = clamp(fig.v0, PROJECTILE_LIMITS.v0[0], PROJECTILE_LIMITS.v0[1], 20);
+  const angle = clamp(fig.angle, PROJECTILE_LIMITS.angle[0], PROJECTILE_LIMITS.angle[1], 45);
+  const h0 = clamp(fig.h0, PROJECTILE_LIMITS.h0[0], PROJECTILE_LIMITS.h0[1], 0);
+  const g = fig.g === 9.8 ? 9.8 : 10;
+  const a = (angle * Math.PI) / 180;
+  const vx = Math.abs(v0 * Math.cos(a)) < 1e-9 ? 0 : v0 * Math.cos(a);
+  const vy = v0 * Math.sin(a);
+  const time = (vy + Math.sqrt(vy * vy + 2 * g * h0)) / g;
+  const apexTime = vy > 0 ? vy / g : 0;
+  const height = h0 + (vy > 0 ? (vy * vy) / (2 * g) : 0);
+  const vyLand = vy - g * time;
+  return { vx, vy, g, h0, time, height, apexTime, range: vx * time, landingSpeed: Math.hypot(vx, vyLand) };
+}
+
+/** Where the body is, and how fast it moves, t seconds after the throw. */
+export function projectileAt(m: ProjectileMotion, t: number) {
+  const tt = Math.max(0, Math.min(m.time, t));
+  return { t: tt, x: m.vx * tt, y: m.h0 + m.vy * tt - (m.g * tt * tt) / 2, vx: m.vx, vy: m.vy - m.g * tt };
+}
+
+/** A value written the way the book does: at most two decimals, a comma kept out of it. */
+const num = (n: number) => formatNumber(Math.round(n * 100) / 100);
+
+function arrow(x1: number, y1: number, x2: number, y2: number, color: string, width = 2.4, dash = ""): string {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 3) return "";
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const head = Math.min(11, len * 0.45);
+  const bx = x2 - ux * head, by = y2 - uy * head;
+  const nx = -uy * head * 0.42, ny = ux * head * 0.42;
+  return `<path d="M${r2(x1)} ${r2(y1)}L${r2(bx)} ${r2(by)}" stroke="${color}" stroke-width="${width}" fill="none"${dash ? ` stroke-dasharray="${dash}"` : ""}/>` +
+    `<path d="M${r2(x2)} ${r2(y2)}L${r2(bx + nx)} ${r2(by + ny)}L${r2(bx - nx)} ${r2(by - ny)}Z" fill="${color}"/>`;
+}
+
+export function renderProjectile(fig: ProjectileFigure): Rendered {
+  const m = projectileMotion(fig);
+  const show = fig.show ?? {};
+  const values = !!show.values;
+  const L = fig.labels ?? {};
+  const v0 = Math.hypot(m.vx, m.vy);
+  const angle = (Math.atan2(m.vy, m.vx) * 180) / Math.PI;
+
+  // The world box: from the launch point to past the landing, ground to above the top.
+  const worldW = Math.max(m.range, 1);
+  const worldH = Math.max(m.height, 1);
+  // A launch from a height has its tower at the left, the axis numbers and h₀'s measure beside it.
+  const tower = m.h0 > 0;
+  const W = 520, padL = tower ? (values ? 126 : 96) : 60, padR = 34, padT = 34, padB = 58;
+  const tickX = tower ? 32 : 7;
+  const plotW = W - padL - padR, plotH = 240;
+  const H = padT + plotH + padB;
+  // Each axis its own scale, as books draw a throw: a low, long path stays readable; the numbered axes keep it honest.
+  const sx = plotW / (worldW * 1.08), sy = plotH / (worldH * 1.18);
+  const X = (x: number) => padL + x * sx;
+  const Y = (y: number) => padT + plotH - y * sy;
+
+  const parts: string[] = [];
+  // Grid and axes in metres.
+  const maxX = worldW * 1.08, maxY = worldH * 1.18;
+  const stepX = niceStep(maxX, 7), stepY = niceStep(maxY, 5);
+  if (show.grid !== false) {
+    for (let x = stepX; x <= maxX + 1e-9; x += stepX) parts.push(`<path d="M${r2(X(x))} ${r2(Y(0))}V${r2(Y(maxY))}" stroke="${GRID}" stroke-width="1"/>`);
+    for (let y = stepY; y <= maxY + 1e-9; y += stepY) parts.push(`<path d="M${r2(X(0))} ${r2(Y(y))}H${r2(X(maxX))}" stroke="${GRID}" stroke-width="1"/>`);
+  }
+  for (let x = stepX; x <= maxX + 1e-9; x += stepX) parts.push(label(X(x), Y(0) + 17, formatNumber(r2(x)), { anchor: "middle", size: 11, fill: MUTED }));
+  for (let y = stepY; y <= maxY + 1e-9; y += stepY) parts.push(label(X(0) - tickX, Y(y) + 4, formatNumber(r2(y)), { anchor: "end", size: 11, fill: MUTED }));
+  // The axes' names at their ends, clear of the numbers.
+  parts.push(label(X(maxX) + 2, Y(0) - 7, "x, m", { anchor: "end", size: 12, fill: MUTED, italic: true }));
+  parts.push(label(X(0) + 6, Y(maxY) - 8, "y, m", { size: 12, fill: MUTED, italic: true }));
+
+  // The ground, and a cliff or tower under a launch from a height.
+  parts.push(`<path d="M${r2(X(0) - 12)} ${r2(Y(0))}H${r2(X(maxX))}" stroke="${INK}" stroke-width="2"/>`);
+  if (m.h0 > 0) {
+    parts.push(`<rect x="${r2(X(0) - 24)}" y="${r2(Y(m.h0))}" width="24" height="${r2(m.h0 * sy)}" fill="#e9ecef" stroke="${INK}" stroke-width="1.5"/>`);
+    const dx = X(0) - tickX - 30;
+    parts.push(`<path d="M${r2(dx - 4)} ${r2(Y(0))}H${r2(dx + 4)}M${r2(dx - 4)} ${r2(Y(m.h0))}H${r2(dx + 4)}M${r2(dx)} ${r2(Y(0))}V${r2(Y(m.h0))}" stroke="${INK}" stroke-width="1.2"/>`);
+    parts.push(label(dx - 6, Y(m.h0 / 2) + 4, values ? `h₀ = ${num(m.h0)} m` : (L.h0 ?? "h₀"), { anchor: "end", size: 13, fill: INK, italic: !values && !L.h0 }));
+  }
+
+  // The path.
+  if (show.path !== false) {
+    const pts: string[] = [];
+    const n = 60;
+    for (let i = 0; i <= n; i++) {
+      const p = projectileAt(m, (m.time * i) / n);
+      pts.push(`${i ? "L" : "M"}${r2(X(p.x))} ${r2(Y(p.y))}`);
+    }
+    parts.push(`<path d="${pts.join("")}" fill="none" stroke="${CURVES[0]}" stroke-width="2.2" stroke-dasharray="6 5"/>`);
+  }
+
+  // The highest point and its height.
+  if (show.apex !== false && m.vy > 0) {
+    const a = projectileAt(m, m.apexTime);
+    parts.push(`<path d="M${r2(X(a.x))} ${r2(Y(a.y))}V${r2(Y(0))}" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="4 4"/>`);
+    parts.push(`<circle cx="${r2(X(a.x))}" cy="${r2(Y(a.y))}" r="3.5" fill="${CURVES[0]}"/>`);
+    parts.push(label(X(a.x) + 8, Y(a.y / 2) + 4, values ? `H = ${num(m.height)} m` : (L.H ?? "H"), { size: 13, fill: INK, italic: !values && !L.H }));
+  }
+
+  // The range along the ground.
+  if (show.range !== false && m.range > 0.01) {
+    const y = Y(0) + 38;
+    parts.push(`<path d="M${r2(X(0))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(m.range))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(0))} ${r2(y)}H${r2(X(m.range))}" stroke="${INK}" stroke-width="1.3"/>`);
+    parts.push(`<rect x="${r2(X(m.range / 2) - 34)}" y="${r2(y - 9)}" width="68" height="18" fill="#ffffff"/>`);
+    parts.push(label(X(m.range / 2), y + 5, values ? `L = ${num(m.range)} m` : (L.L ?? "L"), { anchor: "middle", size: 13, fill: INK, italic: !values && !L.L }));
+  }
+
+  // The launch: the ball, its speed and the angle.
+  // Velocities drawn along the drawn path (each axis has its own scale), their length by speed.
+  const vLen = Math.min(70, plotW * 0.18) / Math.max(v0, 1);
+  const drawn = (vx: number, vy: number): [number, number] => {
+    const dx = vx * sx, dy = vy * sy, d = Math.hypot(dx, dy) || 1, len = Math.hypot(vx, vy) * vLen;
+    return [(dx / d) * len, (dy / d) * len];
+  };
+  const ox = X(0), oy = Y(m.h0);
+  const [l0x, l0y] = drawn(m.vx, m.vy);
+  parts.push(arrow(ox, oy, ox + l0x, oy - l0y, CURVES[1], 2.6));
+  parts.push(label(ox + l0x + 6, oy - l0y - 6, values ? `v₀ = ${num(v0)} m/s` : (L.v0 ?? "v₀"), { size: 13, fill: CURVES[1], italic: !values && !L.v0 }));
+  if (Math.abs(angle) > 0.5) {
+    const r = 26, a = Math.atan2(l0y, l0x);
+    parts.push(`<path d="M${r2(ox + r)} ${r2(oy)}A${r} ${r} 0 0 ${angle > 0 ? 0 : 1} ${r2(ox + r * Math.cos(a))} ${r2(oy - r * Math.sin(a))}" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
+    parts.push(`<path d="M${r2(ox)} ${r2(oy)}H${r2(ox + r + 14)}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="3 3"/>`);
+    const mid = a / 2;
+    parts.push(label(ox + (r + 9) * Math.cos(mid), oy - (r + 9) * Math.sin(mid) + 4, values ? `${num(angle)}°` : (L.angle ?? "α"), { size: 12, fill: INK, italic: !values && !L.angle }));
+  }
+  parts.push(`<circle cx="${r2(ox)}" cy="${r2(oy)}" r="6" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`);
+
+  // The velocity at a chosen moment, with its components.
+  if (typeof fig.at === "number" && fig.at > 0 && fig.at < m.time) {
+    const p = projectileAt(m, fig.at);
+    const px = X(p.x), py = Y(p.y);
+    parts.push(`<circle cx="${r2(px)}" cy="${r2(py)}" r="5" fill="${CURVES[2]}"/>`);
+    const [lx, ly] = drawn(p.vx, p.vy);
+    if (show.components) {
+      parts.push(arrow(px, py, px + lx, py, CURVES[2], 1.8, "5 4"));
+      parts.push(arrow(px, py, px, py - ly, CURVES[2], 1.8, "5 4"));
+      parts.push(label(px + lx + 5, py + 4, "vₓ", { size: 12, fill: CURVES[2], italic: true }));
+      parts.push(label(px + 6, py - ly + (p.vy > 0 ? -4 : 14), "v_y", { size: 12, fill: CURVES[2], italic: true }));
+    }
+    parts.push(arrow(px, py, px + lx, py - ly, CURVES[2], 2.4));
+    parts.push(label(px + lx + 6, py - ly + (p.vy > 0 ? -6 : 16), values ? `v = ${num(Math.hypot(p.vx, p.vy))} m/s` : "v", { size: 13, fill: CURVES[2], italic: !values }));
+    if (values) parts.push(label(px - 9, py - 9, `t = ${num(p.t)} s`, { anchor: "end", size: 12, fill: MUTED }));
+  }
+
+  const alt = fig.alt ?? `A body thrown at ${num(v0)} m/s and ${num(angle)}°${m.h0 ? ` from ${num(m.h0)} m` : ""}`;
+  return { svg: svgDocument(W, Math.round(H), `<g font-family="${esc(FONT)}">${parts.join("")}</g>`, alt), width: W, height: Math.round(H) };
+}

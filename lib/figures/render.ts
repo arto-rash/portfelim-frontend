@@ -2,6 +2,8 @@ import { renderChart } from "./chart";
 import { renderCircuit } from "./circuit";
 import { renderConstruction } from "./construction";
 import { renderFraction } from "./fraction";
+import { renderMotion } from "./motion";
+import { renderProjectile } from "./projectile";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -42,6 +44,10 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "projectile":
+      return renderProjectile(figure);
+    case "motion":
+      return renderMotion(figure);
     case "stats":
       return renderStats(figure);
     case "music":
