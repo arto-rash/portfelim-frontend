@@ -48,3 +48,10 @@ test("the drawing names what the student finds, and writes values when asked", (
   assert.match(valued, /L = 34\.64 m/);
   assert.ok(renderFigure(F({ h0: 20, at: 1, show: { components: true } }))!.svg.includes("<svg"));
 });
+
+test("a label keeps the asked quantity hidden while the givens show their values", () => {
+  const svg = renderProjectile(F({ show: { values: true }, labels: { H: "H" } })).svg;
+  assert.doesNotMatch(svg, /H = /);
+  assert.match(svg, /v₀ = 20 m\/s/);
+  assert.match(svg, /L = 34\.64 m/);
+});

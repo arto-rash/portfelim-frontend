@@ -382,7 +382,7 @@ export type ProjectileFigure = {
   at?: number;
   show?: { path?: boolean; apex?: boolean; range?: boolean; grid?: boolean; values?: boolean; components?: boolean };
   /** What the drawing calls each quantity ("H", "?"…), when not the book's symbol. */
-  labels?: { v0?: string; angle?: string; h0?: string; H?: string; L?: string };
+  labels?: { v0?: string; angle?: string; h0?: string; H?: string; L?: string; v?: string };
   alt?: string;
 };
 

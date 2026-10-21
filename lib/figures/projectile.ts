@@ -56,6 +56,9 @@ export function projectileAt(m: ProjectileMotion, t: number) {
 /** A value written the way the book does: at most two decimals, a comma kept out of it. */
 const num = (n: number) => formatNumber(Math.round(n * 100) / 100);
 
+/** A label that is a quantity's symbol (H, v₀, α) is set in italics, as books do; "?" or a value is not. */
+const symbolic = (s: string) => /^[A-Za-zα-ω][₀-₉]?$/.test(s);
+
 function arrow(x1: number, y1: number, x2: number, y2: number, color: string, width = 2.4, dash = ""): string {
   const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 3) return "";
@@ -109,7 +112,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     parts.push(`<rect x="${r2(X(0) - 24)}" y="${r2(Y(m.h0))}" width="24" height="${r2(m.h0 * sy)}" fill="#e9ecef" stroke="${INK}" stroke-width="1.5"/>`);
     const dx = X(0) - tickX - 30;
     parts.push(`<path d="M${r2(dx - 4)} ${r2(Y(0))}H${r2(dx + 4)}M${r2(dx - 4)} ${r2(Y(m.h0))}H${r2(dx + 4)}M${r2(dx)} ${r2(Y(0))}V${r2(Y(m.h0))}" stroke="${INK}" stroke-width="1.2"/>`);
-    parts.push(label(dx - 6, Y(m.h0 / 2) + 4, values ? `h₀ = ${num(m.h0)} m` : (L.h0 ?? "h₀"), { anchor: "end", size: 13, fill: INK, italic: !values && !L.h0 }));
+    parts.push(label(dx - 6, Y(m.h0 / 2) + 4, L.h0 ?? (values ? `h₀ = ${num(m.h0)} m` : "h₀"), { anchor: "end", size: 13, fill: INK, italic: L.h0 !== undefined ? symbolic(L.h0) : !values }));
   }
 
   // The path.
@@ -128,7 +131,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     const a = projectileAt(m, m.apexTime);
     parts.push(`<path d="M${r2(X(a.x))} ${r2(Y(a.y))}V${r2(Y(0))}" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="4 4"/>`);
     parts.push(`<circle cx="${r2(X(a.x))}" cy="${r2(Y(a.y))}" r="3.5" fill="${CURVES[0]}"/>`);
-    parts.push(label(X(a.x) + 8, Y(a.y / 2) + 4, values ? `H = ${num(m.height)} m` : (L.H ?? "H"), { size: 13, fill: INK, italic: !values && !L.H }));
+    parts.push(label(X(a.x) + 8, Y(a.y / 2) + 4, L.H ?? (values ? `H = ${num(m.height)} m` : "H"), { size: 13, fill: INK, italic: L.H !== undefined ? symbolic(L.H) : !values }));
   }
 
   // The range along the ground.
@@ -136,7 +139,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     const y = Y(0) + 38;
     parts.push(`<path d="M${r2(X(0))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(m.range))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(0))} ${r2(y)}H${r2(X(m.range))}" stroke="${INK}" stroke-width="1.3"/>`);
     parts.push(`<rect x="${r2(X(m.range / 2) - 34)}" y="${r2(y - 9)}" width="68" height="18" fill="#ffffff"/>`);
-    parts.push(label(X(m.range / 2), y + 5, values ? `L = ${num(m.range)} m` : (L.L ?? "L"), { anchor: "middle", size: 13, fill: INK, italic: !values && !L.L }));
+    parts.push(label(X(m.range / 2), y + 5, L.L ?? (values ? `L = ${num(m.range)} m` : "L"), { anchor: "middle", size: 13, fill: INK, italic: L.L !== undefined ? symbolic(L.L) : !values }));
   }
 
   // The launch: the ball, its speed and the angle.
@@ -149,13 +152,13 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   const ox = X(0), oy = Y(m.h0);
   const [l0x, l0y] = drawn(m.vx, m.vy);
   parts.push(arrow(ox, oy, ox + l0x, oy - l0y, CURVES[1], 2.6));
-  parts.push(label(ox + l0x + 6, oy - l0y - 6, values ? `v₀ = ${num(v0)} m/s` : (L.v0 ?? "v₀"), { size: 13, fill: CURVES[1], italic: !values && !L.v0 }));
+  parts.push(label(ox + l0x + 6, oy - l0y - 6, L.v0 ?? (values ? `v₀ = ${num(v0)} m/s` : "v₀"), { size: 13, fill: CURVES[1], italic: L.v0 !== undefined ? symbolic(L.v0) : !values }));
   if (Math.abs(angle) > 0.5) {
     const r = 26, a = Math.atan2(l0y, l0x);
     parts.push(`<path d="M${r2(ox + r)} ${r2(oy)}A${r} ${r} 0 0 ${angle > 0 ? 0 : 1} ${r2(ox + r * Math.cos(a))} ${r2(oy - r * Math.sin(a))}" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
     parts.push(`<path d="M${r2(ox)} ${r2(oy)}H${r2(ox + r + 14)}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="3 3"/>`);
     const mid = a / 2;
-    parts.push(label(ox + (r + 9) * Math.cos(mid), oy - (r + 9) * Math.sin(mid) + 4, values ? `${num(angle)}°` : (L.angle ?? "α"), { size: 12, fill: INK, italic: !values && !L.angle }));
+    parts.push(label(ox + (r + 9) * Math.cos(mid), oy - (r + 9) * Math.sin(mid) + 4, L.angle ?? (values ? `${num(angle)}°` : "α"), { size: 12, fill: INK, italic: L.angle !== undefined ? symbolic(L.angle) : !values }));
   }
   parts.push(`<circle cx="${r2(ox)}" cy="${r2(oy)}" r="6" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`);
 
@@ -172,7 +175,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
       parts.push(label(px + 6, py - ly + (p.vy > 0 ? -4 : 14), "v_y", { size: 12, fill: CURVES[2], italic: true }));
     }
     parts.push(arrow(px, py, px + lx, py - ly, CURVES[2], 2.4));
-    parts.push(label(px + lx + 6, py - ly + (p.vy > 0 ? -6 : 16), values ? `v = ${num(Math.hypot(p.vx, p.vy))} m/s` : "v", { size: 13, fill: CURVES[2], italic: !values }));
+    parts.push(label(px + lx + 6, py - ly + (p.vy > 0 ? -6 : 16), L.v ?? (values ? `v = ${num(Math.hypot(p.vx, p.vy))} m/s` : "v"), { size: 13, fill: CURVES[2], italic: L.v !== undefined ? symbolic(L.v) : !values }));
     if (values) parts.push(label(px - 9, py - 9, `t = ${num(p.t)} s`, { anchor: "end", size: 12, fill: MUTED }));
   }
 
