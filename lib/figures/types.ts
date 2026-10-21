@@ -511,7 +511,87 @@ export type OpticsFigure = {
   alt?: string;
 };
 
-export type Figure = WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * Pressure in liquids (lib/figures/pressure.ts): connected vessels with a point at `depth` m (p = ρgh), a U-tube
+ * with two liquids (ρ₁h₁ = ρ₂h₂, heights in m), or a hydraulic press (F₁/S₁ = F₂/S₂, areas in cm²). `unknown`
+ * ("p", "rho1", "rho2", "h1", "h2", "f1", "f2", "s1", "s2") is written "?" and worked out from the rest.
+ */
+export type PressureFigure = {
+  v: 1;
+  kind: "pressure";
+  setup: "vessels" | "utube" | "press";
+  rho?: number;
+  depth?: number;
+  rho1?: number;
+  rho2?: number;
+  h1?: number;
+  h2?: number;
+  f1?: number;
+  f2?: number;
+  s1?: number;
+  s2?: number;
+  g?: 9.8 | 10;
+  unknown?: string;
+  cm?: boolean;
+  labels?: Record<string, string>;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * A circuit with its numbers (lib/figures/ohm.ts): a source of `voltage` V and 1–3 resistors (Ω) in series or in
+ * parallel, an ammeter in the main line and a voltmeter across R₁ (series) or the source (parallel). `unknown`
+ * ("I", "U", "U1", "R", "R1"…"R3") is written "?"; Ohm's law gives it.
+ */
+export type OhmFigure = {
+  v: 1;
+  kind: "ohm";
+  wiring: "series" | "parallel";
+  resistors: number[];
+  voltage: number;
+  unknown?: string;
+  labels?: Record<string, string>;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; ammeter?: boolean; voltmeter?: boolean };
+  alt?: string;
+};
+
+/**
+ * A body moving along a track without friction (lib/figures/energy.ts): its mass `mass` kg, the track's points
+ * (A, B, C… at heights in m), its speed `speed` m/s at the first; bars of potential and kinetic energy at each
+ * point, their sum kept. `unknown` ("EpB", "EkC", "vB", "hC"…) is written "?".
+ */
+export type EnergyFigure = {
+  v: 1;
+  kind: "energy";
+  mass: number;
+  points: { name?: string; h: number }[];
+  speed?: number;
+  g?: 9.8 | 10;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; bars?: boolean; track?: boolean };
+  alt?: string;
+};
+
+/**
+ * A magnetic field (lib/figures/magnet.ts): a bar magnet and its field lines, a straight wire's circles (current
+ * out of the page, or into it), or a coil and the poles its current makes. `unknown`: "pole" (one end is "?"),
+ * "field" (the lines' direction left for the student), "current".
+ */
+export type MagnetFigure = {
+  v: 1;
+  kind: "magnet";
+  setup: "bar" | "wire" | "coil";
+  flip?: boolean;
+  compass?: boolean;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+export type Figure = PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

@@ -8,6 +8,10 @@ import { renderMachine } from "./machine";
 import { renderWave } from "./wave";
 import { renderHeating } from "./heating";
 import { renderOptics } from "./optics";
+import { renderPressure } from "./pressure";
+import { renderOhm } from "./ohm";
+import { renderEnergy } from "./energy";
+import { renderMagnet } from "./magnet";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -48,6 +52,14 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "magnet":
+      return renderMagnet(figure);
+    case "energy":
+      return renderEnergy(figure);
+    case "ohm":
+      return renderOhm(figure);
+    case "pressure":
+      return renderPressure(figure);
     case "optics":
       return renderOptics(figure);
     case "heating":
