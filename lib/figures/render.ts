@@ -12,6 +12,9 @@ import { renderPressure } from "./pressure";
 import { renderOhm } from "./ohm";
 import { renderEnergy } from "./energy";
 import { renderMagnet } from "./magnet";
+import { renderBuoyancy } from "./buoyancy";
+import { renderGas } from "./gas";
+import { renderCharges } from "./charges";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -52,6 +55,12 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "charges":
+      return renderCharges(figure);
+    case "gas":
+      return renderGas(figure);
+    case "buoyancy":
+      return renderBuoyancy(figure);
     case "magnet":
       return renderMagnet(figure);
     case "energy":

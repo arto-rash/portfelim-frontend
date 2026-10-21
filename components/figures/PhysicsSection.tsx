@@ -2,7 +2,7 @@
 
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
-import type { ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
+import type { BuoyancyFigure, ChargesFigure, GasFigure, ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { PROJECTILE_STARTER, ProjectileEditor } from "./ProjectileEditor";
 import { MOTION_STARTER, MotionEditor } from "./MotionEditor";
@@ -14,6 +14,9 @@ import { PRESSURE_STARTER, PressureEditor } from "./PressureEditor";
 import { OHM_STARTER, OhmEditor } from "./OhmEditor";
 import { ENERGY_STARTER, EnergyEditor } from "./EnergyEditor";
 import { MAGNET_STARTER, MagnetEditor } from "./MagnetEditor";
+import { BUOYANCY_STARTER, BuoyancyEditor } from "./BuoyancyEditor";
+import { GAS_STARTER, GasEditor } from "./GasEditor";
+import { CHARGES_STARTER, ChargesEditor } from "./ChargesEditor";
 import { tile } from "./kit/controls";
 
 /**
@@ -22,10 +25,10 @@ import { tile } from "./kit/controls";
  * fresh, as in the Kimya section; an open figure opens on its own tab.
  */
 
-export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure;
-export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet"] as const;
+export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | BuoyancyFigure | GasFigure | ChargesFigure;
+export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet", "buoyancy", "gas", "charges"] as const;
 
-type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "energy" | "ohm" | "magnet" | "lens" | "optics" | "wave" | "heating";
+type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "buoyancy" | "energy" | "ohm" | "charges" | "magnet" | "lens" | "optics" | "wave" | "heating" | "gas";
 const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   forces: { label: "phys_tab_forces", start: () => buildScene(SCENE_DEFAULTS.incline) },
   projectile: { label: "phys_tab_projectile", start: () => structuredClone(PROJECTILE_STARTER) },
@@ -34,6 +37,9 @@ const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   spring: { label: "phys_tab_spring", start: () => structuredClone(SPRING_STARTER) },
   pressure: { label: "phys_tab_pressure", start: () => structuredClone(PRESSURE_STARTER) },
   energy: { label: "phys_tab_energy", start: () => structuredClone(ENERGY_STARTER) },
+  buoyancy: { label: "phys_tab_buoyancy", start: () => structuredClone(BUOYANCY_STARTER) },
+  gas: { label: "phys_tab_gas", start: () => structuredClone(GAS_STARTER) },
+  charges: { label: "phys_tab_charges", start: () => structuredClone(CHARGES_STARTER) },
   ohm: { label: "phys_tab_ohm", start: () => structuredClone(OHM_STARTER) },
   magnet: { label: "phys_tab_magnet", start: () => structuredClone(MAGNET_STARTER) },
   lens: { label: "phys_tab_lens", start: () => buildScene(SCENE_DEFAULTS.lens) },
@@ -42,10 +48,10 @@ const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   heating: { label: "phys_tab_heat", start: () => structuredClone(HEATING_STARTER) },
 };
 const GROUPS: { label: MessageKey; tabs: TabId[] }[] = [
-  { label: "phys_group_mech", tabs: ["forces", "projectile", "motion", "machine", "spring", "pressure", "energy"] },
-  { label: "phys_group_elec", tabs: ["ohm", "magnet"] },
+  { label: "phys_group_mech", tabs: ["forces", "projectile", "motion", "machine", "spring", "pressure", "buoyancy", "energy"] },
+  { label: "phys_group_elec", tabs: ["ohm", "charges", "magnet"] },
   { label: "phys_group_light", tabs: ["lens", "optics"] },
-  { label: "phys_group_wave", tabs: ["wave", "heating"] },
+  { label: "phys_group_wave", tabs: ["wave", "heating", "gas"] },
 ];
 
 /** The tab an open figure belongs on. */
@@ -107,6 +113,12 @@ export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; on
         <EnergyEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "magnet" ? (
         <MagnetEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "buoyancy" ? (
+        <BuoyancyEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "gas" ? (
+        <GasEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "charges" ? (
+        <ChargesEditor figure={figure} onChange={onChange} />
       ) : (
         <PhysicsEditor figure={figure} onChange={onChange} />
       )}

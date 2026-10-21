@@ -591,7 +591,67 @@ export type MagnetFigure = {
   alt?: string;
 };
 
-export type Figure = PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * Archimedes' force (lib/figures/buoyancy.ts): a body floating with part of it under the surface (the part is
+ * ρ_body/ρ_liquid), a body hanging on a dynamometer in air and in a liquid (F_A = P₁ − P₂), or a body lowered into a
+ * measuring cylinder (its volume V₂ − V₁). Densities in kg/m³, volumes in cm³, forces in N. `unknown`: "FA", "rho",
+ * "V", "P2", "part".
+ */
+export type BuoyancyFigure = {
+  v: 1;
+  kind: "buoyancy";
+  setup: "float" | "hang" | "cylinder";
+  rho?: number;
+  liquid?: number;
+  volume?: number;
+  p1?: number;
+  v1?: number;
+  g?: 9.8 | 10;
+  unknown?: string;
+  labels?: Record<string, string>;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * A gas changing state (lib/figures/gas.ts): from `start` (p in kPa, V in L, T in K) by up to three steps, each
+ * isothermal, isobaric or isochoric to a new V (or T for isochoric), drawn on p–V, V–T or p–T axes with the states
+ * numbered. `unknown`: "p2", "V3", "T2"… or "work" (the gas's work over the steps, the area under p–V).
+ */
+export type GasProcess = "isothermal" | "isobaric" | "isochoric";
+export type GasFigure = {
+  v: 1;
+  kind: "gas";
+  axes: "pV" | "VT" | "pT";
+  start: { p: number; V: number; T: number };
+  steps: { process: GasProcess; to: number }[];
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; grid?: boolean };
+  alt?: string;
+};
+
+/**
+ * Electric charges (lib/figures/charges.ts): 1–3 point charges (q in nC, place in cm) and their field lines, the
+ * Coulomb force between the first two; or a uniform field between two plates (U in V, d in cm) with a charge in it.
+ * `unknown`: "F" (Coulomb, or qE between the plates), "E", "r".
+ */
+export type ChargesFigure = {
+  v: 1;
+  kind: "charges";
+  setup: "points" | "plates";
+  charges?: { x: number; y: number; q: number }[];
+  voltage?: number;
+  gap?: number;
+  charge?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; lines?: boolean };
+  alt?: string;
+};
+
+export type Figure = BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);
