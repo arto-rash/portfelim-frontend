@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { MOTION_LIMITS, areaUnder, motionPoints, renderMotion, slopes } from "@/lib/figures/motion";
 import type { MotionFigure, MotionGraph } from "@/lib/figures/types";
 import { formatNumber } from "@/lib/figures/svg";
+import { unitsFor } from "@/lib/figures/units";
 import { IconToggle } from "./kit/IconToggle";
 import { HEAD, tile } from "./kit/controls";
 import { AddButton } from "./kit/Buttons";
@@ -22,20 +23,23 @@ export const MOTION_STARTER: MotionFigure = { v: 1, kind: "motion", graph: "v", 
 
 const input = `w-20 ${controlCompactClasses}`;
 const num = (n: number) => formatNumber(Math.round(n * 100) / 100);
-const UNIT: Record<MotionGraph, string> = { s: "m", v: "m/s", a: "m/s²" };
+
 
 export function MotionEditor({ figure, onChange }: { figure: MotionFigure; onChange: (next: MotionFigure) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const U = unitsFor(figure.lang ?? lang);
+  const UNIT: Record<MotionGraph, string> = { s: U.m, v: U.ms, a: U.ms2 };
   const rendered = useMemo(() => renderMotion(figure), [figure]);
   const pts = useMemo(() => motionPoints(figure), [figure]);
   const show = figure.show ?? {};
-  const set = (patch: Partial<MotionFigure>) => onChange({ ...figure, ...patch });
+  // The units are spelt in the teacher's language from the first change on.
+  const set = (patch: Partial<MotionFigure>) => onChange({ ...figure, lang: figure.lang ?? lang, ...patch });
   const raw = Array.isArray(figure.points) ? figure.points : pts;
   const setPoint = (i: number, j: 0 | 1, n: number) => set({ points: raw.map((p, k) => (k === i ? ((j === 0 ? [n, p[1]] : [p[0], n]) as [number, number]) : p)) });
   const tEnd = pts[pts.length - 1][0];
 
   // What the pieces mean: the speed on each piece of an s–t graph, the acceleration on a v–t graph.
-  const meaning = figure.graph === "a" ? null : slopes(pts).map((k, i) => `${num(pts[i][0])}–${num(pts[i + 1][0])} s: ${num(k)} ${figure.graph === "s" ? "m/s" : "m/s²"}`);
+  const meaning = figure.graph === "a" ? null : slopes(pts).map((k, i) => `${num(pts[i][0])}–${num(pts[i + 1][0])} ${U.s}: ${num(k)} ${figure.graph === "s" ? U.ms : U.ms2}`);
 
   return (
     <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
@@ -60,7 +64,7 @@ export function MotionEditor({ figure, onChange }: { figure: MotionFigure; onCha
             <div key={i} className="flex items-center gap-2 text-sm text-ink-secondary">
               <i>t</i>
               <NumberField value={p[0]} min={0} max={MOTION_LIMITS.t[1]} onChange={(n) => setPoint(i, 0, n)} className={input} ariaLabel={`t ${i + 1}`} />
-              <span className="w-6">s</span>
+              <span className="w-6">{U.s}</span>
               <i>{figure.graph}</i>
               <NumberField value={p[1]} min={MOTION_LIMITS.value[0]} max={MOTION_LIMITS.value[1]} onChange={(n) => setPoint(i, 1, n)} className={input} ariaLabel={`${figure.graph} ${i + 1}`} />
               <span className="w-10">{UNIT[figure.graph]}</span>
@@ -90,7 +94,7 @@ export function MotionEditor({ figure, onChange }: { figure: MotionFigure; onCha
           <NumberField value={figure.shade[0]} min={0} max={tEnd} onChange={(n) => set({ shade: [n, figure.shade![1]] })} className={input} ariaLabel={t("motion_from")} />
           –
           <NumberField value={figure.shade[1]} min={0} max={tEnd} onChange={(n) => set({ shade: [figure.shade![0], n] })} className={input} ariaLabel={t("motion_to")} />
-          s: <span className="font-medium text-ink">S = {num(areaUnder(pts, figure.shade[0], figure.shade[1]))} m</span>
+          {U.s}: <span className="font-medium text-ink">S = {num(areaUnder(pts, figure.shade[0], figure.shade[1]))} {U.m}</span>
         </div>
       )}
     </div>

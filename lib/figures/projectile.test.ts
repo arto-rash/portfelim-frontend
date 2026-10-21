@@ -55,3 +55,8 @@ test("a label keeps the asked quantity hidden while the givens show their values
   assert.match(svg, /<tspan[^>]*>0<\/tspan><tspan[^>]*> = 20 m\/s/);
   assert.match(svg, /L = 34\.64 m/);
 });
+
+test("units are spelt in the figure's language", () => {
+  assert.match(renderProjectile(F({ lang: "ru", show: { values: true } })).svg, /20 м\/с/);
+  assert.match(renderProjectile(F({ show: { values: true } })).svg, /20 m\/s/);
+});

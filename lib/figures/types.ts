@@ -383,6 +383,8 @@ export type ProjectileFigure = {
   show?: { path?: boolean; apex?: boolean; range?: boolean; grid?: boolean; values?: boolean; components?: boolean };
   /** What the drawing calls each quantity ("H", "?"…), when not the book's symbol. */
   labels?: { v0?: string; angle?: string; h0?: string; H?: string; L?: string; v?: string };
+  /** The language its units are spelt in (м/с in Russian); SI letters when absent. */
+  lang?: "az" | "ru" | "en";
   alt?: string;
 };
 
@@ -400,6 +402,8 @@ export type MotionFigure = {
   points: [number, number][];
   shade?: [number, number];
   show?: { grid?: boolean; values?: boolean };
+  /** The language its units are spelt in (м/с in Russian); SI letters when absent. */
+  lang?: "az" | "ru" | "en";
   alt?: string;
 };
 

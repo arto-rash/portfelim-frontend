@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { PROJECTILE_LIMITS, projectileMotion, renderProjectile } from "@/lib/figures/projectile";
 import type { ProjectileFigure } from "@/lib/figures/types";
 import { formatNumber } from "@/lib/figures/svg";
+import { unitsFor } from "@/lib/figures/units";
 import { IconToggle } from "./kit/IconToggle";
 import { HEAD, tile } from "./kit/controls";
 import { NumberField } from "./NumberField";
@@ -22,11 +23,13 @@ const input = `w-20 ${controlCompactClasses}`;
 const num = (n: number) => formatNumber(Math.round(n * 100) / 100);
 
 export function ProjectileEditor({ figure, onChange }: { figure: ProjectileFigure; onChange: (next: ProjectileFigure) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const U = unitsFor(figure.lang ?? lang);
   const rendered = useMemo(() => renderProjectile(figure), [figure]);
   const m = useMemo(() => projectileMotion(figure), [figure]);
   const show = figure.show ?? {};
-  const set = (patch: Partial<ProjectileFigure>) => onChange({ ...figure, ...patch });
+  // The units are spelt in the teacher's language from the first change on.
+  const set = (patch: Partial<ProjectileFigure>) => onChange({ ...figure, lang: figure.lang ?? lang, ...patch });
   const toggle = (key: keyof NonNullable<ProjectileFigure["show"]>, on: boolean) => set({ show: { ...show, [key]: on } });
 
   return (
@@ -41,7 +44,7 @@ export function ProjectileEditor({ figure, onChange }: { figure: ProjectileFigur
         <label className="flex items-center gap-1.5">
           <i>v₀</i>
           <NumberField value={figure.v0} min={PROJECTILE_LIMITS.v0[0]} max={PROJECTILE_LIMITS.v0[1]} onChange={(v0) => set({ v0 })} className={input} ariaLabel={t("proj_speed")} />
-          m/s
+          {U.ms}
         </label>
         <label className="flex items-center gap-1.5">
           <i>α</i>
@@ -51,7 +54,7 @@ export function ProjectileEditor({ figure, onChange }: { figure: ProjectileFigur
         <label className="flex items-center gap-1.5">
           <i>h₀</i>
           <NumberField value={figure.h0 ?? 0} min={PROJECTILE_LIMITS.h0[0]} max={PROJECTILE_LIMITS.h0[1]} onChange={(h0) => set({ h0: h0 || undefined })} className={input} ariaLabel={t("proj_height")} />
-          m
+          {U.m}
         </label>
         <span className="flex items-center gap-1.5">
           <i>g</i>
@@ -60,13 +63,13 @@ export function ProjectileEditor({ figure, onChange }: { figure: ProjectileFigur
               {formatNumber(g)}
             </button>
           ))}
-          m/s²
+          {U.ms2}
         </span>
       </div>
 
       {/* What the numbers come to, for the teacher writing the question and its answer. */}
       <p className="text-sm text-ink-secondary">
-        <span className="font-medium text-ink">H</span> = {num(m.height)} m · <span className="font-medium text-ink">L</span> = {num(m.range)} m · <span className="font-medium text-ink">t</span> = {num(m.time)} s
+        <span className="font-medium text-ink">H</span> = {num(m.height)} {U.m} · <span className="font-medium text-ink">L</span> = {num(m.range)} {U.m} · <span className="font-medium text-ink">t</span> = {num(m.time)} {U.s}
       </p>
 
       <div className="space-y-1.5">
@@ -85,7 +88,7 @@ export function ProjectileEditor({ figure, onChange }: { figure: ProjectileFigur
           <label className="flex items-center gap-1.5">
             <i>t</i>
             <NumberField value={figure.at} min={0} max={Math.round(m.time * 100) / 100} onChange={(at) => set({ at })} className={input} ariaLabel={t("proj_moment")} />
-            s
+            {U.s}
           </label>
           <button type="button" aria-pressed={!!show.components} onClick={() => toggle("components", !show.components)} className={`${tile(!!show.components)} min-h-11 px-3 text-sm md:min-h-9`}>
             <span className="whitespace-nowrap"><i>vₓ</i>, <i>v</i><sub>y</sub></span>

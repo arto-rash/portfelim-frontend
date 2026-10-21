@@ -1,5 +1,6 @@
 import type { MotionFigure, MotionGraph, Rendered } from "./types";
 import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
+import { unitsFor, type Units } from "./units";
 
 /**
  * A motion graph as physics books draw it: coordinate, speed or acceleration
@@ -9,7 +10,8 @@ import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2,
  * backend checks answers with (App\Support\Kinematics).
  */
 
-export const MOTION_AXIS: Record<MotionGraph, string> = { s: "s, m", v: "v, m/s", a: "a, m/s²" };
+/** Each graph's quantity and its unit, as the axis names it. */
+export const motionAxis = (graph: MotionGraph, U: Units) => ({ s: `s, ${U.m}`, v: `v, ${U.ms}`, a: `a, ${U.ms2}` })[graph];
 export const MOTION_LIMITS = { points: 8, t: [0, 1000], value: [-1000, 1000] } as const;
 
 /** The points kept usable: finite, time rising, at most 8, at least 2. */
@@ -54,6 +56,7 @@ export function renderMotion(fig: MotionFigure): Rendered {
   const pts = motionPoints(fig);
   const show = fig.show ?? {};
   const graph: MotionGraph = fig.graph === "s" || fig.graph === "a" ? fig.graph : "v";
+  const U = unitsFor(fig.lang);
 
   const tMax = pts[pts.length - 1][0];
   const vals = pts.map((p) => p[1]);
@@ -91,8 +94,8 @@ export function renderMotion(fig: MotionFigure): Rendered {
   for (let t = tStep; t <= tEnd + 1e-9; t += tStep) parts.push(label(X(t), Y(0) + 16, formatNumber(r2(t)), { anchor: "middle", size: 11, fill: MUTED }));
   for (let v = vBot; v <= vTop + 1e-9; v += vStep) if (Math.abs(v) > 1e-9) parts.push(label(X(0) - 7, Y(v) + 4, formatNumber(r2(v)), { anchor: "end", size: 11, fill: MUTED }));
   parts.push(label(X(0) - 7, Y(0) + 16, "0", { anchor: "end", size: 11, fill: MUTED }));
-  parts.push(label(X(tEnd) + 26, Y(0) - 8, "t, s", { anchor: "end", size: 12, fill: INK, italic: true }));
-  parts.push(label(X(0) + 8, Y(vTop) - 10, MOTION_AXIS[graph], { size: 12, fill: INK, italic: true }));
+  parts.push(label(X(tEnd) + 26, Y(0) - 8, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }));
+  parts.push(label(X(0) + 8, Y(vTop) - 10, motionAxis(graph, U), { size: 12, fill: INK, italic: true }));
 
   // Guides from each point to its values on the axes.
   if (show.values) {

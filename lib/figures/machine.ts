@@ -1,6 +1,7 @@
 import type { MachineFigure, Rendered } from "./types";
 import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
 import { arrow } from "./projectile";
+import { UNITS, unitsFor } from "./units";
 
 /**
  * Simple machines as physics books draw them, always balanced: a lever on
@@ -102,13 +103,9 @@ export function machineFacts(fig: MachineFigure): MachineFacts {
 
 type Unit = "N" | "load" | "length" | "k" | "pct";
 
-/** Units as each language's books spell them. */
-export const MACHINE_UNITS = {
-  az: { N: "N", kg: "kq", m: "m", cm: "sm", k: "N/m" },
-  ru: { N: "Н", kg: "кг", m: "м", cm: "см", k: "Н/м" },
-  en: { N: "N", kg: "kg", m: "m", cm: "cm", k: "N/m" },
-} as const;
-export const machineUnits = (fig: Pick<MachineFigure, "lang">) => MACHINE_UNITS[fig.lang ?? "en"] ?? MACHINE_UNITS.en;
+/** Units as each language's books spell them (lib/figures/units.ts). */
+export const MACHINE_UNITS = UNITS;
+export const machineUnits = (fig: Pick<MachineFigure, "lang">) => unitsFor(fig.lang);
 
 /**
  * How the drawing names and writes its quantities: the teacher's names (or

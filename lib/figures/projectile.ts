@@ -1,5 +1,6 @@
 import type { ProjectileFigure, Rendered } from "./types";
 import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
+import { unitsFor } from "./units";
 
 /**
  * A body thrown at speed v₀ and angle α from a height h₀, as physics books
@@ -78,6 +79,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   const show = fig.show ?? {};
   const values = !!show.values;
   const L = fig.labels ?? {};
+  const U = unitsFor(fig.lang);
   const v0 = Math.hypot(m.vx, m.vy);
   const angle = (Math.atan2(m.vy, m.vx) * 180) / Math.PI;
 
@@ -87,7 +89,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   // A launch from a height stands on a tower at the left, measured by h₀ beside it as books draw it; its
   // height needs no axis numbers then (the tower would sit between them and the axis).
   const tower = m.h0 > 0;
-  const h0Text = L.h0 ?? (values ? `h_0 = ${num(m.h0)} m` : "h_0");
+  const h0Text = L.h0 ?? (values ? `h_0 = ${num(m.h0)} ${U.m}` : "h_0");
   const W = 520, padL = tower ? 24 + 16 + textWidth(h0Text, 13) + 14 : 60, padR = 40, padT = 40, padB = 58;
   const plotW = W - padL - padR, plotH = 240;
   const H = padT + plotH + padB;
@@ -112,8 +114,8 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   const xEnd = X(maxX) + 16, yEnd = Y(maxY) - 16;
   parts.push(`<path d="M${r2(X(0) - (tower ? 24 : 0))} ${r2(Y(0))}H${r2(xEnd - 6)}" stroke="${INK}" stroke-width="2"/><path d="M${r2(xEnd)} ${r2(Y(0))}l-9 -4.5v9z" fill="${INK}"/>`);
   parts.push(`<path d="M${r2(X(0))} ${r2(Y(0))}V${r2(yEnd + 6)}" stroke="${INK}" stroke-width="1.4"/><path d="M${r2(X(0))} ${r2(yEnd)}l-4.5 9h9z" fill="${INK}"/>`);
-  parts.push(label(xEnd, Y(0) - 9, "x, m", { anchor: "end", size: 12, fill: MUTED, italic: true }));
-  parts.push(label(X(0) + 9, yEnd + 8, "y, m", { size: 12, fill: MUTED, italic: true }));
+  parts.push(label(xEnd, Y(0) - 9, `x, ${U.m}`, { anchor: "end", size: 12, fill: MUTED, italic: true }));
+  parts.push(label(X(0) + 9, yEnd + 8, `y, ${U.m}`, { size: 12, fill: MUTED, italic: true }));
 
   // A tower under a launch from a height, its height measured at its left.
   if (tower) {
@@ -139,14 +141,14 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
     const a = projectileAt(m, m.apexTime);
     parts.push(`<path d="M${r2(X(a.x))} ${r2(Y(a.y))}V${r2(Y(0))}" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="4 4"/>`);
     parts.push(`<circle cx="${r2(X(a.x))}" cy="${r2(Y(a.y))}" r="3.5" fill="${CURVES[0]}"/>`);
-    parts.push(label(X(a.x) + 8, Y(a.y / 2) + 4, L.H ?? (values ? `H = ${num(m.height)} m` : "H"), { size: 13, fill: INK, italic: L.H !== undefined ? symbolic(L.H) : !values }));
+    parts.push(label(X(a.x) + 8, Y(a.y / 2) + 4, L.H ?? (values ? `H = ${num(m.height)} ${U.m}` : "H"), { size: 13, fill: INK, italic: L.H !== undefined ? symbolic(L.H) : !values }));
   }
 
   // The range along the ground.
   if (show.range !== false && m.range > 0.01) {
     const y = Y(0) + 38;
     parts.push(`<path d="M${r2(X(0))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(m.range))} ${r2(y - 5)}V${r2(y + 5)}M${r2(X(0))} ${r2(y)}H${r2(X(m.range))}" stroke="${INK}" stroke-width="1.3"/>`);
-    const text = L.L ?? (values ? `L = ${num(m.range)} m` : "L");
+    const text = L.L ?? (values ? `L = ${num(m.range)} ${U.m}` : "L");
     const gap = textWidth(text, 13) + 14;
     parts.push(`<rect x="${r2(X(m.range / 2) - gap / 2)}" y="${r2(y - 9)}" width="${r2(gap)}" height="18" fill="#ffffff"/>`);
     parts.push(label(X(m.range / 2), y + 5, text, { anchor: "middle", size: 13, fill: INK, italic: L.L !== undefined ? symbolic(L.L) : !values }));
@@ -162,7 +164,7 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
   const ox = X(0), oy = Y(m.h0);
   const [l0x, l0y] = drawn(m.vx, m.vy);
   parts.push(arrow(ox, oy, ox + l0x, oy - l0y, CURVES[1], 2.6));
-  parts.push(label(ox + l0x + 6, oy - l0y - 6, L.v0 ?? (values ? `v_0 = ${num(v0)} m/s` : "v_0"), { size: 13, fill: CURVES[1], italic: L.v0 !== undefined ? symbolic(L.v0) : !values }));
+  parts.push(label(ox + l0x + 6, oy - l0y - 6, L.v0 ?? (values ? `v_0 = ${num(v0)} ${U.ms}` : "v_0"), { size: 13, fill: CURVES[1], italic: L.v0 !== undefined ? symbolic(L.v0) : !values }));
   if (Math.abs(angle) > 0.5) {
     const r = 30, a = Math.atan2(l0y, l0x);
     parts.push(`<path d="M${r2(ox + r)} ${r2(oy)}A${r} ${r} 0 0 ${angle > 0 ? 0 : 1} ${r2(ox + r * Math.cos(a))} ${r2(oy - r * Math.sin(a))}" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
@@ -187,8 +189,8 @@ export function renderProjectile(fig: ProjectileFigure): Rendered {
       parts.push(label(px + 6, py - ly + (p.vy > 0 ? -4 : 14), "v_y", { size: 12, fill: CURVES[2], italic: true }));
     }
     parts.push(arrow(px, py, px + lx, py - ly, CURVES[2], 2.4));
-    parts.push(label(px + lx + 6, py - ly + (p.vy > 0 ? -6 : 16), L.v ?? (values ? `v = ${num(Math.hypot(p.vx, p.vy))} m/s` : "v"), { size: 13, fill: CURVES[2], italic: L.v !== undefined ? symbolic(L.v) : !values }));
-    if (values) parts.push(label(px - 9, py - 9, `t = ${num(p.t)} s`, { anchor: "end", size: 12, fill: MUTED }));
+    parts.push(label(px + lx + 6, py - ly + (p.vy > 0 ? -6 : 16), L.v ?? (values ? `v = ${num(Math.hypot(p.vx, p.vy))} ${U.ms}` : "v"), { size: 13, fill: CURVES[2], italic: L.v !== undefined ? symbolic(L.v) : !values }));
+    if (values) parts.push(label(px - 9, py - 9, `t = ${num(p.t)} ${U.s}`, { anchor: "end", size: 12, fill: MUTED }));
   }
 
   const alt = fig.alt ?? `A body thrown at ${num(v0)} m/s and ${num(angle)}°${m.h0 ? ` from ${num(m.h0)} m` : ""}`;
