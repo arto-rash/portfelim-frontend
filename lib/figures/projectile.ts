@@ -62,7 +62,7 @@ const symbolic = (s: string) => /^[A-Za-zα-ω](?:[₀-₉]|_\w)?$/.test(s);
 /** About how wide a label is drawn (an index counts smaller), to leave room for it. */
 const textWidth = (s: string, size: number) => s.replace(/_\{?(\w+)\}?/g, (_, i) => i.slice(0, Math.ceil(i.length * 0.7))).length * size * 0.56;
 
-function arrow(x1: number, y1: number, x2: number, y2: number, color: string, width = 2.4, dash = ""): string {
+export function arrow(x1: number, y1: number, x2: number, y2: number, color: string, width = 2.4, dash = ""): string {
   const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 3) return "";
   const ux = (x2 - x1) / len, uy = (y2 - y1) / len;

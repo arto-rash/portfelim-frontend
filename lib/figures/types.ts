@@ -403,7 +403,35 @@ export type MotionFigure = {
   alt?: string;
 };
 
-export type Figure = ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * A simple machine (lib/figures/machine.ts), drawn balanced and ideal:
+ * - a lever: a beam `length` m long on a pivot at `pivot` m from its left end, forces at `at` m pushing down (or
+ *   up), numbered F₁, F₂… from the left, their arms l₁, l₂…;
+ * - pulleys: one fixed, one movable, or a block and tackle with `ropes` ropes holding the load; load P, effort F;
+ * - a spring stretched by a force (Hooke's law), hanging or as its F–x graph.
+ * `unknown` is what the student finds ("F2", "l1", "effort", "load", "k", "x", "force"): the drawing writes "?"
+ * for it and works it out from the rest, so it always balances.
+ */
+export type MachineType = "lever" | "pulley" | "spring";
+export type MachineFigure = {
+  v: 1;
+  kind: "machine";
+  machine: MachineType;
+  length?: number;
+  pivot?: number;
+  forces?: { at: number; size: number; up?: boolean }[];
+  setup?: "fixed" | "movable" | "tackle";
+  ropes?: number;
+  load?: number;
+  k?: number;
+  force?: number;
+  view?: "hang" | "graph";
+  unknown?: string;
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+export type Figure = MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

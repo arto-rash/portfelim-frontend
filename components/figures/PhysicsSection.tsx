@@ -2,10 +2,11 @@
 
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
-import type { ConstructionFigure, MotionFigure, ProjectileFigure } from "@/lib/figures/types";
+import type { ConstructionFigure, MachineFigure, MotionFigure, ProjectileFigure } from "@/lib/figures/types";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { PROJECTILE_STARTER, ProjectileEditor } from "./ProjectileEditor";
 import { MOTION_STARTER, MotionEditor } from "./MotionEditor";
+import { MACHINE_STARTER, MachineEditor } from "./MachineEditor";
 import { tile } from "./kit/controls";
 
 /**
@@ -13,13 +14,14 @@ import { tile } from "./kit/controls";
  * graphs. A tab starts its own figure fresh, as in the Kimya section.
  */
 
-export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure;
-export const PHYSICS_KINDS = ["projectile", "motion"] as const;
+export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure;
+export const PHYSICS_KINDS = ["projectile", "motion", "machine"] as const;
 
-const TABS: { id: "forces" | "projectile" | "motion"; label: MessageKey; start: () => PhysicsFigure }[] = [
+const TABS: { id: "forces" | "projectile" | "motion" | "machine"; label: MessageKey; start: () => PhysicsFigure }[] = [
   { id: "forces", label: "phys_tab_forces", start: () => buildScene(SCENE_DEFAULTS.incline) },
   { id: "projectile", label: "phys_tab_projectile", start: () => structuredClone(PROJECTILE_STARTER) },
   { id: "motion", label: "phys_tab_motion", start: () => structuredClone(MOTION_STARTER) },
+  { id: "machine", label: "phys_tab_machines", start: () => structuredClone(MACHINE_STARTER) },
 ];
 
 export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; onChange: (next: PhysicsFigure) => void }) {
@@ -45,6 +47,8 @@ export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; on
         <ProjectileEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "motion" ? (
         <MotionEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "machine" ? (
+        <MachineEditor figure={figure} onChange={onChange} />
       ) : (
         <PhysicsEditor figure={figure} onChange={onChange} />
       )}

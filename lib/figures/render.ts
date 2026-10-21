@@ -4,6 +4,7 @@ import { renderConstruction } from "./construction";
 import { renderFraction } from "./fraction";
 import { renderMotion } from "./motion";
 import { renderProjectile } from "./projectile";
+import { renderMachine } from "./machine";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -44,6 +45,8 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "machine":
+      return renderMachine(figure);
     case "projectile":
       return renderProjectile(figure);
     case "motion":
