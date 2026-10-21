@@ -26,6 +26,12 @@ test("pulleys: a fixed one only turns the pull, a movable one halves it, a tackl
   close(machineFacts(M({ machine: "pulley", setup: "tackle", ropes: 4, load: 400, unknown: "load" })).value, 400);
 });
 
+test("an inclined plane: F = P·h / l", () => {
+  close(machineFacts(M({ machine: "incline", length: 2, height: 0.5, load: 100, unknown: "effort" })).value, 25);
+  close(machineFacts(M({ machine: "incline", length: 2, height: 0.5, load: 100, unknown: "h" })).value, 0.5);
+  assert.ok(renderFigure(M({ machine: "incline", length: 10, height: 1, load: 500, unknown: "load", show: { values: true } }))!.svg.includes("P = ?"));
+});
+
 test("a spring: F = kx", () => {
   close(machineFacts(M({ machine: "spring", k: 200, force: 10, unknown: "x" })).value, 0.05);
   close(machineFacts(M({ machine: "spring", k: 200, force: 10, unknown: "k" })).value, 200);

@@ -6,7 +6,7 @@ import type { ConstructionFigure, MachineFigure, MotionFigure, ProjectileFigure 
 import { PhysicsEditor } from "./PhysicsEditor";
 import { PROJECTILE_STARTER, ProjectileEditor } from "./ProjectileEditor";
 import { MOTION_STARTER, MotionEditor } from "./MotionEditor";
-import { MACHINE_STARTER, MachineEditor } from "./MachineEditor";
+import { MACHINE_STARTER, MachineEditor, SPRING_STARTER } from "./MachineEditor";
 import { tile } from "./kit/controls";
 
 /**
@@ -17,16 +17,18 @@ import { tile } from "./kit/controls";
 export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure;
 export const PHYSICS_KINDS = ["projectile", "motion", "machine"] as const;
 
-const TABS: { id: "forces" | "projectile" | "motion" | "machine"; label: MessageKey; start: () => PhysicsFigure }[] = [
+const TABS: { id: "forces" | "projectile" | "motion" | "machine" | "spring"; label: MessageKey; start: () => PhysicsFigure }[] = [
   { id: "forces", label: "phys_tab_forces", start: () => buildScene(SCENE_DEFAULTS.incline) },
   { id: "projectile", label: "phys_tab_projectile", start: () => structuredClone(PROJECTILE_STARTER) },
   { id: "motion", label: "phys_tab_motion", start: () => structuredClone(MOTION_STARTER) },
   { id: "machine", label: "phys_tab_machines", start: () => structuredClone(MACHINE_STARTER) },
+  { id: "spring", label: "phys_tab_spring", start: () => structuredClone(SPRING_STARTER) },
 ];
 
 export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; onChange: (next: PhysicsFigure) => void }) {
   const { t } = useI18n();
-  const current = figure.kind === "construction" ? "forces" : figure.kind;
+  // A spring is drawn by the machine figure but is no simple machine: it has its own tab.
+  const current = figure.kind === "construction" ? "forces" : figure.kind === "machine" && figure.machine === "spring" ? "spring" : figure.kind;
   return (
     <div className="space-y-2">
       <div role="tablist" className="scroll-cue -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">

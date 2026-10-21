@@ -404,21 +404,23 @@ export type MotionFigure = {
 };
 
 /**
- * A simple machine (lib/figures/machine.ts), drawn balanced and ideal:
+ * A simple machine or a spring (lib/figures/machine.ts), drawn balanced and ideal:
  * - a lever: a beam `length` m long on a pivot at `pivot` m from its left end, forces at `at` m pushing down (or
  *   up), numbered F₁, F₂… from the left, their arms l₁, l₂…;
  * - pulleys: one fixed, one movable, or a block and tackle with `ropes` ropes holding the load; load P, effort F;
+ * - an inclined plane `length` m long (l) and `height` m high (h), a load P pulled up it by F along it;
  * - a spring stretched by a force (Hooke's law), hanging or as its F–x graph.
- * `unknown` is what the student finds ("F2", "l1", "effort", "load", "k", "x", "force"): the drawing writes "?"
+ * `unknown` is what the student finds ("F2", "l1", "effort", "load", "h", "l", "k", "x", "force"): the drawing writes "?"
  * for it and works it out from the rest, so it always balances.
  */
-export type MachineType = "lever" | "pulley" | "spring";
+export type MachineType = "lever" | "pulley" | "incline" | "spring";
 export type MachineFigure = {
   v: 1;
   kind: "machine";
   machine: MachineType;
   length?: number;
   pivot?: number;
+  height?: number;
   forces?: { at: number; size: number; up?: boolean }[];
   setup?: "fixed" | "movable" | "tackle";
   ropes?: number;

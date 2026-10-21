@@ -5,8 +5,9 @@ import { arrow } from "./projectile";
 /**
  * Simple machines as physics books draw them, always balanced and ideal: a
  * lever on its pivot with its forces and arms, pulleys (fixed, movable, a
- * block and tackle) with the load and the pull, a spring stretched by a load
- * or its F–x graph. What the student finds (`unknown`) is written "?" and
+ * block and tackle) with the load and the pull, an inclined plane with a
+ * load pulled up it — and, beside them, a spring stretched by a load or its
+ * F–x graph (Hooke's law). What the student finds (`unknown`) is written "?" and
  * worked out from the rest by machineFacts, the same rules the backend
  * checks answers with (App\Support\Machines).
  */
@@ -20,6 +21,7 @@ export type LeverForce = { at: number; size: number; up: boolean; arm: number };
 export type MachineFacts =
   | { machine: "lever"; length: number; pivot: number; forces: LeverForce[]; value: number | null }
   | { machine: "pulley"; setup: "fixed" | "movable" | "tackle"; ropes: number; load: number; effort: number; value: number | null }
+  | { machine: "incline"; length: number; height: number; load: number; effort: number; value: number | null }
   | { machine: "spring"; k: number; force: number; x: number; value: number | null };
 
 /** What a lever force turns it by, about its pivot: + one way (a downward force right of the pivot), − the other. */
@@ -37,6 +39,15 @@ export function machineFacts(fig: MachineFigure): MachineFacts {
     const load = clamp(fig.load, MACHINE_LIMITS.force[0], MACHINE_LIMITS.force[1], 200);
     const effort = load / ropes;
     return { machine: "pulley", setup, ropes, load, effort, value: unknown === "effort" ? effort : unknown === "load" ? load : null };
+  }
+  if (fig.machine === "incline") {
+    // An ideal slope: the pull along it is to the load as its height to its length (F = P·h / l).
+    const length = clamp(fig.length, MACHINE_LIMITS.length[0], MACHINE_LIMITS.length[1], 2);
+    const height = clamp(fig.height, 0.01, length * 0.95, Math.min(0.5, length * 0.5));
+    const load = clamp(fig.load, MACHINE_LIMITS.force[0], MACHINE_LIMITS.force[1], 100);
+    const effort = (load * height) / length;
+    const value = ({ effort, load, h: height, l: length } as Record<string, number>)[unknown] ?? null;
+    return { machine: "incline", length, height, load, effort, value };
   }
   if (fig.machine === "spring") {
     const k = clamp(fig.k, MACHINE_LIMITS.k[0], MACHINE_LIMITS.k[1], 200);
@@ -216,6 +227,44 @@ function renderPulley(f: Extract<MachineFacts, { machine: "pulley" }>, fig: Mach
   return { body: parts.join(""), W, H: botY + 46 + 56 };
 }
 
+function renderIncline(f: Extract<MachineFacts, { machine: "incline" }>, fig: MachineFigure, values: boolean): { body: string; W: number; H: number } {
+  const unknown = fig.unknown ?? "";
+  const it = (u: string) => !values && unknown !== u;
+  const W = 440, left = 50, ground = 250;
+  // The slope to its own angle, as wide as fits and no taller than the page allows.
+  const a = Math.asin(f.height / f.length);
+  let base = 300, rise = base * Math.tan(a);
+  if (rise > 170) [rise, base] = [170, 170 / Math.tan(a)];
+  const A = [left, ground], C = [left + base, ground], B = [left + base, ground - rise];
+  const parts: string[] = [];
+  parts.push(`<path d="M${r2(A[0])} ${r2(A[1])}L${r2(C[0])} ${r2(C[1])}L${r2(B[0])} ${r2(B[1])}Z" fill="#e9ecef" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  let hatch = `M${r2(left - 16)} ${ground}H${r2(C[0] + 24)}`;
+  for (let x = left - 12; x <= C[0] + 24; x += 10) hatch += `M${r2(x)} ${ground}l-7 8`;
+  parts.push(`<path d="${hatch}" stroke="${INK}" stroke-width="1.3"/>`);
+  // The load: a box on the slope, half way up, the pull along it and its weight down.
+  // Along the slope (up it) and out of it, in page coordinates.
+  const ux = Math.cos(a), uy = -Math.sin(a), nx = -Math.sin(a), ny = -Math.cos(a);
+  const t = 0.42 * Math.hypot(base, rise);
+  const foot = [A[0] + ux * t, A[1] + uy * t];
+  const bw = 44, bh = 30, cx = foot[0] + nx * (bh / 2), cy = foot[1] + ny * (bh / 2);
+  parts.push(`<rect x="${r2(cx - bw / 2)}" y="${r2(cy - bh / 2)}" width="${bw}" height="${bh}" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="1.6" transform="rotate(${r2((-a * 180) / Math.PI)} ${r2(cx)} ${r2(cy)})"/>`);
+  const fx = cx + ux * (bw / 2), fy = cy + uy * (bw / 2);
+  parts.push(arrow(fx, fy, fx + ux * 70, fy + uy * 70, CURVES[1], 2.6));
+  parts.push(label(fx + ux * 70 + 6, fy + uy * 70 + 5, named("F", `${num(f.effort)} N`, unknown === "effort", values), { size: 13, fill: CURVES[1], italic: it("effort") }));
+  parts.push(arrow(cx, cy, cx, cy + 52, INK, 2.2));
+  parts.push(label(cx, cy + 70, named("P", `${num(f.load)} N`, unknown === "load", values), { anchor: "middle", size: 13, fill: INK, italic: it("load") }));
+  // l along the slope, outside it; h beside the upright side.
+  // l measured along the slope, out past the box.
+  const off = bh + 24, mx = (A[0] + B[0]) / 2 + nx * off, my = (A[1] + B[1]) / 2 + ny * off;
+  parts.push(`<path d="M${r2(A[0] + nx * (off - 8))} ${r2(A[1] + ny * (off - 8))}L${r2(A[0] + nx * off)} ${r2(A[1] + ny * off)}L${r2(B[0] + nx * off)} ${r2(B[1] + ny * off)}L${r2(B[0] + nx * (off - 8))} ${r2(B[1] + ny * (off - 8))}" fill="none" stroke="${MUTED}" stroke-width="1.2"/>`);
+  parts.push(label(mx + nx * 8, my + ny * 8 + 4, named("l", `${num(f.length)} m`, unknown === "l", values), { anchor: "middle", size: 13, fill: INK, italic: it("l") }));
+  const hx = C[0] + 16;
+  parts.push(`<path d="M${r2(hx - 4)} ${r2(B[1])}H${r2(hx + 4)}M${r2(hx - 4)} ${ground}H${r2(hx + 4)}M${r2(hx)} ${r2(B[1])}V${ground}" stroke="${MUTED}" stroke-width="1.2"/>`);
+  parts.push(label(hx + 8, (B[1] + ground) / 2 + 5, named("h", `${num(f.height)} m`, unknown === "h", values), { size: 13, fill: INK, italic: it("h") }));
+  const top = Math.min(B[1], fy + uy * 70 - 16, my + ny * 8 - 16) - 10;
+  return { body: `<g transform="translate(0 ${r2(-top)})">${parts.join("")}</g>`, W, H: Math.round(Math.max(ground + 20, cy + 78) - top) };
+}
+
 function renderSpring(f: Extract<MachineFacts, { machine: "spring" }>, fig: MachineFigure, values: boolean): { body: string; W: number; H: number } {
   const unknown = fig.unknown ?? "";
   const cm = f.x < 1;
@@ -269,7 +318,7 @@ function renderSpring(f: Extract<MachineFacts, { machine: "spring" }>, fig: Mach
 export function renderMachine(fig: MachineFigure): Rendered {
   const f = machineFacts(fig);
   const values = !!fig.show?.values;
-  const { body, W, H } = f.machine === "lever" ? renderLever(f, fig, values) : f.machine === "pulley" ? renderPulley(f, fig, values) : renderSpring(f, fig, values);
-  const alt = fig.alt ?? ({ lever: "A lever on its pivot with the forces on it", pulley: "Pulleys lifting a load", spring: "A spring stretched by a load" } as const)[f.machine];
+  const { body, W, H } = f.machine === "lever" ? renderLever(f, fig, values) : f.machine === "pulley" ? renderPulley(f, fig, values) : f.machine === "incline" ? renderIncline(f, fig, values) : renderSpring(f, fig, values);
+  const alt = fig.alt ?? ({ lever: "A lever on its pivot with the forces on it", pulley: "Pulleys lifting a load", incline: "A load pulled up an inclined plane", spring: "A spring stretched by a load" } as const)[f.machine];
   return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${body}</g>`, alt), width: W, height: H };
 }

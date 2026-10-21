@@ -13,17 +13,21 @@ import { NumberField } from "./NumberField";
 import { controlCompactClasses } from "@/components/ui/Field";
 
 /**
- * A lever, pulleys or a spring, set up as the problem states it. The teacher
+ * A lever, pulleys or an inclined plane (the simple machines), or a spring
+ * on its own tab, set up as the problem states it. The teacher
  * picks what the student finds: the drawing writes "?" for it, and the
  * editor shows the answer it comes to, worked out so the machine balances.
  */
+
+export const SPRING_STARTER: MachineFigure = { v: 1, kind: "machine", machine: "spring", view: "hang", k: 200, force: 10, unknown: "x", show: { values: true } };
 
 export const MACHINE_STARTER: MachineFigure = { v: 1, kind: "machine", machine: "lever", length: 1, pivot: 0.4, forces: [{ at: 0, size: 30 }, { at: 1, size: 20 }], unknown: "F2", show: { values: true } };
 
 const STARTS: Record<MachineType, MachineFigure> = {
   lever: MACHINE_STARTER,
   pulley: { v: 1, kind: "machine", machine: "pulley", setup: "movable", load: 200, unknown: "effort", show: { values: true } },
-  spring: { v: 1, kind: "machine", machine: "spring", view: "hang", k: 200, force: 10, unknown: "x", show: { values: true } },
+  incline: { v: 1, kind: "machine", machine: "incline", length: 2, height: 0.5, load: 100, unknown: "effort", show: { values: true } },
+  spring: SPRING_STARTER,
 };
 
 const input = `w-20 ${controlCompactClasses}`;
@@ -58,18 +62,23 @@ export function MachineEditor({ figure, onChange }: { figure: MachineFigure; onC
       ? [...forces.map((_, i) => ({ id: `F${i + 1}`, label: `F${SUB[i]}` })), ...forces.map((f, i) => ({ id: `l${i + 1}`, label: `l${SUB[i]}` })).filter((_, i) => forces[i].arm > 1e-9)]
       : facts.machine === "pulley"
         ? [{ id: "effort", label: "F" }, { id: "load", label: "P" }]
+        : facts.machine === "incline"
+          ? [{ id: "effort", label: "F" }, { id: "load", label: "P" }, { id: "h", label: "h" }, { id: "l", label: "l" }]
         : [{ id: "x", label: "x" }, { id: "k", label: "k" }, { id: "force", label: "F" }];
-  const unit = facts.machine === "lever" ? (unknown.startsWith("l") ? "m" : "N") : facts.machine === "pulley" ? "N" : unknown === "k" ? "N/m" : unknown === "x" ? "m" : "N";
+  const unit = facts.machine === "lever" ? (unknown.startsWith("l") ? "m" : "N") : facts.machine === "pulley" ? "N" : facts.machine === "incline" ? (unknown === "h" || unknown === "l" ? "m" : "N") : unknown === "k" ? "N/m" : unknown === "x" ? "m" : "N";
   const answer = facts.value === null ? null : unknown === "x" && facts.value < 1 ? `${num(facts.value * 100)} cm` : `${num(facts.value)} ${unit}`;
 
   return (
     <div className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
-      <Choice<MachineType>
-        value={figure.machine}
-        label={t("phys_tab_machines")}
-        onChange={(m) => m !== figure.machine && onChange(structuredClone(STARTS[m]))}
-        options={(["lever", "pulley", "spring"] as const).map((m) => ({ id: m, label: t(`mach_${m}` as MessageKey) }))}
-      />
+      {/* The simple machines; a spring has its own tab. */}
+      {figure.machine !== "spring" && (
+        <Choice<MachineType>
+          value={figure.machine}
+          label={t("phys_tab_machines")}
+          onChange={(m) => m !== figure.machine && onChange(structuredClone(STARTS[m]))}
+          options={(["lever", "pulley", "incline"] as const).map((m) => ({ id: m, label: t(`mach_${m}` as MessageKey) }))}
+        />
+      )}
 
       <div
         data-figure-editor="machine"
@@ -128,6 +137,23 @@ export function MachineEditor({ figure, onChange }: { figure: MachineFigure; onC
               </label>
             )}
           </div>
+        </div>
+      )}
+
+      {facts.machine === "incline" && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-ink-secondary">
+          <label className="flex items-center gap-1.5">
+            <i>l</i>
+            <NumberField value={facts.length} min={MACHINE_LIMITS.length[0]} max={MACHINE_LIMITS.length[1]} onChange={(length) => set({ length })} className={input} ariaLabel={t("mach_length")} />m
+          </label>
+          <label className="flex items-center gap-1.5">
+            <i>h</i>
+            <NumberField value={facts.height} min={0.01} max={facts.length} onChange={(height) => set({ height })} className={input} ariaLabel={t("mach_height")} />m
+          </label>
+          <label className="flex items-center gap-1.5">
+            {t("mach_load")} <i>P</i>
+            <NumberField value={facts.load} min={MACHINE_LIMITS.force[0]} max={MACHINE_LIMITS.force[1]} onChange={(load) => set({ load })} className={input} ariaLabel={t("mach_load")} />N
+          </label>
         </div>
       )}
 
