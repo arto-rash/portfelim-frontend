@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { VariantSquares } from "@/components/exams/VariantSquares";
+import { VariantTabs } from "@/components/exams/VariantTabs";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, CopyPlus, EyeOff, Loader2, Plus, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
@@ -738,7 +738,11 @@ function Editor() {
       {error && <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
       {notice && <div className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</div>}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      {/* The test's variants as tabs on its card (plain links: the unsaved-changes guard asks first). */}
+      {allVariants.length > 1 && (
+        <VariantTabs variants={allVariants} currentId={set?.id} onAdd={set?.status === "completed" ? handleNewVariant : undefined} adding={makingVariant} />
+      )}
+      <div className={`rounded-xl border border-slate-200 bg-white p-5 ${allVariants.length > 1 && allVariants[0]?.id === set?.id ? "rounded-tl-none" : ""}`}>
         {/* A long title wraps onto more lines instead of running out of sight. */}
         <textarea
           ref={titleRef}
@@ -764,8 +768,6 @@ function Editor() {
             {questions.reduce((s, q) => s + (q.points || 0), 0)} {t("points").toLocaleLowerCase()}
           </span>
         </div>
-        {/* The test's other variants, one tap away (plain links: the unsaved-changes guard asks first). */}
-        {allVariants.length > 1 && <VariantSquares variants={allVariants} currentId={set?.id} openAll className="mt-3 border-t border-line pt-3" />}
       </div>
       {/* The editor shows the key under every question; say plainly that students never see it. */}
       <p className="mt-2 flex items-start gap-1.5 px-1 text-xs text-ink-muted">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CircleAlert, Copy, Download, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
+import { BookOpen, CircleAlert, Copy, Download, FileText, Search, X, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -138,14 +138,31 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
   return (
     <>
     {groups.length > 9 && (
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))}
-        placeholder={t("library_search")}
-        aria-label={t("library_search")}
-        className="mt-6 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-white px-3 text-sm outline-none focus:border-brand-500 sm:max-w-sm md:min-h-9"
-      />
+      // A magnifier, a clear button and, while searching, how many tests match.
+      <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <label className="relative block w-full sm:max-w-md">
+          <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))}
+            placeholder={t("library_search")}
+            aria-label={t("library_search")}
+            className="h-12 w-full rounded-full border border-line bg-white pl-11 pr-11 text-base shadow-card outline-none transition-colors placeholder:text-ink-muted focus:border-brand-500 focus:ring-4 focus:ring-brand-100 md:h-11 md:text-sm [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => (setQuery(""), setLimit(PAGE))}
+              aria-label={t("search_clear")}
+              className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-surface-subtle hover:text-ink"
+            >
+              <X size={16} aria-hidden />
+            </button>
+          )}
+        </label>
+        {needle && found.length > 0 && <span className="text-sm text-ink-muted">{t("library_found").replace("{n}", String(found.length))}</span>}
+      </div>
     )}
     {found.length === 0 && <p className="mt-6 text-sm text-ink-muted">{t("library_none_match")}</p>}
     <StaggerList className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
