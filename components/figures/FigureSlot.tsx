@@ -10,7 +10,7 @@ import { CIRCUIT_STARTER, CircuitEditor } from "./CircuitEditor";
 import { CONSTRUCTION_STARTER, ConstructionEditor } from "./ConstructionEditor";
 import { FigureView } from "./FigureView";
 import { FRACTION_STARTER, FractionEditor } from "./FractionEditor";
-import { PhysicsEditor } from "./PhysicsEditor";
+import { PHYSICS_KINDS, PhysicsSection, type PhysicsFigure } from "./PhysicsSection";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
 import { MAP_STARTER, MapEditor } from "./MapEditor";
@@ -161,8 +161,8 @@ export function FigureSlot({
         <StatsEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "fraction" ? (
         <FractionEditor figure={figure} onChange={edit} />
-      ) : editing && figure.kind === "construction" && figure.scene ? (
-        <PhysicsEditor figure={figure} onChange={edit} />
+      ) : editing && ((figure.kind === "construction" && figure.scene) || (PHYSICS_KINDS as readonly string[]).includes(figure.kind)) ? (
+        <PhysicsSection figure={figure as PhysicsFigure} onChange={edit} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "venn" ? (
