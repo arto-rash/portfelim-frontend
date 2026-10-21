@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CircleAlert, Copy, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
+import { BookOpen, CircleAlert, Copy, Download, FileText, MoreVertical, PencilLine, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, downloadGroupZip, type QuestionSet, type QuestionType } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { DownloadMenu } from "@/components/DownloadMenu";
-import { VariantSquares } from "./VariantSquares";
 import { RetryButton } from "@/components/RetryButton";
 import { ShareButton } from "@/components/ShareButton";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -182,7 +180,7 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                     {t("preparing")}
                   </Badge>
                 )}
-                <div className="relative z-10 -m-2 shrink-0">
+                <div className="relative -m-2 shrink-0">
                   <Dropdown
                     trigger={
                       <button
@@ -196,6 +194,17 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
                     }
                     items={[
                       ...(likeHref ? [{ label: t("like_make"), icon: <Copy size={15} aria-hidden />, onSelect: () => router.push(likeHref) }, "separator" as const] : []),
+                      // Every variant at once (a zip): on the card only for a test with variants; one variant downloads inside the test.
+                      ...(multi && groupId && anyReady
+                        ? [
+                            ...(["pdf", "docx"] as const).map((f) => ({
+                              label: `${t("download_all")} (${f === "pdf" ? "PDF" : "Word"})`,
+                              icon: <Download size={15} aria-hidden />,
+                              onSelect: () => downloadGroupZip(groupId, f, `${first.title || "exam"}-variants-${f}.zip`),
+                            })),
+                            "separator" as const,
+                          ]
+                        : []),
                       { label: t("delete"), icon: <Trash2 size={15} aria-hidden />, danger: true, onSelect: () => deleteGroup(g) },
                     ]}
                   />
@@ -227,26 +236,16 @@ export function SetLibrary({ purpose, newHref }: { purpose: "exam" | "homework";
 
               {multi && typeLine(ready ?? first) && <p className="mt-1 text-xs text-ink-muted">{typeLine(ready ?? first)}</p>}
 
-              {multi ? (
-                // Each variant one tap: big numbered squares, a failed one red with its retry.
-                <VariantSquares variants={g.variants} className="relative z-10 mt-3" failedExtra={(v) => <RetryButton id={v.id} onDone={load} compact />} />
-              ) : (
+              {!multi && (
                 <p className="mt-1 text-xs text-ink-muted">
                   {[typeLine(first), FEATURES.credits ? `${first.credits_spent} ${t("credits")}` : ""].filter(Boolean).join(" · ")}
                 </p>
               )}
 
+              {/* The test opens on its first ready variant; the others are one tap away inside it. */}
               <div className="mt-auto pt-4">
                 <div className="relative z-10 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
-                  {multi ? (
-                    groupId &&
-                    anyReady && (
-                      <DownloadMenu
-                        label={t("download_all")}
-                        onSelect={(f) => downloadGroupZip(groupId, f, `${first.title || "exam"}-variants-${f}.zip`)}
-                      />
-                    )
-                  ) : openHref ? (
+                  {openHref ? (
                     <Link href={openHref} className={`${ACTION} bg-brand-50 text-brand-700 hover:bg-brand-100`}>
                       <PencilLine size={15} aria-hidden />
                       {t("open_edit")}
