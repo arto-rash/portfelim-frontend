@@ -48,6 +48,8 @@ export function renderCharges(fig: ChargesFigure): Rendered {
   const it = (key: string) => !values && unknown !== key;
   const parts: string[] = [];
   const W = 460;
+  // A charge in nC, or in μC from a thousand nC up, as problems give it.
+  const charge = (q: number) => (Math.abs(q) >= 1000 ? `${num(q / 1000)} ${U.uC}` : `${num(q)} ${U.nC}`);
 
   if (f.setup === "plates") {
     // The plates, + above and − below; the field's arrows down between them; the charge and the force on it.
@@ -59,7 +61,7 @@ export function renderCharges(fig: ChargesFigure): Rendered {
     parts.push(`<circle cx="230" cy="${cy}" r="13" fill="${q > 0 ? CURVES[1] : CURVES[0]}"/>`, label(230, cy + 5, q > 0 ? "+" : "−", { anchor: "middle", size: 16, fill: "#ffffff" }));
     parts.push(arrow(230, cy + (q > 0 ? 14 : -14), 230, cy + (q > 0 ? 62 : -62), CURVES[2], 2.6));
     parts.push(label(240, cy + (q > 0 ? 50 : -44), say("F", "F", `${num(f.force ?? 0)} ${U.N}`), { size: 13, fill: CURVES[2], italic: it("F") }));
-    parts.push(label(250, cy - 16, values ? `q = ${num(q)} ${U.nC}` : "q", { size: 13, fill: INK, italic: !values }));
+    parts.push(label(250, cy - 16, values ? `q = ${charge(q)}` : "q", { size: 13, fill: INK, italic: !values }));
     // U and d at the side, E above.
     const dx = x1 + 22;
     parts.push(`<path d="M${dx - 4} ${top}H${dx + 4}M${dx - 4} ${bottom}H${dx + 4}M${dx} ${top}V${bottom}" stroke="${INK}" stroke-width="1.3"/>`);
@@ -129,7 +131,7 @@ export function renderCharges(fig: ChargesFigure): Rendered {
   }
   pos.forEach((c, i) => {
     parts.push(`<circle cx="${r2(c.px)}" cy="${r2(c.py)}" r="13" fill="${c.q > 0 ? CURVES[1] : CURVES[0]}"/>`, label(c.px, c.py + 5, c.q > 0 ? "+" : "−", { anchor: "middle", size: 16, fill: "#ffffff" }));
-    parts.push(label(c.px, c.py - 20, values ? `q_${i + 1} = ${num(c.q)} ${U.nC}` : `q_${i + 1}`, { anchor: "middle", size: 12, fill: INK, italic: !values }));
+    parts.push(label(c.px, c.py - 20, values ? `q_${i + 1} = ${charge(c.q)}` : `q_${i + 1}`, { anchor: "middle", size: 12, fill: INK, italic: !values }));
   });
   return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}"><defs><clipPath id="ch-page"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#ch-page)">${parts.join("")}</g></g>`, fig.alt ?? "Electric charges and their field lines"), width: W, height: H };
 }
