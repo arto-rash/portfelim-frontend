@@ -94,7 +94,7 @@ export function renderMotion(fig: MotionFigure): Rendered {
   for (let t = tStep; t <= tEnd + 1e-9; t += tStep) parts.push(label(X(t), Y(0) + 16, formatNumber(r2(t)), { anchor: "middle", size: 11, fill: MUTED }));
   for (let v = vBot; v <= vTop + 1e-9; v += vStep) if (Math.abs(v) > 1e-9) parts.push(label(X(0) - 7, Y(v) + 4, formatNumber(r2(v)), { anchor: "end", size: 11, fill: MUTED }));
   parts.push(label(X(0) - 7, Y(0) + 16, "0", { anchor: "end", size: 11, fill: MUTED }));
-  parts.push(label(X(tEnd) + 26, Y(0) - 8, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }));
+  parts.push(label(X(tEnd) + 26, Y(0) + 32, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }));
   parts.push(label(X(0) + 8, Y(vTop) - 10, motionAxis(graph, U), { size: 12, fill: INK, italic: true }));
 
   // Guides from each point to its values on the axes.

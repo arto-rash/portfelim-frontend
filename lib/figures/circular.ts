@@ -42,9 +42,6 @@ export function renderCircular(fig: CircularFigure): Rendered {
   parts.push(arrow(bx, by, bx + (cx - bx) * 0.45, by + (cy - by) * 0.45, CURVES[0], 2.6), label(bx + (cx - bx) * 0.45 + 2, by + (cy - by) * 0.45 + 18, say("a", "a", `${num(c.a)} ${U.ms2}`), { size: 13, fill: CURVES[0], italic: !values && unknown !== "a" }));
   parts.push(`<circle cx="${r2(bx)}" cy="${r2(by)}" r="10" fill="url(#art-ballGreen)" stroke="${INK}" stroke-width="1.4"/>`);
   // The way round, and what goes with the motion as a whole.
-  // The way it goes round: an arc outside the circle with its head.
-  const ra = r + 18, e1 = -2.4, e2 = -1.75;
-  parts.push(`<path d="M${r2(cx + ra * Math.cos(e1))} ${r2(cy + ra * Math.sin(e1))}A${ra} ${ra} 0 0 1 ${r2(cx + ra * Math.cos(e2))} ${r2(cy + ra * Math.sin(e2))}" fill="none" stroke="${MUTED}" stroke-width="1.4"/>`, arrow(cx + ra * Math.cos(e2 - 0.08), cy + ra * Math.sin(e2 - 0.08), cx + ra * Math.cos(e2 + 0.02), cy + ra * Math.sin(e2 + 0.02), MUTED, 1.4));
   const notes = [["T", "T", `${num(c.T)} ${U.s}`], ["f", "ν", `${num(c.f)} ${U.hz}`], ["omega", "ω", `${num(c.omega)} ${U.rads}`]].filter(([k]) => unknown === k || (values && (k === "T" ? fig.period !== undefined : false)));
   notes.forEach(([k, book, text], i) => parts.push(label(W - 12, 24 + i * 18, say(k, book, text), { anchor: "end", size: 13, fill: INK })));
   const alt = fig.alt ?? `A body going round a circle of radius ${num(c.R)} m at ${num(c.v)} m/s`;

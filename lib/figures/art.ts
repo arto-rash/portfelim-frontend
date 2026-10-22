@@ -45,7 +45,7 @@ export function flame(x: number, y: number, s = 1): string {
   return (
     `<path d="M${r2(x)} ${r2(y - h)}C${r2(x + w * 0.5)} ${r2(y - h * 0.62)} ${r2(x + w * 1.15)} ${r2(y - h * 0.42)} ${r2(x + w)} ${r2(y - h * 0.16)}C${r2(x + w * 0.85)} ${r2(y + 2 * s)} ${r2(x - w * 0.85)} ${r2(y + 2 * s)} ${r2(x - w)} ${r2(y - h * 0.16)}C${r2(x - w * 1.15)} ${r2(y - h * 0.42)} ${r2(x - w * 0.5)} ${r2(y - h * 0.62)} ${r2(x)} ${r2(y - h)}Z" fill="url(#art-flame)"/>` +
     `<path d="M${r2(x)} ${r2(y - h * 0.55)}C${r2(x + w * 0.45)} ${r2(y - h * 0.32)} ${r2(x + w * 0.5)} ${r2(y - h * 0.1)} ${r2(x)} ${r2(y)}C${r2(x - w * 0.5)} ${r2(y - h * 0.1)} ${r2(x - w * 0.45)} ${r2(y - h * 0.32)} ${r2(x)} ${r2(y - h * 0.55)}Z" fill="#fffbe6" opacity="0.9"/>` +
-    `<ellipse cx="${r2(x)}" cy="${r2(y - 3 * s)}" rx="${r2(w * 0.55)}" ry="${r2(5 * s)}" fill="url(#art-core)"/>`
+    `<path d="M${r2(x - w * 0.42)} ${r2(y - 2 * s)}Q${r2(x)} ${r2(y - 12 * s)} ${r2(x + w * 0.42)} ${r2(y - 2 * s)}Q${r2(x)} ${r2(y + 1 * s)} ${r2(x - w * 0.42)} ${r2(y - 2 * s)}Z" fill="#60a5fa" opacity="0.55"/>`
   );
 }
 

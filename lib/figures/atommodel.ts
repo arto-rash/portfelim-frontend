@@ -38,15 +38,17 @@ export function renderAtomModel(fig: AtomModelFigure): Rendered {
   } else if (model === "rutherford") {
     // A narrow beam from the source onto the foil; from where it hits, the α-particles fan out:
     // most straight on, some turned a little, a few a lot, one thrown back — onto a screen round the foil.
-    const fx = 240, fy = 150, R = 150;
-    parts.push(`<path d="M${fx - R * 0.17} ${fy - R * 0.98}A${R} ${R} 0 1 1 ${fx - R * 0.17} ${fy + R * 0.98}" fill="none" stroke="${MUTED}" stroke-width="6" stroke-opacity="0.3"/>`);
-    parts.push(`<rect x="10" y="${fy - 22}" width="40" height="44" rx="4" fill="#9ca3af" stroke="${INK}" stroke-width="1.6"/>`, label(30, fy + 40, "α", { anchor: "middle", size: 15, fill: INK }));
+    const fx = 240, fy = 150, R = 122;
+    parts.push(`<path d="M${fx - R * 0.17} ${fy - R * 0.98}A${R} ${R} 0 1 1 ${fx - R * 0.17} ${fy + R * 0.98}" fill="none" stroke="#86efac" stroke-width="9" stroke-opacity="0.55"/>`);
+    parts.push(`<rect x="10" y="${fy - 22}" width="44" height="44" rx="4" fill="#4b5563" stroke="${INK}" stroke-width="1.6"/><rect x="48" y="${fy - 6}" width="8" height="12" fill="#1f2937"/>`, label(30, fy + 40, "α", { anchor: "middle", size: 15, fill: INK }));
     for (const dy of [-5, 0, 5]) parts.push(`<path d="M50 ${fy + dy}H${fx - 4}" stroke="${CURVES[0]}" stroke-width="1.4"/>`);
     parts.push(`<rect x="${fx - 4}" y="${fy - 60}" width="8" height="120" fill="#fde68a" stroke="#b45309" stroke-width="1.2"/>`);
     for (const dy of [-45, -22, 0, 22, 45]) parts.push(`<circle cx="${fx}" cy="${fy + dy}" r="2.5" fill="${CURVES[1]}"/>`);
     for (const [deg, color] of [[0, CURVES[0]], [4, CURVES[0]], [-4, CURVES[0]], [-30, CURVES[2]], [55, CURVES[2]], [165, CURVES[3]]] as const) {
       const a = (deg * Math.PI) / 180, ex = fx + (R - 8) * Math.cos(a), ey = fy - (R - 8) * Math.sin(a);
       parts.push(arrow(fx + 4 * Math.cos(a), fy - 4 * Math.sin(a), ex, ey, color, 1.6));
+      // Where it strikes the screen, a flash.
+      parts.push(`<circle cx="${r2(fx + R * Math.cos(a))}" cy="${r2(fy - R * Math.sin(a))}" r="3.5" fill="#fef08a" stroke="#16a34a" stroke-width="1"/>`);
     }
     parts.push(label(fx, fy + 78, "Au", { anchor: "middle", size: 13, fill: "#b45309" }));
   } else {

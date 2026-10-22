@@ -66,26 +66,34 @@ function dynamometer(parts: string[], cx: number, top: number, text: string, ita
 function renderFloat(f: BuoyancyFacts, fig: BuoyancyFigure) {
   const S = sayer(fig), U = unitsFor(fig.lang);
   const W = 420, parts: string[] = [];
-  const x = 90, w = 240, top = 50, bottom = 270, level = 130, bw = 90, bh = 70;
+  const x = 70, w = 280, top = 40, bottom = 280, level = 130, bw = 120, bh = 72;
   beaker(parts, x, w, top, bottom, level);
   // Floating: its part under the surface; sinking: on the bottom.
-  const by = f.floats ? level - bh * (1 - f.part) : bottom - bh, bx = x + w / 2 - bw / 2;
+  // Floating in the middle; sunk, resting on the bottom left of the middle (the liquid's name on the right stays clear).
+  const by = f.floats ? level - bh * (1 - f.part) : bottom - bh - 2, bx = f.floats ? x + w / 2 - bw / 2 : x + 30;
   // Wood when it floats, metal when it sinks; the water over its part below the surface.
   parts.push(block(bx, by, bw, bh, f.floats ? "wood" : "metal"));
   const wet = Math.max(0, Math.min(bh, by + bh - level));
   parts.push(underwater(bx, by + bh - wet, bw + 8, wet), `<path d="M${x + 2} ${level}H${x + w - 2}" stroke="#2563eb" stroke-width="1.2" opacity="0.7"/>`);
-  // Its weight down and the buoyant force up, both from its middle; its density written on it.
-  const cx = bx + bw / 2, cy = by + bh / 2;
-  parts.push(arrow(cx - 16, cy, cx - 16, cy + 64, INK, 2.2), label(cx - 24, cy + 62, "mg", { anchor: "end", size: 13, fill: INK, italic: true }));
-  parts.push(arrow(cx + 16, cy, cx + 16, cy - 64, CURVES[0], 2.4), label(cx + 24, cy - 52, S.say("FA", "F_A", `${num(f.fa)} ${U.N}`), { size: 13, fill: CURVES[0], italic: S.italic("FA") }));
-  parts.push(label(cx, by + 15, S.say("rho", "ρ", `${num(f.rho)} ${U.dens}`), { anchor: "middle", size: 11, fill: INK, italic: S.italic("rho") }));
-  parts.push(label(bx - 10, by + 16, S.say("V", "V", `${num(f.volume)} ${U.cm3}`), { anchor: "end", size: 13, fill: INK, italic: S.italic("V") }));
-  parts.push(label(x + w - 8, bottom - 12, S.say("liquid", "ρ_m", `${num(f.liquid)} ${U.dens}`), { anchor: "end", size: 13, fill: INK, italic: S.italic("liquid") }));
-  // The part under the surface measured on its right, when it floats.
+  // Its weight down from its bottom, the buoyant force up from its top; its density written on its face,
+  // its volume beside it; each label in a place of its own.
+  const cx = bx + bw / 2;
+  // A sunk body rests on the floor: its weight drawn from its middle, inside it, never through the glass.
+  if (f.floats) parts.push(arrow(cx, by + bh, cx, by + bh + 52, INK, 2.2), label(cx - 8, by + bh + 48, "mg", { anchor: "end", size: 13, fill: INK, italic: true }));
+  else parts.push(arrow(cx + bw / 2 + 22, by + bh / 2 - 26, cx + bw / 2 + 22, by + bh / 2 + 30, INK, 2.2), label(cx + bw / 2 + 30, by + bh / 2 + 26, "mg", { size: 13, fill: INK, italic: true }));
+  parts.push(arrow(cx, by, cx, by - 52, CURVES[0], 2.4), label(cx + 9, by - 36, S.say("FA", "F_A", `${num(f.fa)} ${U.N}`), { size: 13, fill: CURVES[0], italic: S.italic("FA") }));
+  // Its density and volume on its face, one under the other.
+  parts.push(label(cx, by + bh / 2 - 3, S.say("rho", "ρ", `${num(f.rho)} ${U.dens}`), { anchor: "middle", size: 11, fill: INK, italic: S.italic("rho") }));
+  parts.push(label(cx, by + bh / 2 + 15, S.say("V", "V", `${num(f.volume)} ${U.cm3}`), { anchor: "middle", size: 11, fill: INK, italic: S.italic("V") }));
+  // The liquid named where the drawing leaves room: low on the left beside a floating body, high on the right over a sunk one.
+  parts.push(f.floats
+    ? label(x + 12, bottom - 12, S.say("liquid", "ρ_m", `${num(f.liquid)} ${U.dens}`), { size: 13, fill: INK, italic: S.italic("liquid") })
+    : label(x + w - 12, level + 24, S.say("liquid", "ρ_m", `${num(f.liquid)} ${U.dens}`), { anchor: "end", size: 13, fill: INK, italic: S.italic("liquid") }));
+  // The part under the surface measured past its side face, when it floats.
   if (f.floats) {
-    const mx = bx + bw + 12;
-    parts.push(`<path d="M${mx - 4} ${level}H${mx + 4}M${mx - 4} ${r2(by + bh)}H${mx + 4}M${mx} ${level}V${r2(by + bh)}" stroke="${MUTED}" stroke-width="1.2"/>`);
-    parts.push(label(mx + 7, (level + by + bh) / 2 + 5, S.say("part", "V_1", `${num(f.part)}V`), { size: 12, fill: MUTED, italic: S.italic("part") }));
+    const mx = bx + bw + 20;
+    parts.push(`<path d="M${mx - 4} ${level}H${mx + 4}M${mx - 4} ${r2(by + bh)}H${mx + 4}M${mx} ${level}V${r2(by + bh)}" stroke="${INK}" stroke-width="1.2"/>`);
+    parts.push(label(mx + 7, (level + by + bh) / 2 + 5, S.say("part", "V_1", `${num(f.part)}V`), { size: 12, fill: INK, italic: S.italic("part") }));
   }
   return { body: parts.join(""), W, H: bottom + 20 };
 }

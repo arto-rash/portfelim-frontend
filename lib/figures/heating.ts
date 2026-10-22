@@ -70,7 +70,7 @@ export function renderHeating(fig: HeatingFigure): Rendered {
   parts.push(`<path d="M${r2(X(0))} ${r2(Y(vTop) - 20)}l-4 8h8z" fill="${INK}"/><path d="M${r2(X(tEnd) + 24)} ${r2(base)}l-8 -4v8z" fill="${INK}"/>`);
   for (let t = tStep; t <= tEnd + 1e-9; t += tStep) parts.push(label(X(t), base + 16, formatNumber(r2(t)), { anchor: "middle", size: 11, fill: MUTED }));
   for (let v = vBot; v <= vTop + 1e-9; v += vStep) parts.push(label(X(0) - 7, Y(v) + 4, formatNumber(r2(v)), { anchor: "end", size: 11, fill: MUTED }));
-  parts.push(label(X(tEnd) + 26, base - 8, `τ, ${U.min}`, { anchor: "end", size: 12, fill: INK, italic: true }));
+  parts.push(label(X(tEnd) + 26, base + 32, `τ, ${U.min}`, { anchor: "end", size: 12, fill: INK, italic: true }));
   parts.push(label(X(0) + 8, Y(vTop) - 10, "t, °C", { size: 12, fill: INK, italic: true }));
 
   if (show.values) {

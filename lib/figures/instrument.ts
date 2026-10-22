@@ -73,7 +73,8 @@ export function renderInstrument(fig: InstrumentFigure): Rendered {
       const y = Y(f.value), men = `M${cx - rx + 2} ${r2(y - 5)}Q${cx} ${r2(y + 5)} ${cx + rx - 2} ${r2(y - 5)}`;
       if (y < yb) {
         parts.push(`<path d="${men}V${yb}H${cx - rx + 2}Z" fill="url(#art-liquid)" opacity="0.9"/>`);
-        parts.push(`<ellipse cx="${cx}" cy="${r2(y - 3)}" rx="${rx - 2}" ry="4" fill="url(#art-surface)" opacity="0.9"/>`, `<path d="${men}" fill="none" stroke="#2563eb" stroke-width="1.4"/>`);
+        // The surface seen a little from above, its front edge the meniscus: a soft darker edge, not a drawn line.
+        parts.push(`<ellipse cx="${cx}" cy="${r2(y - 3)}" rx="${rx - 2}" ry="4" fill="url(#art-surface)" opacity="0.9"/>`, `<path d="${men}" fill="none" stroke="#3b74c4" stroke-width="1" stroke-opacity="0.55"/>`);
       }
       parts.push(`<rect x="${cx - rx}" y="${yb}" width="${2 * rx}" height="8" fill="#b9d3e2" opacity="0.8"/>`);
       // The walls (outer and inner face), the rim and its spout.
@@ -83,7 +84,8 @@ export function renderInstrument(fig: InstrumentFigure): Rendered {
       ticks(f, (v, major) => {
         const half = !major && f.minor % 2 === 0 && Math.round((v - f.min) / f.division) % (f.minor / 2) === 0;
         parts.push(`<path d="M${cx - rx + 3} ${r2(Y(v))}h${major ? 22 : half ? 15 : 10}" stroke="${INK}" stroke-width="${major ? 1.3 : 0.9}"/>`);
-        if (major && v > f.min) parts.push(label(cx - rx + 29, Y(v) + 4, num(v), { size: 11, fill: INK }));
+        // Numbered outside the glass, beside its ticks: never over the water's surface.
+        if (major && v > f.min) parts.push(label(cx - rx - 7, Y(v) + 4, num(v), { anchor: "end", size: 11, fill: INK }));
       });
       parts.push(label(cx + rx - 8, bottom - 14, unit, { anchor: "end", size: 11, fill: INK }));
       H = bottom + 30;

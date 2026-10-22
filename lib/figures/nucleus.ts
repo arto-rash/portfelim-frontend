@@ -82,7 +82,7 @@ export function renderNucleus(fig: NucleusFigure): Rendered {
     for (let t = tStep; t <= tEnd + 1e-9; t += tStep) parts.push(`<path d="M${r2(X(t))} ${padT}V${padT + gh}" stroke="${GRID}"/>`, label(X(t), padT + gh + 16, formatNumber(r2(t)), { anchor: "middle", size: 11, fill: MUTED }));
     for (const k of [1, 2, 4, 8, 16]) parts.push(label(padL - 7, Y(f.n0 / k) + 4, formatNumber(r2(f.n0 / k)), { anchor: "end", size: 11, fill: MUTED }));
     parts.push(`<path d="M${padL} ${padT + gh}V${padT - 12}M${padL} ${padT + gh}H${padL + gw + 14}" stroke="${INK}" stroke-width="1.5"/>`);
-    parts.push(label(padL + gw + 16, padT + gh - 8, `t, ${unit}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(padL + 8, padT - 2, "N", { size: 12, fill: INK, italic: true }));
+    parts.push(label(padL + gw + 14, padT + gh + 32, `t, ${unit}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(padL + 8, padT - 2, "N", { size: 12, fill: INK, italic: true }));
     let d = "";
     for (let i = 0; i <= 200; i++) {
       const t = (i / 200) * tEnd;
@@ -95,7 +95,7 @@ export function renderNucleus(fig: NucleusFigure): Rendered {
       parts.push(`<circle cx="${r2(X(at))}" cy="${r2(Y(f.left))}" r="4" fill="${CURVES[0]}"/>`, label(X(at) + 8, Y(f.left) - 8, "N = ?", { size: 13, fill: CURVES[0] }));
     }
     if (unknown === "T") parts.push(label(padL + gw, padT + 14, "T = ?", { anchor: "end", size: 13, fill: INK }));
-    H = padT + gh + 40;
+    H = padT + gh + 46;
   } else {
     // A ᴬ_Z X → α → … chain, the last one "?" when it is asked.
     const step = Math.min(110, 400 / f.chain.length), cy = 90;

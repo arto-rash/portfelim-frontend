@@ -83,7 +83,7 @@ export function renderOscillation(fig: OscillationFigure): Rendered {
       if (!hide) parts.push(label(X(t), gy + gh + 14, num(t), { anchor: "middle", size: 10, fill: MUTED }));
     }
     parts.push(`<path d="M${gx} ${gy + gh}V${gy - 8}M${gx} ${mid}H${gx + gw + 14}" stroke="${INK}" stroke-width="1.5"/>`, `<path d="M${gx + gw + 20} ${mid}l-8 -4v8z" fill="${INK}"/><path d="M${gx} ${gy - 14}l-4 8h8z" fill="${INK}"/>`);
-    parts.push(label(gx + gw + 20, mid - 8, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(gx + 8, gy - 4, `x, ${fig.cm ? U.cm : U.m}`, { size: 12, fill: INK, italic: true }));
+    parts.push(label(gx + gw + 20, mid + 18, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(gx + 8, gy - 4, `x, ${fig.cm ? U.cm : U.m}`, { size: 12, fill: INK, italic: true }));
     let d = "";
     for (let i = 0; i <= 160 * cycles; i++) {
       const t = (i / (160 * cycles)) * f.T * cycles;
