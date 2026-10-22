@@ -1,5 +1,6 @@
 import type { EnergyFigure, Rendered } from "./types";
 import { CURVES, FONT, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
+import { artDefs } from "./art";
 import { unitsFor } from "./units";
 
 /**
@@ -66,7 +67,7 @@ export function renderEnergy(fig: EnergyFigure): Rendered {
     for (let x = xs[0] - 46; x <= W - 20; x += 10) hatch += `M${x} ${ground}l-7 8`;
     parts.push(`<path d="${hatch}" stroke="${INK}" stroke-width="1.3"/>`, `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2"/>`);
     f.points.forEach((p, i) => {
-      parts.push(`<circle cx="${r2(xs[i])}" cy="${r2(Y(p.h) - 9)}" r="9" fill="${i === 0 ? CURVES[0] : "#ffffff"}" stroke="${CURVES[0]}" stroke-width="2"${i === 0 ? "" : ' stroke-dasharray="3 2"'}/>`);
+      parts.push(`<circle cx="${r2(xs[i])}" cy="${r2(Y(p.h) - 9)}" r="9" fill="${i === 0 ? "url(#art-ballBlue)" : "#ffffff"}" stroke="${CURVES[0]}" stroke-width="2"${i === 0 ? "" : ' stroke-dasharray="3 2"'}/>`);
       parts.push(label(xs[i], Y(p.h) - 24, p.name, { anchor: "middle", size: 14, fill: INK }));
       // A speed asked at a point (other than the start, written in the corner) is named beside its body.
       if (unknown === `v${p.name}` && i > 0) parts.push(label(xs[i] + (i === n - 1 ? -16 : 14), Y(p.h) - 12, `v_${p.name} = ?`, { anchor: i === n - 1 ? "end" : "start", size: 13, fill: CURVES[0] }));
@@ -109,5 +110,5 @@ export function renderEnergy(fig: EnergyFigure): Rendered {
     y = ky + 16;
   }
   const alt = fig.alt ?? `A body sliding through ${f.points.map((p) => `${p.name} (${num(p.h)} m)`).join(", ")}`;
-  return { svg: svgDocument(W, Math.round(y), `<g font-family="${esc(FONT)}">${parts.join("")}</g>`, alt), width: W, height: Math.round(y) };
+  return { svg: svgDocument(W, Math.round(y), `<g font-family="${esc(FONT)}">${artDefs("ballBlue")}${parts.join("")}</g>`, alt), width: W, height: Math.round(y) };
 }

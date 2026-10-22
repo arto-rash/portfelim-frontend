@@ -1,6 +1,7 @@
 import type { CollisionFigure, Rendered } from "./types";
 import { CURVES, FONT, INK, MUTED, esc, formatNumber, label, svgDocument } from "./svg";
 import { arrow } from "./projectile";
+import { artDefs } from "./art";
 import { unitsFor } from "./units";
 
 /**
@@ -49,7 +50,7 @@ export function renderCollision(fig: CollisionFigure): Rendered {
   const ax = 130, bx = 330;
   for (const [i, x] of [[0, ax], [1, bx]] as const) {
     const rr = r(f.m[i]);
-    parts.push(`<circle cx="${x}" cy="${y1 - rr}" r="${rr}" fill="${i ? CURVES[0] : CURVES[1]}" fill-opacity="0.85" stroke="${INK}" stroke-width="1.4"/>`);
+    parts.push(`<circle cx="${x}" cy="${y1 - rr}" r="${rr}" fill="${i ? "url(#art-ballBlue)" : "url(#art-ballRed)"}" stroke="${INK}" stroke-width="1.4"/>`);
     // Its mass under the ground line, where it stays readable.
     parts.push(label(x, y1 + 18, say(`m${i + 1}`, `m_${i + 1}`, f.m[i], U.kg), { anchor: "middle", size: 12, fill: INK, italic: !values && unknown !== `m${i + 1}` }));
     speedArrow(x, y1 - 2 * rr - 18, f.v[i], say(`v${i + 1}`, `v_${i + 1}`, f.v[i], U.ms), i ? CURVES[0] : CURVES[1]);
@@ -60,17 +61,17 @@ export function renderCollision(fig: CollisionFigure): Rendered {
   if (f.stick) {
     // Stuck together: the same two bodies, each its own size, resting on the ground and touching.
     const [r1, r2] = [r(f.m[0]), r(f.m[1])], x = 240;
-    parts.push(`<circle cx="${x - r1}" cy="${y2 - r1}" r="${r1}" fill="${CURVES[1]}" fill-opacity="0.85" stroke="${INK}" stroke-width="1.4"/><circle cx="${x + r2}" cy="${y2 - r2}" r="${r2}" fill="${CURVES[0]}" fill-opacity="0.85" stroke="${INK}" stroke-width="1.4"/>`);
+    parts.push(`<circle cx="${x - r1}" cy="${y2 - r1}" r="${r1}" fill="url(#art-ballRed)" stroke="${INK}" stroke-width="1.4"/><circle cx="${x + r2}" cy="${y2 - r2}" r="${r2}" fill="url(#art-ballBlue)" stroke="${INK}" stroke-width="1.4"/>`);
     parts.push(label(x, y2 + 18, values ? `m_1 + m_2 = ${num(f.m[0] + f.m[1])} ${U.kg}` : "m_1 + m_2", { anchor: "middle", size: 12, fill: INK, italic: !values }));
     speedArrow(x, y2 - 2 * Math.max(r1, r2) - 18, f.u[0], say("u", "u", f.u[0], U.ms), CURVES[2]);
   } else {
     for (const [i, x] of [[0, 170], [1, 330]] as const) {
       const rr = r(f.m[i]);
-      parts.push(`<circle cx="${x}" cy="${y2 - rr}" r="${rr}" fill="${i ? CURVES[0] : CURVES[1]}" fill-opacity="0.85" stroke="${INK}" stroke-width="1.4"/>`);
+      parts.push(`<circle cx="${x}" cy="${y2 - rr}" r="${rr}" fill="${i ? "url(#art-ballBlue)" : "url(#art-ballRed)"}" stroke="${INK}" stroke-width="1.4"/>`);
       speedArrow(x, y2 - 2 * rr - 18, f.u[i], say(`u${i + 1}`, `u_${i + 1}`, f.u[i], U.ms), CURVES[2]);
     }
   }
   if (unknown === "p") parts.push(label(W - 20, 24, "p = ?", { anchor: "end", size: 13, fill: INK }));
   const alt = fig.alt ?? `Two bodies colliding: ${num(f.m[0])} kg at ${num(f.v[0])} m/s and ${num(f.m[1])} kg at ${num(f.v[1])} m/s`;
-  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${parts.join("")}</g>`, alt), width: W, height: H };
+  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${artDefs("ballBlue", "ballRed")}${parts.join("")}</g>`, alt), width: W, height: H };
 }

@@ -1,5 +1,6 @@
 import type { OscillationFigure, Rendered } from "./types";
-import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
+import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
+import { artDefs } from "./art";
 import { unitsFor } from "./units";
 
 /**
@@ -45,7 +46,7 @@ export function renderOscillation(fig: OscillationFigure): Rendered {
     for (const [s, faint] of [[-1, true], [0, true], [1, false]] as const) {
       const bx = px + s * L * Math.sin(a), by = py + L * Math.cos(s * a);
       parts.push(`<path d="M${px} ${py}L${r2(bx)} ${r2(by)}" stroke="${faint ? "#cbd5e1" : INK}" stroke-width="1.6"/>`);
-      parts.push(`<circle cx="${r2(bx)}" cy="${r2(by)}" r="11" fill="${faint ? "#ffffff" : CURVES[0]}" stroke="${faint ? "#cbd5e1" : INK}" stroke-width="1.6"${faint ? ' stroke-dasharray="3 2"' : ""}/>`);
+      parts.push(`<circle cx="${r2(bx)}" cy="${r2(by)}" r="11" fill="${faint ? "#ffffff" : "url(#art-ballBlue)"}" stroke="${faint ? "#cbd5e1" : INK}" stroke-width="1.6"${faint ? ' stroke-dasharray="3 2"' : ""}/>`);
     }
     parts.push(label(px + (L / 2) * Math.sin(a) + 10, py + (L / 2) * Math.cos(a), say("l", "l", len(f.length)), { size: 13, fill: INK, italic: it("l") }));
     parts.push(`<path d="M${r2(px - L * Math.sin(a))} ${r2(py + L * Math.cos(a) + 22)}H${r2(px)}" stroke="${INK}" stroke-width="1.2"/>`);
@@ -73,9 +74,14 @@ export function renderOscillation(fig: OscillationFigure): Rendered {
   if (graph) {
     const gx = 260, gy = 40, gw = 250, gh = 170, mid = gy + gh / 2, cycles = Math.max(1, Math.min(3, Math.round(fig.cycles ?? 2)));
     const X = (t: number) => gx + (t / (f.T * cycles)) * gw, Y = (x: number) => mid - (x / f.amplitude) * (gh / 2 - 14);
-    // Grid every quarter period, numbered every half: the period can be read off the time axis.
-    for (let i = 1; i <= cycles * 4; i++) parts.push(`<path d="M${r2(X((i * f.T) / 4))} ${gy}V${gy + gh}" stroke="${GRID}"/>`);
-    for (let i = 1; i <= cycles * 2; i++) parts.push(label(X((i * f.T) / 2), gy + gh + 14, num((i * f.T) / 2), { anchor: "middle", size: 10, fill: MUTED }));
+    // The time axis in round numbers (0.5, 1, 1.5 s…), so the period can be read off it where it is given;
+    // where the period (or the frequency) is asked, no numbers on it: they would give the answer away.
+    const span = f.T * cycles, step = niceStep(span, 6);
+    const hide = (unknown === "T" || unknown === "f") && !values;
+    for (let t = step; t < span - 1e-9; t += step) {
+      parts.push(`<path d="M${r2(X(t))} ${gy}V${gy + gh}" stroke="${GRID}"/>`);
+      if (!hide) parts.push(label(X(t), gy + gh + 14, num(t), { anchor: "middle", size: 10, fill: MUTED }));
+    }
     parts.push(`<path d="M${gx} ${gy + gh}V${gy - 8}M${gx} ${mid}H${gx + gw + 14}" stroke="${INK}" stroke-width="1.5"/>`, `<path d="M${gx + gw + 20} ${mid}l-8 -4v8z" fill="${INK}"/><path d="M${gx} ${gy - 14}l-4 8h8z" fill="${INK}"/>`);
     parts.push(label(gx + gw + 20, mid - 8, `t, ${U.s}`, { anchor: "end", size: 12, fill: INK, italic: true }), label(gx + 8, gy - 4, `x, ${fig.cm ? U.cm : U.m}`, { size: 12, fill: INK, italic: true }));
     let d = "";
@@ -93,5 +99,5 @@ export function renderOscillation(fig: OscillationFigure): Rendered {
     parts.push(label(W - 10, 24, unknown === "T" ? "T = ?" : "ν = ?", { anchor: "end", size: 13, fill: INK }));
   }
   const alt = fig.alt ?? (f.setup === "pendulum" ? `A pendulum ${num(f.length)} m long` : `A ${num(f.mass)} kg mass on a ${num(f.k)} N/m spring`);
-  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${parts.join("")}</g>`, alt), width: W, height: H };
+  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${artDefs("ballBlue", "metalv")}${parts.join("")}</g>`, alt), width: W, height: H };
 }

@@ -1,7 +1,8 @@
 import type { Rendered, SoundFigure } from "./types";
-import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
+import { CURVES, FONT, GRID, INK, esc, formatNumber, label, r2, svgDocument } from "./svg";
 import { arrow } from "./projectile";
 import { unitsFor } from "./units";
+import { artDefs, brickWall, ground, person } from "./art";
 
 /**
  * Sound as physics books draw it: a shout reaching a wall and its echo
@@ -47,18 +48,22 @@ export function renderSound(fig: SoundFigure): Rendered {
       parts.push(`<path d="${d}" fill="none" stroke="${CURVES[k % 3]}" stroke-width="2.2"/>`);
     });
   } else {
-    // A person on the left, the wall on the right; the sound there (solid) and back (dashed).
+    // A person shouting on the left, a brick wall on the right, both on the ground; the sound's wavefronts
+    // spreading out to the wall and the echo's coming back from it; the way there (solid) and back (dashed).
     const f = soundFacts(fig);
-    const px = 60, wx = 400, gy = 190;
-    parts.push(`<path d="M20 ${gy}H${W - 20}" stroke="${INK}" stroke-width="1.6"/>`, `<rect x="${wx}" y="40" width="22" height="${gy - 40}" fill="#d6d3d1" stroke="${INK}" stroke-width="1.6"/>`);
-    parts.push(`<circle cx="${px}" cy="${gy - 72}" r="10" fill="none" stroke="${INK}" stroke-width="2"/><path d="M${px} ${gy - 62}V${gy - 26}M${px} ${gy - 26}l-12 26M${px} ${gy - 26}l12 26M${px - 14} ${gy - 50}H${px + 14}" fill="none" stroke="${INK}" stroke-width="2"/>`);
-    for (const r of [14, 24, 34]) parts.push(`<path d="M${px + 12 + r * 0.6} ${gy - 72 - r * 0.8}A${r} ${r} 0 0 1 ${px + 12 + r * 0.6} ${gy - 72 + r * 0.8}" fill="none" stroke="${CURVES[0]}" stroke-width="1.4"/>`);
-    parts.push(arrow(px + 40, 90, wx - 8, 90, CURVES[0], 2), arrow(wx - 8, 120, px + 40, 120, CURVES[1], 2, "6 4"));
-    parts.push(label((px + wx) / 2, 80, say("v", "v", `${num(f.v)} ${U.ms}`), { anchor: "middle", size: 13, fill: CURVES[0], italic: !values && unknown !== "v" }));
-    parts.push(label((px + wx) / 2, 140, say("t", "t", `${num(f.t)} ${U.s}`), { anchor: "middle", size: 13, fill: CURVES[1], italic: !values && unknown !== "t" }));
-    parts.push(`<path d="M${px} ${gy + 14}V${gy + 24}M${wx} ${gy + 14}V${gy + 24}M${px} ${gy + 19}H${wx}" stroke="${MUTED}" stroke-width="1.2"/>`);
-    parts.push(label((px + wx) / 2, gy + 38, say("s", "s", `${num(f.s)} ${U.m}`), { anchor: "middle", size: 13, fill: INK, italic: !values && unknown !== "s" }));
-    H = gy + 50;
+    const px = 62, wx = 392, gy = 200, mouth = gy - 100;
+    parts.push(artDefs("sky", "brick", "ground"));
+    parts.push(`<rect x="0" y="0" width="${W}" height="${gy}" fill="url(#art-sky)"/>`, ground(0, W, gy, 22));
+    parts.push(brickWall(wx, wx + 46, 36, gy), person(px, gy, 112, true));
+    // Wavefronts: arcs round the mouth going right, and round the wall's foot of the echo coming back, fainter.
+    for (const [k, r] of [14, 28, 42].entries()) parts.push(`<path d="M${r2(px + 22 + r * 0.55)} ${r2(mouth - r * 0.85)}A${r} ${r} 0 0 1 ${r2(px + 22 + r * 0.55)} ${r2(mouth + r * 0.85)}" fill="none" stroke="${CURVES[0]}" stroke-width="${2 - k * 0.4}" stroke-linecap="round" opacity="${1 - k * 0.2}"/>`);
+    for (const [k, r] of [16, 30].entries()) parts.push(`<path d="M${r2(wx - 4 - r * 0.55)} ${r2(mouth + 10 - r * 0.85)}A${r} ${r} 0 0 0 ${r2(wx - 4 - r * 0.55)} ${r2(mouth + 10 + r * 0.85)}" fill="none" stroke="${CURVES[1]}" stroke-width="${1.6 - k * 0.4}" stroke-dasharray="4 3" opacity="${0.9 - k * 0.25}"/>`);
+    parts.push(arrow(px + 74, 74, wx - 12, 74, CURVES[0], 2.2), arrow(wx - 46, 132, px + 74, 132, CURVES[1], 2.2, "6 4"));
+    parts.push(label((px + wx) / 2 + 20, 64, say("v", "v", `${num(f.v)} ${U.ms}`), { anchor: "middle", size: 13, fill: CURVES[0], italic: !values && unknown !== "v" }));
+    parts.push(label((px + wx) / 2 + 10, 152, say("t", "t", `${num(f.t)} ${U.s}`), { anchor: "middle", size: 13, fill: CURVES[1], italic: !values && unknown !== "t" }));
+    parts.push(`<path d="M${px} ${gy + 30}V${gy + 40}M${wx} ${gy + 30}V${gy + 40}M${px} ${gy + 35}H${wx}" stroke="${INK}" stroke-width="1.2"/>`);
+    parts.push(label((px + wx) / 2, gy + 54, say("s", "s", `${num(f.s)} ${U.m}`), { anchor: "middle", size: 13, fill: INK, italic: !values && unknown !== "s" }));
+    H = gy + 64;
   }
   const alt = fig.alt ?? (fig.setup === "compare" ? "Sound waves compared" : "An echo from a wall");
   return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${parts.join("")}</g>`, alt), width: W, height: H };

@@ -2,6 +2,7 @@ import type { PressureFigure, Rendered } from "./types";
 import { CURVES, FONT, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
 import { arrow } from "./projectile";
 import { unitsFor } from "./units";
+import { artDefs } from "./art";
 
 /**
  * Pressure in liquids as physics books draw it: connected vessels of
@@ -15,7 +16,8 @@ import { unitsFor } from "./units";
 
 const clamp = (n: unknown, lo: number, hi: number, fallback: number) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : fallback);
 const num = (n: number) => formatNumber(Math.round(n * 1000) / 1000);
-const WATER = "#bfdbfe", OIL = "#fde68a";
+// Liquids with depth (art.ts); a stroke cannot take the gradient, so a pipe or a tube is one clear blue.
+const WATER = "url(#art-liquid)", WATER_LINE = "#8dbdea", OIL = "#fcd97a", GLASS = "#5b7a8c";
 
 export type PressureFacts =
   | { setup: "vessels"; rho: number; depth: number; g: number; p: number; value: number | null }
@@ -80,12 +82,13 @@ function renderVessels(f: Extract<PressureFacts, { setup: "vessels" }>, fig: Pre
   // Each vessel closed at its bottom, all joined by a narrow pipe underneath: the gaps between them are plainly outside.
   const mids = shapes.map((v) => (v.bottom[0] + v.bottom[1]) / 2), pipe = base + 16;
   const pipePath = `M${mids[0]} ${base}V${pipe}H${mids[2]}V${base}M${mids[1]} ${base}V${pipe}`;
-  parts.push(`<path d="${pipePath}" fill="none" stroke="${INK}" stroke-width="16" stroke-linejoin="round"/>`, `<path d="${pipePath}" fill="none" stroke="${WATER}" stroke-width="12" stroke-linejoin="round"/>`);
+  parts.push(`<path d="${pipePath}" fill="none" stroke="${GLASS}" stroke-width="16" stroke-linejoin="round"/>`, `<path d="${pipePath}" fill="none" stroke="${WATER_LINE}" stroke-width="12" stroke-linejoin="round"/>`);
   for (const v of shapes) {
+    parts.push(`<path d="M${v.top[0]} ${top}L${v.bottom[0]} ${base}H${v.bottom[1]}L${v.top[1]} ${top}Z" fill="url(#art-glass)"/>`);
     parts.push(`<path d="M${r2(at(v, level, 0))} ${level}L${v.bottom[0]} ${base}H${v.bottom[1]}L${r2(at(v, level, 1))} ${level}Z" fill="${WATER}"/>`);
-    parts.push(`<path d="M${v.top[0]} ${top}L${v.bottom[0]} ${base}H${v.bottom[1]}L${v.top[1]} ${top}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+    parts.push(`<path d="M${v.top[0]} ${top}L${v.bottom[0]} ${base}H${v.bottom[1]}L${v.top[1]} ${top}" fill="none" stroke="${GLASS}" stroke-width="2" stroke-linejoin="round"/>`);
   }
-  for (const m of mids) parts.push(`<rect x="${m - 6}" y="${base - 1.5}" width="12" height="4" fill="${WATER}"/>`);
+  for (const m of mids) parts.push(`<rect x="${m - 6}" y="${base - 1.5}" width="12" height="4" fill="${WATER_LINE}"/>`);
   parts.push(`<path d="M30 ${level}H440" stroke="${CURVES[0]}" stroke-width="1" stroke-dasharray="5 4"/>`);
   // The point at its depth in the wide vessel, its pressure named above it; the depth measured between the vessels.
   const scale = (base - level - 12) / Math.max(f.depth, 1e-9);
@@ -109,9 +112,9 @@ function renderUtube(f: Extract<PressureFacts, { setup: "utube" }>, fig: Pressur
   const top1 = boundary - f.h1 * k, top2 = boundary - f.h2 * k, tubeTop = Math.min(top1, top2) - 30;
   const along = (from: string, to: string) => `M${from}${to}`;
   const U_PATH = (y1: number, y2: number) => `M${lx} ${r2(y1)}V${bend}A${R} ${R} 0 0 0 ${rx} ${bend}V${r2(y2)}`;
-  parts.push(`<path d="${U_PATH(tubeTop, tubeTop)}" fill="none" stroke="${INK}" stroke-width="${w + 4}"/>`);
-  parts.push(`<path d="${U_PATH(tubeTop - 3, tubeTop - 3)}" fill="none" stroke="#ffffff" stroke-width="${w}"/>`);
-  parts.push(`<path d="${U_PATH(boundary, top2)}" fill="none" stroke="${WATER}" stroke-width="${w}"/>`);
+  parts.push(`<path d="${U_PATH(tubeTop, tubeTop)}" fill="none" stroke="${GLASS}" stroke-width="${w + 4}"/>`);
+  parts.push(`<path d="${U_PATH(tubeTop - 3, tubeTop - 3)}" fill="none" stroke="#eef6fb" stroke-width="${w}"/>`);
+  parts.push(`<path d="${U_PATH(boundary, top2)}" fill="none" stroke="${WATER_LINE}" stroke-width="${w}"/>`);
   parts.push(`<path d="${along(`${lx} ${r2(top1)}`, `V${boundary}`)}" fill="none" stroke="${OIL}" stroke-width="${w}"/>`);
   parts.push(`<path d="M${lx - w / 2 - 2} ${r2(tubeTop - 3)}H${lx + w / 2 + 2}M${rx - w / 2 - 2} ${r2(tubeTop - 3)}H${rx + w / 2 + 2}" stroke="#ffffff" stroke-width="5"/>`);
   parts.push(`<path d="M${lx - w / 2 - 14} ${boundary}H${rx + w / 2 + 14}" stroke="${MUTED}" stroke-dasharray="5 4"/>`);
@@ -129,10 +132,10 @@ function renderPress(f: Extract<PressureFacts, { setup: "press" }>, fig: Pressur
   // Widths grow with the areas' square roots, as the pistons' diameters would.
   const r = Math.sqrt(f.s2 / f.s1), w1 = Math.max(26, Math.min(60, 160 / (1 + r))), w2 = Math.max(60, Math.min(190, w1 * r));
   const x1 = 110, x2 = 310, top = 110, base = 250;
-  parts.push(`<path d="M${x1 - w1 / 2} ${top}V${base}H${x2 + w2 / 2}V${top}H${x2 - w2 / 2}V${base - 30}H${x1 + w1 / 2}V${top}Z" fill="${WATER}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+  parts.push(`<path d="M${x1 - w1 / 2} ${top}V${base}H${x2 + w2 / 2}V${top}H${x2 - w2 / 2}V${base - 30}H${x1 + w1 / 2}V${top}Z" fill="${WATER}" stroke="${GLASS}" stroke-width="2.4" stroke-linejoin="round"/>`);
   // The pistons, the push down on the small one, the large one pressing up on its load.
-  parts.push(`<rect x="${x1 - w1 / 2}" y="${top - 12}" width="${w1}" height="12" fill="#94a3b8" stroke="${INK}" stroke-width="1.6"/>`);
-  parts.push(`<rect x="${x2 - w2 / 2}" y="${top - 12}" width="${w2}" height="12" fill="#94a3b8" stroke="${INK}" stroke-width="1.6"/>`);
+  parts.push(`<rect x="${x1 - w1 / 2}" y="${top - 12}" width="${w1}" height="12" fill="url(#art-metal)" stroke="#374151" stroke-width="1.4"/>`);
+  parts.push(`<rect x="${x2 - w2 / 2}" y="${top - 12}" width="${w2}" height="12" fill="url(#art-metal)" stroke="#374151" stroke-width="1.4"/>`);
   parts.push(arrow(x1, top - 76, x1, top - 14, CURVES[1], 2.6));
   parts.push(label(x1 + 10, top - 50, S.say("f1", "F_1", `${num(f.f1)} ${U.N}`), { size: 13, fill: CURVES[1], italic: S.italic("f1") }));
   parts.push(arrow(x2, top - 14, x2, top - 76, CURVES[1], 2.6));
@@ -146,5 +149,5 @@ export function renderPressure(fig: PressureFigure): Rendered {
   const f = pressureFacts(fig);
   const { body, W, H } = f.setup === "utube" ? renderUtube(f, fig) : f.setup === "press" ? renderPress(f, fig) : renderVessels(f, fig);
   const alt = fig.alt ?? ({ vessels: "Connected vessels with the liquid at one level", utube: "A U-tube with two liquids", press: "A hydraulic press" } as const)[f.setup];
-  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${body}</g>`, alt), width: W, height: H };
+  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${artDefs("glass", "liquid", "metal")}${body}</g>`, alt), width: W, height: H };
 }

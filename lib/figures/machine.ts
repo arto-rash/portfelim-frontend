@@ -1,6 +1,7 @@
 import type { MachineFigure, Rendered } from "./types";
 import { CURVES, FONT, GRID, INK, MUTED, esc, formatNumber, label, niceStep, r2, svgDocument } from "./svg";
 import { arrow } from "./projectile";
+import { artDefs } from "./art";
 import { UNITS, unitsFor } from "./units";
 
 /**
@@ -158,7 +159,7 @@ function ceiling(x1: number, x2: number, y: number): string {
 }
 
 /** A load box hanging from a rope. */
-const box = (cx: number, top: number, w = 52, h = 40) => `<rect x="${r2(cx - w / 2)}" y="${r2(top)}" width="${w}" height="${h}" rx="3" fill="#e9ecef" stroke="${INK}" stroke-width="1.6"/>`;
+const box = (cx: number, top: number, w = 52, h = 40) => `<rect x="${r2(cx - w / 2)}" y="${r2(top)}" width="${w}" height="${h}" rx="3" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.4"/><path d="M${r2(cx - w / 2 + 3)} ${r2(top + 3)}H${r2(cx + w / 2 - 3)}" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.4"/>`;
 
 /** The efficiency, written in a corner when it is not ideal or is asked. */
 function efficiencyNote(parts: string[], S: ReturnType<typeof sayer>, efficiency: number, x: number, y: number) {
@@ -186,9 +187,9 @@ function renderLever(f: Extract<MachineFacts, { machine: "lever" }>, fig: Machin
   }
 
   // The beam and its pivot on the ground.
-  parts.push(`<rect x="${x0}" y="${by - 6}" width="${x1 - x0}" height="12" rx="2" fill="#e9ecef" stroke="${INK}" stroke-width="1.6"/>`);
+  parts.push(`<rect x="${x0}" y="${by - 6}" width="${x1 - x0}" height="12" rx="2" fill="url(#art-wood)" stroke="#8a6331" stroke-width="1.4"/>`);
   const px = X(f.pivot);
-  parts.push(`<path d="M${r2(px)} ${by + 6}L${r2(px - 16)} ${by + 36}H${r2(px + 16)}Z" fill="#cbd5e1" stroke="${INK}" stroke-width="1.6"/>`);
+  parts.push(`<path d="M${r2(px)} ${by + 6}L${r2(px - 16)} ${by + 36}H${r2(px + 16)}Z" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.4"/>`);
   let ground = `M${r2(px - 30)} ${by + 36}H${r2(px + 30)}`;
   for (let x = px - 26; x <= px + 30; x += 9) ground += `M${r2(x)} ${by + 36}l-7 8`;
   parts.push(`<path d="${ground}" stroke="${INK}" stroke-width="1.4"/>`);
@@ -231,7 +232,7 @@ function renderPulley(f: Extract<MachineFacts, { machine: "pulley" }>, fig: Mach
   const W = 420, cx = 200, r = 24;
   const parts: string[] = [];
   const rope = (d: string) => parts.push(`<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.6"/>`);
-  const wheel = (x: number, y: number) => parts.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r}" fill="#ffffff" stroke="${INK}" stroke-width="2"/><circle cx="${r2(x)}" cy="${r2(y)}" r="3.5" fill="${INK}"/>`);
+  const wheel = (x: number, y: number) => parts.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r}" fill="url(#art-chrome)" stroke="#374151" stroke-width="1.6"/><circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r * 0.72)}" fill="url(#art-face)" stroke="#6b7280" stroke-width="1"/><circle cx="${r2(x)}" cy="${r2(y)}" r="3.5" fill="${INK}"/>`);
   const force = (x: number, y1: number, y2: number) => {
     parts.push(arrow(x, y1, x, y2, CURVES[1], 2.6));
     parts.push(label(x + 10, (y1 + y2) / 2 + 5, S.say("effort", "F", "N", f.effort), { size: 13, fill: CURVES[1], italic: S.italic("effort") }));
@@ -270,8 +271,8 @@ function renderPulley(f: Extract<MachineFacts, { machine: "pulley" }>, fig: Mach
     const x = cx - w / 2 + 13 + (i * (w - 26)) / Math.max(1, n - 1);
     rope(`M${r2(x)} ${topY + 30}V${botY}`);
   }
-  parts.push(`<rect x="${r2(cx - w / 2)}" y="${topY}" width="${r2(w)}" height="30" rx="8" fill="#e9ecef" stroke="${INK}" stroke-width="1.8"/>`);
-  parts.push(`<rect x="${r2(cx - w / 2 + 6)}" y="${botY}" width="${r2(w - 12)}" height="26" rx="8" fill="#e9ecef" stroke="${INK}" stroke-width="1.8"/>`);
+  parts.push(`<rect x="${r2(cx - w / 2)}" y="${topY}" width="${r2(w)}" height="30" rx="8" fill="url(#art-case)" stroke="#475569" stroke-width="1.6"/>`);
+  parts.push(`<rect x="${r2(cx - w / 2 + 6)}" y="${botY}" width="${r2(w - 12)}" height="26" rx="8" fill="url(#art-case)" stroke="#475569" stroke-width="1.6"/>`);
   // The free end, from the upper block out and down to the hand.
   const fx = cx + w / 2 + 22;
   rope(`M${r2(cx + w / 2)} ${topY + 15}H${r2(fx)}V150`);
@@ -289,7 +290,7 @@ function renderIncline(f: Extract<MachineFacts, { machine: "incline" }>, fig: Ma
   if (rise > 170) [rise, base] = [170, 170 / Math.tan(a)];
   const A = [left, ground], C = [left + base, ground], B = [left + base, ground - rise];
   const parts: string[] = [];
-  parts.push(`<path d="M${r2(A[0])} ${r2(A[1])}L${r2(C[0])} ${r2(C[1])}L${r2(B[0])} ${r2(B[1])}Z" fill="#e9ecef" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  parts.push(`<path d="M${r2(A[0])} ${r2(A[1])}L${r2(C[0])} ${r2(C[1])}L${r2(B[0])} ${r2(B[1])}Z" fill="url(#art-wood)" stroke="#8a6331" stroke-width="1.6" stroke-linejoin="round"/>`);
   let hatch = `M${r2(left - 16)} ${ground}H${r2(C[0] + 24)}`;
   for (let x = left - 12; x <= C[0] + 24; x += 10) hatch += `M${r2(x)} ${ground}l-7 8`;
   parts.push(`<path d="${hatch}" stroke="${INK}" stroke-width="1.3"/>`);
@@ -299,7 +300,7 @@ function renderIncline(f: Extract<MachineFacts, { machine: "incline" }>, fig: Ma
   const t = 0.42 * Math.hypot(base, rise);
   const foot = [A[0] + ux * t, A[1] + uy * t];
   const bw = 44, bh = 30, cx = foot[0] + nx * (bh / 2), cy = foot[1] + ny * (bh / 2);
-  parts.push(`<rect x="${r2(cx - bw / 2)}" y="${r2(cy - bh / 2)}" width="${bw}" height="${bh}" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="1.6" transform="rotate(${r2((-a * 180) / Math.PI)} ${r2(cx)} ${r2(cy)})"/>`);
+  parts.push(`<rect x="${r2(cx - bw / 2)}" y="${r2(cy - bh / 2)}" width="${bw}" height="${bh}" rx="3" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.4" transform="rotate(${r2((-a * 180) / Math.PI)} ${r2(cx)} ${r2(cy)})"/>`);
   const fx = cx + ux * (bw / 2), fy = cy + uy * (bw / 2);
   parts.push(arrow(fx, fy, fx + ux * 70, fy + uy * 70, CURVES[1], 2.6));
   // F named above its arrow's tip, clear of the slope.
@@ -343,8 +344,8 @@ function renderWheel(f: Extract<MachineFacts, { machine: "wheel" }>, fig: Machin
   // The wheel with its spokes, the axle on it, both turning together.
   let spokes = "";
   for (const deg of [45, 135, 225, 315]) spokes += `M${r2(cx + r * Math.cos((deg * Math.PI) / 180))} ${r2(cy + r * Math.sin((deg * Math.PI) / 180))}L${r2(cx + R * Math.cos((deg * Math.PI) / 180))} ${r2(cy + R * Math.sin((deg * Math.PI) / 180))}`;
-  parts.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/><path d="${spokes}" stroke="${MUTED}" stroke-width="1.4"/>`);
-  parts.push(`<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="#cbd5e1" stroke="${INK}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="${INK}"/>`);
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#art-chrome)" stroke="#374151" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r2(R - 6)}" fill="url(#art-face)" stroke="#9ca3af"/><path d="${spokes}" stroke="${MUTED}" stroke-width="1.4"/>`);
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.8"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="${INK}"/>`);
   // The load's rope off the axle's left side, the pull's off the wheel's right.
   const boxTop = cy + R + 34;
   parts.push(`<path d="M${r2(cx - r)} ${cy}V${boxTop}" stroke="${INK}" stroke-width="1.6"/>`, box(cx - r, boxTop));
@@ -426,5 +427,5 @@ export function renderMachine(fig: MachineFigure): Rendered {
           : f.machine === "wheel" ? renderWheel(f, fig, S)
             : renderSpring(f, fig, S);
   const alt = fig.alt ?? ({ lever: "A lever on its pivot with the forces on it", pulley: "Pulleys lifting a load", incline: "A load pulled up an inclined plane", wheel: "A wheel and axle lifting a load", spring: "A spring stretched by a load" } as const)[f.machine];
-  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${body}</g>`, alt), width: W, height: H };
+  return { svg: svgDocument(W, H, `<g font-family="${esc(FONT)}">${artDefs("metal", "metalv", "wood", "chrome", "face", "case")}${body}</g>`, alt), width: W, height: H };
 }
