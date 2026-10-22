@@ -772,7 +772,107 @@ export type AtomModelFigure = {
   alt?: string;
 };
 
-export type Figure = InstrumentFigure | AtomModelFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * Magnetic forces and induction (lib/figures/emforce.ts): a current in a magnetic field (F = BIL), a charge moving
+ * in one (F = qvB) — the field out of the page (⊙) or into it (×) —, a magnet pushed into or pulled out of a coil
+ * with a galvanometer, or a transformer (U₁/U₂ = N₁/N₂). Directions follow the left-hand rule and Lenz's law.
+ * `unknown`: "F", "B", "I", "L", "v", "q", "U2", "N2", or "dir" (the force's or the induced current's direction).
+ */
+export type EmForceFigure = {
+  v: 1;
+  kind: "emforce";
+  setup: "current" | "charge" | "induction" | "transformer";
+  field?: "in" | "out";
+  dir?: "left" | "right" | "up" | "down";
+  b?: number;
+  i?: number;
+  l?: number;
+  q?: number;
+  speed?: number;
+  pole?: "N" | "S";
+  motion?: "in" | "out";
+  n1?: number;
+  n2?: number;
+  u1?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * Electric power (lib/figures/power.ts): a lamp on a source (P = UI, W = Pt) or an energy meter's two readings
+ * (kW·h) and what the energy costs. `unknown`: "P", "I", "U", "R", "W", "cost".
+ */
+export type PowerFigure = {
+  v: 1;
+  kind: "power";
+  setup: "lamp" | "meter";
+  u?: number;
+  i?: number;
+  t?: number;
+  before?: number;
+  after?: number;
+  price?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * Sound (lib/figures/sound.ts): an echo from a wall `distance` m away heard after `time` s (s = vt/2), or two sound
+ * waves side by side (louder: larger amplitude; higher: higher frequency). `unknown`: "s", "t", "v".
+ */
+export type SoundFigure = {
+  v: 1;
+  kind: "sound";
+  setup: "echo" | "compare";
+  distance?: number;
+  time?: number;
+  speed?: number;
+  waves?: { amplitude: number; frequency: number }[];
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * Heat transfer (lib/figures/heat.ts): conduction, convection or radiation as books picture them, or a calorimeter
+ * where a hot and a cold body come to one temperature (c₁m₁(t₁ − t) = c₂m₂(t − t₂)). Masses kg, c in J/(kg·°C).
+ * `unknown`: "t" (the final temperature), "Q", "m1", "c1".
+ */
+export type HeatFigure = {
+  v: 1;
+  kind: "heat";
+  setup: "conduction" | "convection" | "radiation" | "calorimeter";
+  bodies?: { m: number; c: number; t: number }[];
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * Vectors (lib/figures/vectors.ts): two forces (or velocities) from one point added by the parallelogram or the
+ * triangle rule, or one split into components, or a boat crossing a river. Sizes and angles (° from the x axis).
+ * `unknown`: "R" (the resultant's size), "angle", "x", "y".
+ */
+export type VectorsFigure = {
+  v: 1;
+  kind: "vectors";
+  setup: "add" | "components" | "river";
+  vectors?: { size: number; angle: number }[];
+  rule?: "parallelogram" | "triangle";
+  quantity?: "F" | "v";
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; grid?: boolean };
+  alt?: string;
+};
+
+export type Figure = EmForceFigure | PowerFigure | SoundFigure | HeatFigure | VectorsFigure | InstrumentFigure | AtomModelFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

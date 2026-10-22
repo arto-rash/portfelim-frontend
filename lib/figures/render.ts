@@ -21,6 +21,11 @@ import { renderCollision } from "./collision";
 import { renderCircular } from "./circular";
 import { renderInstrument } from "./instrument";
 import { renderAtomModel } from "./atommodel";
+import { renderEmForce } from "./emforce";
+import { renderPower } from "./power";
+import { renderSound } from "./sound";
+import { renderHeat } from "./heat";
+import { renderVectors } from "./vectors";
 import { renderGraph } from "./graph";
 import { renderMap } from "./map";
 import { renderMusic } from "./music";
@@ -61,6 +66,16 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "emforce":
+      return renderEmForce(figure);
+    case "power":
+      return renderPower(figure);
+    case "sound":
+      return renderSound(figure);
+    case "heat":
+      return renderHeat(figure);
+    case "vectors":
+      return renderVectors(figure);
     case "atommodel":
       return renderAtomModel(figure);
     case "instrument":

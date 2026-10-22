@@ -2,7 +2,7 @@
 
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
-import type { AtomFigure, AtomModelFigure, InstrumentFigure, BuoyancyFigure, ChargesFigure, CircularFigure, CollisionFigure, GasFigure, NucleusFigure, OscillationFigure, ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
+import type { EmForceFigure, PowerFigure, SoundFigure, HeatFigure, VectorsFigure, AtomFigure, AtomModelFigure, InstrumentFigure, BuoyancyFigure, ChargesFigure, CircularFigure, CollisionFigure, GasFigure, NucleusFigure, OscillationFigure, ConstructionFigure, EnergyFigure, HeatingFigure, MachineFigure, MagnetFigure, MotionFigure, OhmFigure, OpticsFigure, PressureFigure, ProjectileFigure, WaveFigure } from "@/lib/figures/types";
 import { PhysicsEditor } from "./PhysicsEditor";
 import { PROJECTILE_STARTER, ProjectileEditor } from "./ProjectileEditor";
 import { MOTION_STARTER, MotionEditor } from "./MotionEditor";
@@ -24,6 +24,11 @@ import { CIRCULAR_STARTER, CircularEditor } from "./CircularEditor";
 import { INSTRUMENT_STARTER, InstrumentEditor } from "./InstrumentEditor";
 import { ATOMMODEL_STARTER, AtomModelEditor } from "./AtomModelEditor";
 import { ATOM_STARTER, AtomEditor } from "./AtomEditor";
+import { EMFORCE_STARTER, EmForceEditor } from "./EmForceEditor";
+import { POWER_STARTER, PowerEditor } from "./PowerEditor";
+import { SOUND_STARTER, SoundEditor } from "./SoundEditor";
+import { HEAT_STARTER, HeatEditor } from "./HeatEditor";
+import { VECTORS_STARTER, VectorsEditor } from "./VectorsEditor";
 import { tile } from "./kit/controls";
 
 /**
@@ -32,10 +37,10 @@ import { tile } from "./kit/controls";
  * fresh, as in the Kimya section; an open figure opens on its own tab.
  */
 
-export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | BuoyancyFigure | GasFigure | ChargesFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | InstrumentFigure | AtomModelFigure | AtomFigure;
-export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet", "buoyancy", "gas", "charges", "oscillation", "nucleus", "collision", "circular", "instrument", "atommodel"] as const;
+export type PhysicsFigure = ConstructionFigure | ProjectileFigure | MotionFigure | MachineFigure | WaveFigure | HeatingFigure | OpticsFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | BuoyancyFigure | GasFigure | ChargesFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | InstrumentFigure | AtomModelFigure | AtomFigure | EmForceFigure | PowerFigure | SoundFigure | HeatFigure | VectorsFigure;
+export const PHYSICS_KINDS = ["projectile", "motion", "machine", "wave", "heating", "optics", "pressure", "ohm", "energy", "magnet", "buoyancy", "gas", "charges", "oscillation", "nucleus", "collision", "circular", "instrument", "atommodel", "emforce", "power", "sound", "heat", "vectors"] as const;
 
-type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "buoyancy" | "energy" | "ohm" | "charges" | "magnet" | "lens" | "optics" | "wave" | "heating" | "gas" | "oscillation" | "nucleus" | "collision" | "circular" | "instrument" | "atommodel" | "atom";
+type TabId = "forces" | "projectile" | "motion" | "machine" | "spring" | "pressure" | "buoyancy" | "energy" | "ohm" | "charges" | "magnet" | "lens" | "optics" | "wave" | "heating" | "gas" | "oscillation" | "nucleus" | "collision" | "circular" | "instrument" | "atommodel" | "atom" | "emforce" | "power" | "sound" | "heat" | "vectors";
 const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   forces: { label: "phys_tab_forces", start: () => buildScene(SCENE_DEFAULTS.incline) },
   projectile: { label: "phys_tab_projectile", start: () => structuredClone(PROJECTILE_STARTER) },
@@ -52,6 +57,11 @@ const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   collision: { label: "phys_tab_collision", start: () => structuredClone(COLLISION_STARTER) },
   circular: { label: "phys_tab_circular", start: () => structuredClone(CIRCULAR_STARTER) },
   instrument: { label: "phys_tab_instrument", start: () => structuredClone(INSTRUMENT_STARTER) },
+  emforce: { label: "phys_tab_emforce", start: () => structuredClone(EMFORCE_STARTER) },
+  power: { label: "phys_tab_power", start: () => structuredClone(POWER_STARTER) },
+  sound: { label: "phys_tab_sound", start: () => structuredClone(SOUND_STARTER) },
+  heat: { label: "phys_tab_heatflow", start: () => structuredClone(HEAT_STARTER) },
+  vectors: { label: "phys_tab_vectors", start: () => structuredClone(VECTORS_STARTER) },
   atommodel: { label: "phys_tab_atommodel", start: () => structuredClone(ATOMMODEL_STARTER) },
   atom: { label: "phys_tab_atom", start: () => ({ ...structuredClone(ATOM_STARTER), view: "shells", physics: true }) },
   ohm: { label: "phys_tab_ohm", start: () => structuredClone(OHM_STARTER) },
@@ -62,11 +72,11 @@ const TABS: Record<TabId, { label: MessageKey; start: () => PhysicsFigure }> = {
   heating: { label: "phys_tab_heat", start: () => structuredClone(HEATING_STARTER) },
 };
 const GROUPS: { label: MessageKey; tabs: TabId[] }[] = [
-  { label: "phys_group_mech", tabs: ["forces", "projectile", "motion", "circular", "collision", "energy"] },
+  { label: "phys_group_mech", tabs: ["forces", "vectors", "projectile", "motion", "circular", "collision", "energy"] },
   { label: "phys_group_statics", tabs: ["machine", "spring", "pressure", "buoyancy"] },
-  { label: "phys_group_elec", tabs: ["ohm", "charges", "magnet"] },
+  { label: "phys_group_elec", tabs: ["ohm", "power", "charges", "magnet", "emforce"] },
   { label: "phys_group_light", tabs: ["lens", "optics"] },
-  { label: "phys_group_wave", tabs: ["oscillation", "wave", "heating", "gas"] },
+  { label: "phys_group_wave", tabs: ["oscillation", "wave", "sound", "heating", "heat", "gas"] },
   { label: "phys_group_atom", tabs: ["atom", "atommodel", "nucleus"] },
   { label: "phys_group_measure", tabs: ["instrument"] },
 ];
@@ -144,6 +154,16 @@ export function PhysicsSection({ figure, onChange }: { figure: PhysicsFigure; on
         <CollisionEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "circular" ? (
         <CircularEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "emforce" ? (
+        <EmForceEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "power" ? (
+        <PowerEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "sound" ? (
+        <SoundEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "heat" ? (
+        <HeatEditor figure={figure} onChange={onChange} />
+      ) : figure.kind === "vectors" ? (
+        <VectorsEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "instrument" ? (
         <InstrumentEditor figure={figure} onChange={onChange} />
       ) : figure.kind === "atommodel" ? (
