@@ -22,6 +22,11 @@ import { renderCircular } from "./circular";
 import { renderInstrument } from "./instrument";
 import { renderAtomModel } from "./atommodel";
 import { renderEmForce } from "./emforce";
+import { renderSolar } from "./solar";
+import { renderMoon } from "./moon";
+import { renderEarth } from "./earth";
+import { renderSky } from "./sky";
+import { renderKepler } from "./kepler";
 import { renderPower } from "./power";
 import { renderSound } from "./sound";
 import { renderHeat } from "./heat";
@@ -66,6 +71,16 @@ export function renderFigure(figure: Figure): Rendered | null {
       return renderMap(figure);
     case "fraction":
       return renderFraction(figure);
+    case "solar":
+      return renderSolar(figure);
+    case "moon":
+      return renderMoon(figure);
+    case "earth":
+      return renderEarth(figure);
+    case "sky":
+      return renderSky(figure);
+    case "kepler":
+      return renderKepler(figure);
     case "emforce":
       return renderEmForce(figure);
     case "power":

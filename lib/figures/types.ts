@@ -872,7 +872,126 @@ export type VectorsFigure = {
   alt?: string;
 };
 
-export type Figure = EmForceFigure | PowerFigure | SoundFigure | HeatFigure | VectorsFigure | InstrumentFigure | AtomModelFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
+/**
+ * The solar system (lib/figures/solar.ts): the planets on their orbits, in
+ * order (distances to a log scale), or their sizes side by side to true
+ * scale. One planet can be marked "?" (which is it?), and the planets named
+ * or numbered.
+ */
+export type SolarFigure = {
+  v: 1;
+  kind: "solar";
+  view: "orbits" | "sizes";
+  labels?: "names" | "numbers";
+  /** The planet (1–8 from the Sun) marked "?" for the student to name. */
+  mark?: number;
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+/**
+ * The Moon (lib/figures/moon.ts): its eight positions round the Earth, lit on
+ * the side facing the Sun, with how each looks from the Earth; or an eclipse,
+ * the umbra and penumbra drawn.
+ */
+export type MoonFigure = {
+  v: 1;
+  kind: "moon";
+  setup: "phases" | "eclipse";
+  /** Which eclipse. */
+  eclipse?: "solar" | "lunar";
+  /** The position (1 new moon … 8) whose look is asked: drawn "?". */
+  mark?: number;
+  /** Show the phases as seen from the Earth (an outer ring). */
+  seen?: boolean;
+  /** The eclipse's name left off: "which eclipse is it?". */
+  ask?: boolean;
+  lang?: "az" | "ru" | "en";
+  alt?: string;
+};
+
+/**
+ * The Earth and the Sun (lib/figures/earth.ts): the seasons (the Earth at the
+ * solstices and equinoxes, its axis tilted 23.5°); day and night on a date at
+ * a latitude (cos H = −tg φ·tg δ); or time zones (15° of longitude an hour).
+ */
+export type EarthFigure = {
+  v: 1;
+  kind: "earth";
+  setup: "seasons" | "daynight" | "zones";
+  /** Seasons: the position (1 June, 2 September, 3 December, 4 March) marked "?". */
+  mark?: number;
+  /** Day and night: the date. */
+  date?: "june" | "december" | "equinox";
+  /** Day and night: the latitude, degrees (+ north). */
+  lat?: number;
+  /** Time zones: the two places' longitudes (+ east), their names, A's time in hours (13.5 = 13:30). */
+  lonA?: number;
+  lonB?: number;
+  nameA?: string;
+  nameB?: string;
+  time?: number;
+  /** Time zones: local (solar) time, or each zone's whole hours. */
+  rule?: "local" | "zone";
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+/**
+ * The sky (lib/figures/sky.ts): the Big and Little Dippers and Cassiopeia
+ * round Polaris (the pointers drawn); star trails round the pole (15° an
+ * hour); or the celestial sphere, a star's daily path and its culmination
+ * (h = 90° − φ + δ).
+ */
+export type SkyFigure = {
+  v: 1;
+  kind: "sky";
+  setup: "dipper" | "trails" | "sphere";
+  /** Dipper: how far the sky has turned from the Dipper above the pole, degrees. */
+  turn?: number;
+  /** Dipper: Polaris drawn "?" (which star?). */
+  ask?: boolean;
+  /** Trails: the hours the camera was open. */
+  hours?: number;
+  /** Sphere: the latitude φ and the star's declination δ, degrees. */
+  lat?: number;
+  dec?: number;
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean; names?: boolean };
+  alt?: string;
+};
+
+/**
+ * Kepler's laws (lib/figures/kepler.ts): an orbit with the Sun at a focus
+ * (perihelion, aphelion, a, e); equal areas in equal times; or the third law,
+ * T² / a³ the same for two bodies round one star.
+ */
+export type KeplerFigure = {
+  v: 1;
+  kind: "kepler";
+  setup: "orbit" | "areas" | "third";
+  /** Orbit: perihelion and aphelion distances, in `unit`. */
+  rp?: number;
+  ra?: number;
+  unit?: "au" | "mkm";
+  /** Areas: the eccentricity drawn. */
+  e?: number;
+  /** Third law: two bodies, a in AU and T in years. */
+  a1?: number;
+  t1?: number;
+  a2?: number;
+  t2?: number;
+  names?: string[];
+  unknown?: string;
+  lang?: "az" | "ru" | "en";
+  show?: { values?: boolean };
+  alt?: string;
+};
+
+export type Figure = SolarFigure | MoonFigure | EarthFigure | SkyFigure | KeplerFigure | EmForceFigure | PowerFigure | SoundFigure | HeatFigure | VectorsFigure | InstrumentFigure | AtomModelFigure | OscillationFigure | NucleusFigure | CollisionFigure | CircularFigure | BuoyancyFigure | GasFigure | ChargesFigure | PressureFigure | OhmFigure | EnergyFigure | MagnetFigure | WaveFigure | HeatingFigure | OpticsFigure | MachineFigure | ProjectileFigure | MotionFigure | GraphFigure | SolidFigure | ShapeFigure | ImageFigure | ConstructionFigure | ChartFigure | CircuitFigure | MapFigure | FractionFigure | StatsFigure | MusicFigure | VennFigure | DiagramFigure | PeriodicFigure | AtomFigure | MoleculeFigure | SolubilityFigure | ActivityFigure | PhFigure;
 
 /** A choice's caption that only numbers its figure ("I", "II"…): beside the letter, it would only repeat it. */
 export const isNeutralCaption = (text: string) => /^\s*[IVX]+\s*$/.test(text);

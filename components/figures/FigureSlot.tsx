@@ -11,6 +11,7 @@ import { CONSTRUCTION_STARTER, ConstructionEditor } from "./ConstructionEditor";
 import { FigureView } from "./FigureView";
 import { FRACTION_STARTER, FractionEditor } from "./FractionEditor";
 import { PHYSICS_KINDS, PhysicsSection, type PhysicsFigure } from "./PhysicsSection";
+import { ASTRONOMY_KINDS, AstronomySection, astronomyStarter, type AstronomyFigure } from "./AstronomySection";
 import { SCENE_DEFAULTS, buildScene } from "@/lib/figures/physicsScene";
 import { GraphEditor } from "./GraphEditor";
 import { MAP_STARTER, MapEditor } from "./MapEditor";
@@ -58,7 +59,7 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
 ];
 
 /** The kinds as offered, by subject: geometry, then graphs and fractions, data, physics, the rest. */
-const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "chemistry", "biology", "map", "music", "image"];
+const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "astronomy", "chemistry", "biology", "map", "music", "image"];
 
 export function FigureSlot({
   figure,
@@ -96,6 +97,8 @@ export function FigureSlot({
     // Note names in the teacher's language (do re mi; до ре ми).
     // Part names in the teacher's language.
     else if (kind === "biology") onChange({ ...structuredClone(DIAGRAM_STARTER), ...(lang !== "az" ? { lang } : {}) });
+    // Planet and phase names in the teacher's language.
+    else if (kind === "astronomy") onChange(astronomyStarter(lang));
     else if (kind === "chemistry") onChange({ ...structuredClone(PERIODIC_STARTER), ...(lang !== "az" ? { lang } : {}) });
     else if (kind === "music") onChange({ ...structuredClone(MUSIC_STARTER), ...(lang !== "az" ? { lang } : {}) });
     else onChange(structuredClone(STARTERS.find(([k]) => k === kind)![1]));
@@ -163,6 +166,8 @@ export function FigureSlot({
         <FractionEditor figure={figure} onChange={edit} />
       ) : editing && ((figure.kind === "construction" && figure.scene) || (figure.kind === "atom" && figure.physics) || (PHYSICS_KINDS as readonly string[]).includes(figure.kind)) ? (
         <PhysicsSection figure={figure as PhysicsFigure} onChange={edit} />
+      ) : editing && (ASTRONOMY_KINDS as readonly string[]).includes(figure.kind) ? (
+        <AstronomySection figure={figure as AstronomyFigure} onChange={edit} />
       ) : editing && figure.kind === "construction" ? (
         <ConstructionEditor figure={figure} onChange={edit} />
       ) : editing && figure.kind === "venn" ? (

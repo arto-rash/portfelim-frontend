@@ -154,6 +154,14 @@ export const FigureKindIcon: Record<string, () => React.ReactElement> = {
       <path d="M8.6 5.2H15.4M10.3 8.4H13.7M10.3 15.6H13.7M8.6 18.8H15.4" strokeWidth={1.3} />
     </Svg>
   ),
+  // A ringed planet and a star: astronomy.
+  astronomy: () => (
+    <Svg>
+      <circle cx="11" cy="13" r="5.5" />
+      <path d="M3.4 16.6C1.6 18.6 2.4 19.8 5.6 19.1C9.6 18.2 16.2 14.4 18.6 11C20.2 8.7 19.4 7.6 16.6 8.3" />
+      <path d="M19 2.5V5.5M17.5 4H20.5" strokeWidth={1.4} />
+    </Svg>
+  ),
   // A conical flask with a liquid and bubbles: chemistry.
   chemistry: () => (
     <Svg>
