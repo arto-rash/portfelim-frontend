@@ -59,7 +59,8 @@ const STARTERS: [Exclude<Figure["kind"], "image">, Figure][] = [
 ];
 
 /** The kinds as offered, by subject: geometry, then graphs and fractions, data, physics, the rest. */
-const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", "astronomy", "chemistry", "biology", "map", "music", "image"];
+// Astronomy is switched off until it is ready (2026-10-22): "astronomy" goes back between "circuit" and "chemistry".
+const KIND_ORDER = ["shape", "construction", "solid", "graph", "fraction", "chart", "stats", "venn", "physics", "circuit", /* "astronomy", */ "chemistry", "biology", "map", "music", "image"];
 
 export function FigureSlot({
   figure,
