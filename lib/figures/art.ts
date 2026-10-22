@@ -183,11 +183,38 @@ export function springBalance(cx: number, top: number, frac: number, len = 90): 
     `<rect x="${cx - 18}" y="${y0}" width="36" height="${len}" rx="7" fill="url(#art-case)" stroke="#475569" stroke-width="1.4"/><rect x="${cx - 5}" y="${slot0 - 3}" width="10" height="${slot1 - slot0 + 6}" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>` +
     `<path d="${ticks}" stroke="${INK}" stroke-width="0.9"/><path d="${d}L${cx} ${r2(yp)}" fill="none" stroke="#64748b" stroke-width="1.2"/>` +
     `<path d="M${cx - 9} ${r2(yp)}H${cx + 9}" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>` +
-    `<path d="M${cx} ${r2(yp)}V${y1 + 14}" stroke="#4b5563" stroke-width="1.4"/><path d="M${cx} ${y1 + 14}q0 7 -5 7q-5 0 -5 -5" fill="none" stroke="#4b5563" stroke-width="1.8"/>`;
-  return { svg, hook: y1 + 20, pointer: yp };
+    `<path d="M${cx} ${r2(yp)}V${y1 + 4}" stroke="#4b5563" stroke-width="1.4"/>` + hook(cx, y1 + 4);
+  return { svg, hook: y1 + 4 + HOOK_DROP, pointer: yp };
 }
 
 /** A painted bar's sheen: light along its top, shade along its bottom (a magnet, a cart, a plank). */
 export function gloss(x: number, y: number, w: number, h: number): string {
   return `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="${r2(w - 4)}" height="${r2(h * 0.28)}" rx="2" fill="#ffffff" opacity="0.32"/><rect x="${r2(x)}" y="${r2(y + h * 0.72)}" width="${r2(w)}" height="${r2(h * 0.28)}" fill="#000000" opacity="0.14"/>`;
+}
+
+
+/** How far below its top a hook's bowl reaches: where a ring hung on it rests. */
+const HOOK_DROP = 15;
+
+/** A hook from (x, y): a stem, then a bowl curling up to an open tip, steel. */
+export function hook(x: number, y: number): string {
+  return `<path d="M${x} ${y}V${y + 9}A6 6 0 1 1 ${x - 12} ${y + 9}V${y + 6}" fill="none" stroke="#374151" stroke-width="2.4" stroke-linecap="round"/><path d="M${x} ${y}V${y + 9}A6 6 0 1 1 ${x - 12} ${y + 9}" fill="none" stroke="#9ca3af" stroke-width="0.8"/>`;
+}
+
+/**
+ * A lab weight hung on a hook whose bowl rests at (x - 6, y): its ring through
+ * the bowl, a short eye post, a steel cylinder below (top and bottom seen as
+ * ellipses). Returns its svg and where its body is.
+ */
+export function hangingWeight(x: number, y: number, w = 46, h = 40): { svg: string; top: number; bottom: number; cx: number } {
+  // The ring's top passes up through the bowl; the bowl's near side is drawn again over it, so they link.
+  const cx = x - 6, ring = 5, rc = y + ring - 3, post = rc + ring, top = post + 7;
+  const svg =
+    `<circle cx="${cx}" cy="${rc}" r="${ring}" fill="none" stroke="#4b5563" stroke-width="2"/>` +
+    `<path d="M${x} ${y - 6}A6 6 0 0 1 ${cx} ${y}" fill="none" stroke="#374151" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M${cx} ${post}V${top}" stroke="#4b5563" stroke-width="2.6"/>` +
+    `<rect x="${r2(cx - w / 2)}" y="${top}" width="${w}" height="${h}" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.2"/>` +
+    `<ellipse cx="${cx}" cy="${top + h}" rx="${w / 2}" ry="5" fill="#7d8792" stroke="#374151" stroke-width="1.2"/>` +
+    `<ellipse cx="${cx}" cy="${top}" rx="${w / 2}" ry="5" fill="#e5e9ee" stroke="#374151" stroke-width="1.2"/>`;
+  return { svg, top: top - 5, bottom: top + h + 5, cx };
 }

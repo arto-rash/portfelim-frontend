@@ -2,7 +2,7 @@ import type { BuoyancyFigure, Rendered } from "./types";
 import { CURVES, FONT, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
 import { arrow } from "./projectile";
 import { unitsFor } from "./units";
-import { artDefs, block, springBalance, underwater, vessel } from "./art";
+import { artDefs, block, hangingWeight, springBalance, underwater, vessel } from "./art";
 
 /**
  * Archimedes' force as physics books draw it: a body floating with the part
@@ -92,19 +92,24 @@ function renderFloat(f: BuoyancyFacts, fig: BuoyancyFigure) {
 
 function renderHang(f: BuoyancyFacts, fig: BuoyancyFigure) {
   const S = sayer(fig), U = unitsFor(fig.lang);
-  const W = 460, parts: string[] = [];
-  // In air, and in the liquid: the same body, the reading smaller by F_A.
-  const a = 120, b = 330, top = 24;
+  const W = 500, parts: string[] = [];
+  // In air, and in the liquid: the same weight on the same balance, the reading smaller by F_A.
+  const a = 116, b = 330, top = 24;
   const hookA = dynamometer(parts, a, top, S.say("P1", "P_1", `${num(f.p1)} ${U.N}`), S.italic("P1"));
-  parts.push(block(a - 26, hookA + 8, 52, 40, "metal"));
-  beaker(parts, b - 70, 140, hookA - 20, hookA + 110, hookA - 6);
-  const hookB = dynamometer(parts, b, top, S.say("P2", "P_2", `${num(f.p2)} ${U.N}`), S.italic("P2"));
-  parts.push(block(b - 26, hookB + 14, 52, 40, "metal"), underwater(b - 26, hookB + 6, 60, 48));
-  parts.push(arrow(b + 36, hookB + 80, b + 36, hookB + 30, CURVES[0], 2.4), label(b + 44, hookB + 62, S.say("FA", "F_A", `${num(f.fa)} ${U.N}`), { size: 13, fill: CURVES[0], italic: S.italic("FA") }));
-  parts.push(label(b + 62, hookA + 100, S.say("liquid", "ρ_m", `${num(f.liquid)} ${U.dens}`), { anchor: "end", size: 12, fill: INK, italic: S.italic("liquid") }));
-  parts.push(label(a, hookA + 64, S.say("V", "V", `${num(f.volume)} ${U.cm3}`), { anchor: "middle", size: 13, fill: INK, italic: S.italic("V") }));
-  if (fig.unknown === "rho") parts.push(label(a, hookA + 82, S.say("rho", "ρ", ""), { anchor: "middle", size: 13, fill: INK }));
-  return { body: parts.join(""), W, H: hookA + 124 };
+  const wA = hangingWeight(a, hookA);
+  parts.push(wA.svg, label(wA.cx, wA.bottom + 22, S.say("V", "V", `${num(f.volume)} ${U.cm3}`), { anchor: "middle", size: 13, fill: INK, italic: S.italic("V") }));
+  if (fig.unknown === "rho") parts.push(label(wA.cx, wA.bottom + 40, S.say("rho", "ρ", ""), { anchor: "middle", size: 13, fill: INK }));
+  // The vessel first, so the balance and its weight are drawn into it; the water over the weight.
+  const hookB = hookA, wB = hangingWeight(b, hookB), level = wB.top - 22, x0 = b - 96, x1 = b + 84;
+  beaker(parts, x0, x1 - x0, level - 24, wB.bottom + 46, level);
+  dynamometer(parts, b, top, S.say("P2", "P_2", `${num(f.p2)} ${U.N}`), S.italic("P2"));
+  parts.push(wB.svg, underwater(wB.cx - 23, level, 46, wB.bottom - level));
+  // F_A: the arrow up beside the weight, its name outside the glass, level with it.
+  const ay0 = wB.bottom - 4, ay1 = wB.top + 6;
+  parts.push(arrow(wB.cx + 38, ay0, wB.cx + 38, ay1, CURVES[0], 2.4), label(x1 + 10, (ay0 + ay1) / 2 + 5, S.say("FA", "F_A", `${num(f.fa)} ${U.N}`), { size: 13, fill: CURVES[0], italic: S.italic("FA") }));
+  parts.push(`<path d="M${wB.cx + 44} ${r2((ay0 + ay1) / 2)}H${x1 + 6}" stroke="${CURVES[0]}" stroke-width="0.8" stroke-dasharray="2 2"/>`);
+  parts.push(label(x1 - 10, wB.bottom + 36, S.say("liquid", "ρ_m", `${num(f.liquid)} ${U.dens}`), { anchor: "end", size: 12, fill: INK, italic: S.italic("liquid") }));
+  return { body: parts.join(""), W, H: wB.bottom + 56 };
 }
 
 function renderCylinder(f: BuoyancyFacts, fig: BuoyancyFigure) {

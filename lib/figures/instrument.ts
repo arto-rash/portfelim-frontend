@@ -1,7 +1,7 @@
 import type { InstrumentFigure, InstrumentType, Rendered } from "./types";
 import { CURVES, FONT, INK, MUTED, esc, formatNumber, label, r2, svgDocument } from "./svg";
 import { unitsFor, type Units } from "./units";
-import { artDefs, shine } from "./art";
+import { artDefs, hangingWeight, hook, shine } from "./art";
 
 /**
  * Measuring instruments as physics books draw them, each with a real scale —
@@ -120,10 +120,11 @@ export function renderInstrument(fig: InstrumentFigure): Rendered {
         if (major) parts.push(label(cx - 24, Y(v) + 4, num(v), { anchor: "end", size: 11, fill: INK }));
       });
       parts.push(`<path d="M${cx - 12} ${r2(yp)}H${cx + 12}" stroke="${CURVES[1]}" stroke-width="3" stroke-linecap="round"/>`);
-      parts.push(`<path d="M${cx} ${r2(yp)}V${bottom + 30}" stroke="#4b5563" stroke-width="1.6"/><path d="M${cx} ${bottom + 30}q0 8 -6 8q-6 0 -6 -6" fill="none" stroke="#4b5563" stroke-width="2"/>`);
-      parts.push(`<path d="M${cx - 12} ${bottom + 34}V${bottom + 40}" stroke="#4b5563" stroke-width="1.4"/><rect x="${cx - 30}" y="${bottom + 40}" width="36" height="28" rx="3" fill="url(#art-metalv)" stroke="#374151" stroke-width="1.2"/>`);
+      parts.push(`<path d="M${cx} ${r2(yp)}V${bottom + 22}" stroke="#4b5563" stroke-width="1.6"/>`, hook(cx, bottom + 22));
+      const wt = hangingWeight(cx, bottom + 39, 40, 30);
+      parts.push(wt.svg);
       parts.push(label(cx + 14, top + 6, unit, { size: 12, fill: INK }));
-      H = bottom + 78;
+      H = bottom + 100;
     }
   } else if (f.kind === "ammeter" || f.kind === "voltmeter") {
     // A dial meter: its case and glass face, the scale on an arc, the needle with its tail, two terminals.
