@@ -426,6 +426,25 @@ export function constructionView(fig: ConstructionFigure, values: Map<string, Va
       ys.push(v.a.y, v.b.y);
     }
   }
+  // Where a lens forms the image of a point the picture shows, the frame takes it in too: the rays met
+  // beyond the page's edge once, the image (the point of the drawing) never seen.
+  const shown = [...xs.keys()].map((i) => pt(xs[i], ys[i]));
+  for (const o of fig.objects) {
+    const v = values.get(o.id);
+    if (o.type !== "lens" || v?.kind !== "ln" || !o.value) continue;
+    const c = pt((v.a.x + v.b.x) / 2, (v.a.y + v.b.y) / 2);
+    const [nx, ny] = sub(v.b, v.a), l = Math.hypot(nx, ny) || 1;
+    const n = [nx / l, ny / l], u = [n[1], -n[0]], f = o.value;
+    for (const p of shown) {
+      const d = (p.x - c.x) * u[0] + (p.y - c.y) * u[1], h = (p.x - c.x) * n[0] + (p.y - c.y) * n[1], s = Math.abs(d);
+      if (s < EPS || Math.abs(s - f) < EPS) continue;
+      const s2 = (f * s) / (s - f);
+      if (!Number.isFinite(s2) || Math.abs(s2) > 6 * Math.abs(f)) continue;
+      const d2 = -Math.sign(d) * s2, h2 = (-h * s2) / s;
+      xs.push(c.x + u[0] * d2 + n[0] * h2);
+      ys.push(c.y + u[1] * d2 + n[1] * h2);
+    }
+  }
   if (!xs.length) return { xmin: -5, xmax: 5, ymin: -4, ymax: 4 };
   let [xmin, xmax, ymin, ymax] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const span = Math.max(xmax - xmin, ymax - ymin, 1);
