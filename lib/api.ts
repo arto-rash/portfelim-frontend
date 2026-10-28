@@ -879,6 +879,8 @@ export type AdminUser = {
   email: string;
   /** The teacher profile whose photo stands for this user; null without one. */
   avatar_slug?: string | null;
+  /** The teacher's profile is open to the public. */
+  profile_public?: boolean;
   role: Role;
   is_admin: boolean;
   /** ISO timestamp when the account was suspended; null while active. */
@@ -1727,12 +1729,13 @@ export const api = {
     const qs = search.toString();
     return request<Paginated<AdminExam>>(`/admin/exams${qs ? `?${qs}` : ""}`);
   },
-  adminUsers: (params: { q?: string; role?: string; sort?: string; page?: number } = {}) => {
+  adminUsers: (params: { q?: string; role?: string; sort?: string; page?: number; perPage?: string } = {}) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);
     if (params.role) search.set("role", params.role);
     if (params.sort) search.set("sort", params.sort);
     if (params.page) search.set("page", String(params.page));
+    if (params.perPage) search.set("per_page", params.perPage);
     const qs = search.toString();
     return request<Paginated<AdminUser>>(`/admin/users${qs ? `?${qs}` : ""}`);
   },

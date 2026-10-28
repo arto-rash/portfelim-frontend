@@ -34,11 +34,13 @@ function AdminUsers() {
   // "" = newest accounts first; "last_seen" = most recently active first.
   const [sort, setSort] = useState(() => searchParams.get("sort") ?? "");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || 1);
+  // "" = 20 a page; "10", "50" or "all".
+  const [perPage, setPerPage] = useState(() => searchParams.get("per_page") ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setResult(await api.adminUsers({ q: search || undefined, role: role || undefined, sort: sort || undefined, page }));
-  }, [search, role, sort, page]);
+    setResult(await api.adminUsers({ q: search || undefined, role: role || undefined, sort: sort || undefined, page, perPage: perPage || undefined }));
+  }, [search, role, sort, page, perPage]);
 
   useEffect(() => {
     load();
@@ -55,10 +57,11 @@ function AdminUsers() {
     if (role) next.set("role", role);
     if (sort) next.set("sort", sort);
     if (page > 1) next.set("page", String(page));
+    if (perPage) next.set("per_page", perPage);
     const qs = next.toString();
     if (qs === currentQs) return;
     router.replace(qs ? `/admin/users?${qs}` : "/admin/users", { scroll: false });
-  }, [search, role, sort, page, router, currentQs]);
+  }, [search, role, sort, page, perPage, router, currentQs]);
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -180,6 +183,11 @@ function AdminUsers() {
                         {t("nav_admin")}
                       </Badge>
                     )}
+                    {u.profile_public && (
+                      <Badge tone="success" size="sm">
+                        {t("admin_profile_public")}
+                      </Badge>
+                    )}
                     {u.exclude_from_stats && !u.is_admin && (
                       <Badge tone="neutral" size="sm">
                         {t("admin_not_counted")}
@@ -243,6 +251,25 @@ function AdminUsers() {
             ))}
           </div>
           <Pagination page={result.current_page} lastPage={result.last_page} onChange={setPage} />
+          <label className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted">
+            {t("admin_per_page")}
+            {/* The control is full-width by default; the wrapper keeps it to its options. */}
+            <span className="w-28">
+              <Select
+                value={perPage || "20"}
+                onChange={(e) => {
+                  setPerPage(e.target.value === "20" ? "" : e.target.value);
+                  setPage(1);
+                }}
+                className="mt-0"
+              >
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="all">{t("admin_per_page_all")}</option>
+              </Select>
+            </span>
+          </label>
         </>
       )}
     </FadeIn>
