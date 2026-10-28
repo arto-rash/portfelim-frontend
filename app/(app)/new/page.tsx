@@ -285,7 +285,9 @@ function NewExam() {
       try {
         data = await Promise.race([
           api.interpretExam(clean, lang, purpose),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 9000)),
+          // Longer than the API's own wait on the model (8 s), so its reply
+          // with the sentence's plain numbers still arrives.
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 11000)),
         ]);
       } catch {
         data = null;
@@ -538,9 +540,10 @@ function NewExam() {
     setError(null);
     setSubmitting(true);
     try {
-      // A sentence not read yet (typed and sent at once) is read first.
+      // A sentence not read yet (typed and sent at once) is read first, and
+      // one whose reading failed is read once more.
       let r = read;
-      if (clean && read?.text !== clean) {
+      if (clean && (read?.text !== clean || !read.data?.understood)) {
         r = { text: clean, data: await interpret(clean, urlPurpose) };
       }
       const s = derive(r);
@@ -659,6 +662,8 @@ function NewExam() {
   const notEnough = FEATURES.credits && (user?.credits ?? 0) < cost;
   const hasAttachments = files.length > 0 || selectedIds.length > 0 || refs.length > 0;
   const showChips = clean !== "" || hasAttachments;
+  // The model did not read the sentence: only its plain numbers were kept.
+  const readFailed = !!clean && !reading && read?.text === clean && !read.data?.understood;
   const defaultAssess: AssessmentType = purpose === "homework" ? "homework" : "formative";
   const elapsed = tick ? tick - mountedAt : 0;
   const placeholder = refs.length
@@ -1160,7 +1165,11 @@ function NewExam() {
                   key: "variants",
                 })}
             </div>
-            <p className="mt-1.5 text-xs text-ink-muted">{t("nb_chip_hint")}</p>
+            {readFailed ? (
+              <p className="mt-1.5 text-xs font-medium text-amber-700">{t("nb_read_failed")}</p>
+            ) : (
+              <p className="mt-1.5 text-xs text-ink-muted">{t("nb_chip_hint")}</p>
+            )}
           </div>
         )}
 
