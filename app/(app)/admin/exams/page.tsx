@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { api, type AdminExam, type Paginated } from "@/lib/api";
+import { api, avatarSrc, type AdminExam, type Paginated } from "@/lib/api";
 import { bakuDay, dayToDate, fmtBakuDateTime, fmtDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -159,7 +159,7 @@ function AdminExams() {
                   <div className="flex shrink-0 items-center gap-2.5 border-t border-line pt-2 sm:border-0 sm:pt-0 sm:text-right">
                     {e.user ? (
                       <Link href={`/admin/users/${e.user.id}`} style={{ position: "relative" }} className="flex min-h-11 items-center gap-2.5 rounded-lg hover:opacity-80 sm:flex-row-reverse">
-                        <Avatar name={e.user.name} size="sm" />
+                        <Avatar name={e.user.name} src={avatarSrc(e.user.avatar_slug)} size="sm" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-brand-700">{e.user.name}</span>
                           <span className="block text-xs text-ink-muted">{when(e.created_at, lang)}</span>

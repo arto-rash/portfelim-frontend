@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
-import { api, type AdminExamDetail, type MatchPair, type Question } from "@/lib/api";
+import { api, avatarSrc, type AdminExamDetail, type MatchPair, type Question } from "@/lib/api";
 import { bakuDay, dayToDate, fmtBakuDateTime, fmtDate } from "@/lib/date";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -185,7 +185,7 @@ function AdminExam() {
       </p>
       {exam.user && (
         <Link href={`/admin/users/${exam.user.id}`} className="mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-lg hover:opacity-80">
-          <Avatar name={exam.user.name} size="sm" />
+          <Avatar name={exam.user.name} src={avatarSrc(exam.user.avatar_slug)} size="sm" />
           <span>
             <span className="block text-sm font-medium text-brand-700">{exam.user.name}</span>
             <span className="block text-xs text-ink-muted">{when(exam.created_at, lang)}</span>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Ban, ChevronRight, RotateCcw, Search, Trash2 } from "lucide-react";
-import { api, ApiError, type AdminUser, type Paginated } from "@/lib/api";
+import { api, ApiError, avatarSrc, type AdminUser, type Paginated } from "@/lib/api";
 import { fmtBakuDate, fmtBakuDateTime } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -171,7 +171,7 @@ function AdminUsers() {
                   aria-label={u.name}
                   className="absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-brand-100"
                 />
-                <Avatar name={u.name} size="sm" />
+                <Avatar name={u.name} src={avatarSrc(u.avatar_slug)} size="sm" />
                 <div className="pointer-events-none min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-medium text-ink">{u.name}</span>

@@ -17,6 +17,7 @@ import {
   api,
   ApiError,
   type AdminTeacherProfileUpdate,
+  avatarSrc,
   type AdminUserContent,
   type AdminUserDetail,
   type AdminUserUpdate,
@@ -598,7 +599,7 @@ function AdminUserDetailPage() {
       </Link>
 
       <header className="mt-4 flex flex-wrap items-center gap-3">
-        <Avatar name={user.name} size="lg" />
+        <Avatar name={user.name} src={avatarSrc(user.avatar_slug)} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{user.name}</h1>

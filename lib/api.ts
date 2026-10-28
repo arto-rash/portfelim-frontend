@@ -821,7 +821,7 @@ export type AdminOverview = {
   jobs: { open: number; total: number; applications: number };
   premium: { active: number; price_azn: number; mrr_azn: number };
   revenue: { total_azn: number; this_month_azn: number };
-  recent_users: { id: number; name: string; email: string; role: Role; created_at: string }[];
+  recent_users: { id: number; name: string; email: string; role: Role; created_at: string; avatar_slug?: string | null }[];
 };
 
 export type AdminOrg = {
@@ -849,7 +849,7 @@ export type AdminExam = {
   questions: number;
   variants: number;
   created_at: string;
-  user: { id: number; name: string; email: string; is_admin: boolean } | null;
+  user: { id: number; name: string; email: string; is_admin: boolean; avatar_slug?: string | null } | null;
 };
 
 /** One exam opened by the admin: every variant with its questions, read-only. */
@@ -862,7 +862,7 @@ export type AdminExamDetail = {
   purpose: string;
   language: string | null;
   created_at: string;
-  user: { id: number; name: string; email: string } | null;
+  user: { id: number; name: string; email: string; avatar_slug?: string | null } | null;
   variants: {
     id: number;
     variant_number: number | null;
@@ -877,6 +877,8 @@ export type AdminUser = {
   id: number;
   name: string;
   email: string;
+  /** The teacher profile whose photo stands for this user; null without one. */
+  avatar_slug?: string | null;
   role: Role;
   is_admin: boolean;
   /** ISO timestamp when the account was suspended; null while active. */
@@ -1007,6 +1009,7 @@ export type AdminUserDetail = {
     name: string;
     email: string;
     email_verified_at: string | null;
+    avatar_slug?: string | null;
     role: Role;
     is_admin: boolean;
     exclude_from_stats?: boolean;
@@ -2162,6 +2165,11 @@ export function publicOrgLogoUrl(slug: string): string {
 /** A question picture's public address (content-hashed, cached for good). */
 export function figurePictureUrl(file: string): string {
   return `${API_URL}/public/figures/${file}`;
+}
+
+/** A user's profile photo for <Avatar src>, null without one (initials then). */
+export function avatarSrc(slug: string | null | undefined): string | null {
+  return slug ? publicTeacherFileUrl(slug, "avatar") : null;
 }
 
 export function publicTeacherFileUrl(slug: string, kind: "avatar" | "cv" | { certificate: number }): string {

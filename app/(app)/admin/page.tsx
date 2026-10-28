@@ -23,7 +23,7 @@ import {
   Newspaper,
   Wand2,
 } from "lucide-react";
-import { api, type AdminOverview } from "@/lib/api";
+import { api, avatarSrc, type AdminOverview } from "@/lib/api";
 import { fmtBakuDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { RequireAdmin } from "@/components/RequireAdmin";
@@ -161,7 +161,7 @@ function AdminDashboard() {
             <ul className="mt-3 space-y-2.5">
               {data.recent_users.map((u) => (
                 <li key={u.id} className="flex items-center gap-2.5">
-                  <Avatar name={u.name} size="sm" />
+                  <Avatar name={u.name} src={avatarSrc(u.avatar_slug)} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-ink">{u.name}</div>
                     <div className="truncate text-xs text-ink-muted">
