@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone", // self-hosted: node server.js (see .github/workflows/deploy.yml)
   // The figure PNG route (app/api/figure) rasterises with resvg, a native
   // module, and reads its fonts and map data from disk: keep the module out
   // of the bundle and the files in the deployment.
