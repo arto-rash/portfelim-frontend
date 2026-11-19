@@ -1500,6 +1500,9 @@ export const api = {
       formData,
     }),
 
+  /** Voice input: a 16 kHz WAV (see lib/voiceRecording) back as text. */
+  transcribe: (formData: FormData) => request<{ text: string }>("/transcribe", { method: "POST", formData }),
+
   /** The new-exam page's sentence read into the form's fields (see lib/oneBox.ts). */
   interpretExam: (text: string, locale: string, purpose: "exam" | "homework") =>
     request<Interpretation>("/question-sets/interpret", { method: "POST", body: { text, locale, purpose } }),

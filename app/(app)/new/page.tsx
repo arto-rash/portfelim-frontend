@@ -68,6 +68,7 @@ import {
 } from "@/lib/oneBox";
 import { RequireRole } from "@/components/RequireRole";
 import { BoxHint } from "@/components/exams/BoxHint";
+import { VoiceButton } from "@/components/exams/VoiceButton";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chips } from "@/components/ui/Chips";
@@ -1082,6 +1083,9 @@ function NewExam() {
                 e.target.value = "";
               }}
             />
+            {/* Spoken words join what is already typed; no focus, so a phone's
+                keyboard does not jump up over the result. */}
+            <VoiceButton onText={(said) => setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${said}` : said))} />
           </div>
         </div>
 
