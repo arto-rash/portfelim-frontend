@@ -1,40 +1,178 @@
 /**
- * Recording a short voice note as a 16 kHz mono WAV.
+ * Recording a voice note as 16 kHz mono WAV, readable at any moment while
+ * the teacher is still talking, so the words can appear as they speak.
  *
- * MediaRecorder gives WebM/Opus on Chrome and MP4/AAC on Safari, and the
- * transcriber takes neither reliably. Both browsers can decode their own
- * format, so the recording is decoded, mixed to mono, resampled to 16 kHz
- * (plenty for speech, a third of the size) and written out as plain WAV.
+ * Raw samples are taken straight from the microphone (no MediaRecorder):
+ * Chrome's WebM and Safari's MP4 can't be cut into a playable piece
+ * mid-recording, but plain samples can be written out as WAV at any time,
+ * and cut at the teacher's pauses so each piece is written down only once.
  */
 
-const TARGET_RATE = 16000;
+export const RATE = 16000;
+/** Loudness is judged in 20 ms frames. */
+const FRAME = RATE / 50;
+/** A pause this long ends a piece. */
+const PAUSE_FRAMES = 25; // 0.5 s
+/** Pieces shorter than this are not cut (a breath between two words). */
+const MIN_PIECE = RATE * 1.5;
+/** Pieces longer than this are cut at their quietest moment anyway. */
+const MAX_PIECE = RATE * 12;
+/** Below this, a frame is silence whatever the speaker's volume. */
+const FLOOR = 0.006;
 
 /** Whether this browser can record at all (old iOS, some in-app browsers cannot). */
 export function canRecord(): boolean {
   return (
     typeof window !== "undefined" &&
-    typeof MediaRecorder !== "undefined" &&
-    !!navigator.mediaDevices?.getUserMedia
+    !!navigator.mediaDevices?.getUserMedia &&
+    !!(window.AudioContext ?? (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext)
   );
 }
 
-export async function toWav(recording: Blob): Promise<Blob> {
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new Ctx();
-  try {
-    const decoded = await ctx.decodeAudioData(await recording.arrayBuffer());
-    const frames = Math.max(1, Math.ceil(decoded.duration * TARGET_RATE));
-    const offline = new OfflineAudioContext(1, frames, TARGET_RATE);
-    const source = offline.createBufferSource();
-    source.buffer = decoded; // a mono destination mixes every channel down
-    source.connect(offline.destination);
-    source.start();
-    const rendered = await offline.startRendering();
+export class VoiceRecorder {
+  private ctx: AudioContext;
+  private stream: MediaStream | null = null;
+  private node: ScriptProcessorNode | null = null;
+  private samples = new Float32Array(RATE * 30);
+  private length = 0;
+  /** Loudness (RMS) of each finished 20 ms frame. */
+  private frames: number[] = [];
+  /** The loudest frame so far, to tell speech from room noise. */
+  private peak = 0;
 
-    return encodeWav(rendered.getChannelData(0), TARGET_RATE);
-  } finally {
-    void ctx.close();
+  /** Must be created inside the tap itself: iPhones only allow sound started by a tap. */
+  constructor() {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.ctx = new Ctx();
   }
+
+  /** Asks for the microphone and starts collecting; throws if refused. */
+  async start(): Promise<void> {
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      });
+    } catch (e) {
+      void this.ctx.close();
+      throw e;
+    }
+    if (this.ctx.state === "suspended") await this.ctx.resume();
+
+    const source = this.ctx.createMediaStreamSource(this.stream);
+    // Deprecated but supported everywhere, unlike AudioWorklet on older iPhones.
+    this.node = this.ctx.createScriptProcessor(2048, 1, 1);
+    this.node.onaudioprocess = (e) => this.add(downsample(e.inputBuffer.getChannelData(0), this.ctx.sampleRate));
+    source.connect(this.node);
+    this.node.connect(this.ctx.destination); // needed for onaudioprocess to fire; the output is silence
+  }
+
+  private add(piece: Float32Array) {
+    if (this.length + piece.length > this.samples.length) {
+      const bigger = new Float32Array(this.samples.length * 2);
+      bigger.set(this.samples.subarray(0, this.length));
+      this.samples = bigger;
+    }
+    this.samples.set(piece, this.length);
+    this.length += piece.length;
+
+    while ((this.frames.length + 1) * FRAME <= this.length) {
+      const from = this.frames.length * FRAME;
+      let sum = 0;
+      for (let i = from; i < from + FRAME; i++) sum += this.samples[i] * this.samples[i];
+      const rms = Math.sqrt(sum / FRAME);
+      this.frames.push(rms);
+      if (rms > this.peak) this.peak = rms;
+    }
+  }
+
+  /** Samples recorded so far (the "now" position). */
+  get position(): number {
+    return this.length;
+  }
+
+  get seconds(): number {
+    return this.length / RATE;
+  }
+
+  private quiet(rms: number): boolean {
+    return rms < Math.max(FLOOR, this.peak * 0.12);
+  }
+
+  private loud(f: number): boolean {
+    return !this.quiet(this.frames[f]) && this.frames[f] > FLOOR * 2;
+  }
+
+  /**
+   * Whether real speech (not a click or a breath) was said between two
+   * positions. Silence sent to the model comes back as invented sentences.
+   */
+  hasSpeech(from: number, to = this.length): boolean {
+    let loud = 0;
+    for (let f = Math.floor(from / FRAME); f < Math.min(this.frames.length, to / FRAME); f++) {
+      if (this.loud(f)) loud++;
+    }
+    return loud >= 20; // 400 ms of voice
+  }
+
+  /** `from` moved up to just before the first spoken frame, so no lead-in silence is sent. */
+  speechStart(from: number, to = this.length): number {
+    for (let f = Math.floor(from / FRAME); f < Math.min(this.frames.length, to / FRAME); f++) {
+      if (this.loud(f)) return Math.max(from, (f - 10) * FRAME); // keep 200 ms before it
+    }
+    return from;
+  }
+
+  /**
+   * Where to end the piece that started at `from`: in the middle of the
+   * first pause after some speech, or at the quietest moment of a piece that
+   * has run too long. Null while the teacher is still mid-sentence.
+   */
+  findCut(from: number): number | null {
+    const first = Math.ceil((from + MIN_PIECE) / FRAME);
+    let run = 0;
+    for (let f = first; f < this.frames.length; f++) {
+      run = this.quiet(this.frames[f]) ? run + 1 : 0;
+      if (run >= PAUSE_FRAMES && this.hasSpeech(from, (f - run) * FRAME)) {
+        return (f - Math.floor(run / 2)) * FRAME;
+      }
+    }
+    if (this.length - from > MAX_PIECE) {
+      let best = first;
+      for (let f = first; f < this.frames.length - 5; f++) if (this.frames[f] < this.frames[best]) best = f;
+      return best * FRAME;
+    }
+    return null;
+  }
+
+  /** The recording between two positions, as a WAV file. */
+  wav(from = 0, to = this.length): Blob {
+    return encodeWav(this.samples.subarray(from, to), RATE);
+  }
+
+  /** Turns the microphone off. The recording stays readable. */
+  stop(): void {
+    if (this.node) {
+      this.node.onaudioprocess = null;
+      this.node.disconnect();
+    }
+    this.stream?.getTracks().forEach((track) => track.stop());
+    if (this.ctx.state !== "closed") void this.ctx.close();
+  }
+}
+
+/** Averages input samples into 16 kHz ones (speech needs nothing higher). */
+function downsample(input: Float32Array, rate: number): Float32Array {
+  if (rate === RATE) return input.slice();
+  const ratio = rate / RATE;
+  const out = new Float32Array(Math.floor(input.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const from = Math.floor(i * ratio);
+    const to = Math.min(input.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = from; j < to; j++) sum += input[j];
+    out[i] = sum / Math.max(1, to - from);
+  }
+  return out;
 }
 
 function encodeWav(samples: Float32Array, rate: number): Blob {

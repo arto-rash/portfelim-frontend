@@ -163,6 +163,10 @@ function NewExam() {
 
   // ── The box ───────────────────────────────────────────────────────────
   const [text, setText] = useState("");
+  // What was in the box when the mic was tapped; live voice text goes after it.
+  const voiceBase = useRef("");
+  // While talking, the box changes every second: read it once, after the stop.
+  const [listening, setListening] = useState(false);
   // The last reading and the sentence it was for; data null = the interpreter
   // could not be reached, and the sentence itself becomes the brief.
   const [read, setRead] = useState<{ text: string; data: Interpretation | null } | null>(null);
@@ -304,10 +308,10 @@ function NewExam() {
 
   const clean = text.replace(/\s+/g, " ").trim();
   useEffect(() => {
-    if (clean.length < 2 || read?.text === clean) return;
+    if (listening || clean.length < 2 || read?.text === clean) return;
     const timer = setTimeout(() => void interpret(clean, urlPurpose), READ_DELAY);
     return () => clearTimeout(timer);
-  }, [clean, read?.text, interpret, urlPurpose]);
+  }, [clean, read?.text, interpret, urlPurpose, listening]);
 
   // One clock for the rotating examples and the progress steps.
   const ticking = (!clean && !job) || job?.status === "processing";
@@ -1085,7 +1089,14 @@ function NewExam() {
             />
             {/* Spoken words join what is already typed; no focus, so a phone's
                 keyboard does not jump up over the result. */}
-            <VoiceButton onText={(said) => setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${said}` : said))} />
+            <VoiceButton
+              onStart={() => {
+                voiceBase.current = text.trimEnd();
+                setListening(true);
+              }}
+              onText={(said) => setText(voiceBase.current ? `${voiceBase.current} ${said}` : said)}
+              onEnd={() => setListening(false)}
+            />
           </div>
         </div>
 
