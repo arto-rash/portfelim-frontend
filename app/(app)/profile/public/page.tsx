@@ -25,6 +25,7 @@ import { isPartial } from "@/lib/phone";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { GoPremiumCard } from "@/components/premium/GoPremiumCard";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { FEATURES } from "@/lib/features";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { FileInput } from "@/components/ui/FileInput";
@@ -87,7 +88,12 @@ function PublicProfileEditor() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  // Basics form state
+  // Basics form state. The name lives on the account (shared with Settings);
+  // it is edited here too because this is where teachers look for it.
+  const { user, updateProfile } = useAuth();
+  // null = untouched, so the field shows the account's current name.
+  const [nameDraft, setName] = useState<string | null>(null);
+  const name = nameDraft ?? user?.name ?? "";
   const [headline, setHeadline] = useState("");
   const [bio, setBio] = useState("");
   const [saving, setSaving] = useState(false);
@@ -189,6 +195,15 @@ function PublicProfileEditor() {
       setError(t("phone_incomplete"));
 
       return false;
+    }
+
+    // Name first: it can move the profile link, and the profile fetched
+    // below then carries the new one. School is passed back unchanged
+    // because the account endpoint clears whatever is left out.
+    const trimmedName = name.trim();
+    if (user && trimmedName && trimmedName !== user.name) {
+      await updateProfile({ name: trimmedName, school: user.school ?? null });
+      setName(null);
     }
 
     const created = newSubjects.length > 0;
@@ -456,6 +471,18 @@ function PublicProfileEditor() {
         {/* Basics */}
         <form onSubmit={saveBasics} className={card}>
           <h2 className="text-sm font-semibold text-slate-800">{t("basics_section")}</h2>
+          <div>
+            <label className={label}>{t("full_name")}</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={255}
+              autoComplete="name"
+              className={field}
+            />
+          </div>
           <div>
             <label className={label}>{t("headline")}</label>
             <input
