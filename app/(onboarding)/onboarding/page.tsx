@@ -4,11 +4,12 @@ import { inOptionOrder } from "@/lib/optionOrder";
 import { OptionSelect } from "@/components/teachers/OptionSelect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, Loader2, UserRound } from "lucide-react";
 import {
   api,
   ApiError,
+  publicTeacherFileUrl,
   type FoundingSpots,
   type Taxonomy,
   type TeacherProfile,
@@ -23,6 +24,7 @@ import { isPartial } from "@/lib/phone";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { publicProfileUrl } from "@/lib/links";
+import { AvatarCropper } from "@/components/profile/AvatarCropper";
 import { useAuth } from "@/lib/auth";
 import { addPendingSubject } from "@/lib/subjects";
 
@@ -47,20 +49,22 @@ const PENDING = "new:";
 
 /** Which step owns which field, so a server rejection lands where it can be fixed. */
 const FIELD_STEP: Record<string, number> = {
-  headline: 0,
-  bio: 0,
-  is_public: 0,
-  subjects: 1,
-  grades: 1,
-  languages: 2,
-  dayparts: 2,
-  city: 3,
-  district: 3,
-  rates: 3,
-  phone: 4,
+  headline: 1,
+  bio: 1,
+  is_public: 1,
+  subjects: 2,
+  grades: 2,
+  languages: 3,
+  dayparts: 3,
+  city: 4,
+  district: 4,
+  rates: 4,
+  phone: 5,
 };
 
+/** The photo comes first: optional, one tap, and it makes the rest feel like a real profile. */
 const STEPS: { titleKey: MessageKey; hintKey: MessageKey }[] = [
+  { titleKey: "ob_photo_title", hintKey: "ob_photo_hint" },
   { titleKey: "ob_s1_title", hintKey: "ob_s1_hint" },
   { titleKey: "ob_s2_title", hintKey: "ob_s2_hint" },
   { titleKey: "ob_s3_title", hintKey: "ob_s3_hint" },
@@ -113,6 +117,27 @@ function Wizard() {
    */
   const [whatsappEdited, setWhatsappEdited] = useState(false);
 
+  // Photo step: the file goes through the circle crop, then uploads at once.
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [avatarVersion, setAvatarVersion] = useState(0);
+
+  async function uploadAvatar(file: File) {
+    setError(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      setProfile(await api.uploadAvatar(fd));
+      setAvatarVersion((v) => v + 1);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   useEffect(() => {
     let alive = true;
 
@@ -128,8 +153,10 @@ function Wizard() {
 
       // "?step=5" from the dashboard card or the reminder mail: straight to
       // what is left.
+      // Links count 1–5 from "about you" (the photo step came later, and mails
+      // already sent carry those numbers), so step N is index N here.
       const asked = Number(new URLSearchParams(window.location.search).get("step"));
-      if (Number.isInteger(asked) && asked >= 1 && asked <= STEPS.length) setStep(asked - 1);
+      if (Number.isInteger(asked) && asked >= 1 && asked < STEPS.length) setStep(asked);
 
       setTaxonomy(tax);
       if (prof) {
@@ -336,6 +363,43 @@ function Wizard() {
 
         <div className="mt-5 space-y-4">
           {step === 0 && (
+            <div className="flex flex-col items-center gap-4 py-2">
+              <span className="grid h-32 w-32 place-items-center overflow-hidden rounded-full bg-brand-100 text-brand-600">
+                {profile.avatar_path ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`${publicTeacherFileUrl(profile.slug, "avatar")}?v=${avatarVersion}`}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <UserRound size={48} />
+                )}
+              </span>
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) setCropFile(f);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => avatarInput.current?.click()}
+                disabled={uploading}
+                className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+              >
+                {uploading && <Loader2 size={15} className="animate-spin" />}
+                {profile.avatar_path ? t("replace_photo") : t("upload_photo")}
+              </button>
+            </div>
+          )}
+
+          {step === 1 && (
             <>
               <Field label={t("headline")} htmlFor="ob-headline">
                 <input
@@ -360,7 +424,7 @@ function Wizard() {
             </>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <>
               <Field label={t("subjects")}>
                 <MultiSelect
@@ -405,7 +469,7 @@ function Wizard() {
             </>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <>
               <Field label={t("languages_taught")}>
                 <MultiSelect
@@ -443,7 +507,7 @@ function Wizard() {
             </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <>
               <Field label={t("city_label")} htmlFor="ob-city">
                 <OptionSelect
@@ -505,7 +569,7 @@ function Wizard() {
               each other in the full profile editor — putting them here made the
               last step a form of five boxes when two of them are the ones that
               actually get someone contacted. */}
-          {step === 4 && (
+          {step === 5 && (
             <div className="space-y-3">
               <PhoneInput
                 id="ob-phone"
@@ -551,11 +615,17 @@ function Wizard() {
 
         <button
           type="button"
-          onClick={() => router.push("/dashboard")}
-          disabled={saving}
+          // Skips this step only; on the last one it leaves for the dashboard
+          // (the dashboard card brings them back until the profile is open).
+          onClick={() => {
+            setError(null);
+            if (isLast) router.push("/dashboard");
+            else setStep(step + 1);
+          }}
+          disabled={saving || uploading}
           className="rounded-lg px-3 py-2.5 text-sm text-ink-muted hover:text-ink disabled:opacity-60"
         >
-          {t("ob_skip")}
+          {isLast ? t("ob_skip") : t("ob_skip_step")}
         </button>
 
         <button
@@ -569,6 +639,17 @@ function Wizard() {
         </button>
       </div>
       </>
+      )}
+
+      {cropFile && (
+        <AvatarCropper
+          file={cropFile}
+          onCancel={() => setCropFile(null)}
+          onDone={(cropped) => {
+            setCropFile(null);
+            void uploadAvatar(cropped);
+          }}
+        />
       )}
     </div>
   );

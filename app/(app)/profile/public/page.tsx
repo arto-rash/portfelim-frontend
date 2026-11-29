@@ -20,6 +20,7 @@ import { RateModeCard, draftFromRate, draftToPayload, type RateDraft } from "@/c
 import { MultiSelect } from "@/components/MultiSelect";
 import { TagPicker } from "@/components/profile/TagPicker";
 import { ContactField } from "@/components/profile/ContactField";
+import { AvatarCropper } from "@/components/profile/AvatarCropper";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { isPartial } from "@/lib/phone";
 import { useConfirm } from "@/components/ConfirmProvider";
@@ -80,6 +81,73 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
   );
 }
 
+/** The basics form's values, as the page holds them. */
+type BasicsForm = {
+  headline: string;
+  bio: string;
+  city: string;
+  district: string;
+  subjects: string[];
+  newSubjects: string[];
+  grades: string[];
+  languages: string[];
+  dayparts: string[];
+  programs: string[];
+  rates: Record<string, RateDraft>;
+  contacts: Record<string, string>;
+};
+
+/** The form as a freshly loaded (or just saved) profile fills it. */
+function formFromProfile(p: TeacherProfile): BasicsForm {
+  return {
+    headline: p.headline ?? "",
+    bio: p.bio ?? "",
+    city: p.city ?? "",
+    district: p.district ?? "",
+    subjects: p.subjects ?? [],
+    // Whatever was pending has been created server-side and now has a slug.
+    newSubjects: [],
+    grades: p.grades ?? [],
+    languages: p.languages ?? [],
+    dayparts: p.dayparts ?? [],
+    programs: p.programs ?? [],
+    rates: Object.fromEntries((p.rates ?? []).map((r) => [r.mode, draftFromRate(r)])),
+    contacts: Object.fromEntries(Object.entries(p.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
+  };
+}
+
+/** Everything the basics form holds, as the API takes it. */
+function payloadOf(f: BasicsForm) {
+  return {
+    headline: f.headline || null,
+    bio: f.bio || null,
+    city: f.city || null,
+    district: f.district || null,
+    subjects: f.subjects,
+    new_subjects: f.newSubjects,
+    grades: f.grades,
+    languages: f.languages,
+    dayparts: f.dayparts,
+    programs: f.programs,
+    // Only modes with a usable number are sent; the rest are withdrawn.
+    rates: Object.entries(f.rates)
+      .map(([mode, draft]) => draftToPayload(mode, draft))
+      .filter((r): r is NonNullable<typeof r> => r !== null),
+    ...Object.fromEntries(
+      Object.entries(f.contacts).map(([field, value]) => [field, value.trim() || null]),
+    ),
+  };
+}
+
+/** Compares what a save would send, so the save bar shows only for real edits. */
+function fingerprint(f: BasicsForm): string {
+  const payload = payloadOf(f);
+  const sorted = Object.fromEntries(
+    Object.entries(payload).map(([k, v]) => [k, Array.isArray(v) && typeof v[0] === "string" ? [...v].sort() : v]),
+  );
+  return JSON.stringify(Object.keys(sorted).sort().map((k) => [k, sorted[k as keyof typeof sorted]]));
+}
+
 function PublicProfileEditor() {
   const { t } = useI18n();
   const confirm = useConfirm();
@@ -124,6 +192,7 @@ function PublicProfileEditor() {
   // Cache-buster so a replaced avatar refreshes immediately.
   const [avatarVersion, setAvatarVersion] = useState(0);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
   const [certModal, setCertModal] = useState(false);
@@ -132,23 +201,25 @@ function PublicProfileEditor() {
     editing: null,
   });
 
+  /** The last loaded or saved form; the save bar shows while the form differs. */
+  const [baseline, setBaseline] = useState<string | null>(null);
+
   const applyProfile = useCallback((p: TeacherProfile) => {
+    const f = formFromProfile(p);
     setProfile(p);
-    setHeadline(p.headline ?? "");
-    setBio(p.bio ?? "");
-    setSubjects(p.subjects ?? []);
-    // Whatever was pending has been created server-side and now has a slug.
-    setNewSubjects([]);
-    setGrades(p.grades ?? []);
-    setLanguages(p.languages ?? []);
-    setDayparts(p.dayparts ?? []);
-    setPrograms(p.programs ?? []);
-    setCity(p.city ?? "");
-    setDistrict(p.district ?? "");
-    setRates(Object.fromEntries((p.rates ?? []).map((r) => [r.mode, draftFromRate(r)])));
-    setContacts(
-      Object.fromEntries(Object.entries(p.contacts ?? {}).map(([k, v]) => [k, v ?? ""])),
-    );
+    setHeadline(f.headline);
+    setBio(f.bio);
+    setSubjects(f.subjects);
+    setNewSubjects(f.newSubjects);
+    setGrades(f.grades);
+    setLanguages(f.languages);
+    setDayparts(f.dayparts);
+    setPrograms(f.programs);
+    setCity(f.city);
+    setDistrict(f.district);
+    setRates(f.rates);
+    setContacts(f.contacts);
+    setBaseline(fingerprint(f));
   }, []);
 
   useEffect(() => {
@@ -162,27 +233,14 @@ function PublicProfileEditor() {
     setTimeout(() => setSaved(false), 2500);
   }
 
-  /** Everything the basics form holds, as the API takes it. */
+  const form: BasicsForm = {
+    headline, bio, city, district, subjects, newSubjects, grades, languages, dayparts, programs, rates, contacts,
+  };
+  const nameChanged = nameDraft !== null && nameDraft.trim() !== "" && nameDraft.trim() !== user?.name;
+  const dirty = nameChanged || (baseline !== null && fingerprint(form) !== baseline);
+
   function basicsPayload() {
-    return {
-      headline: headline || null,
-      bio: bio || null,
-      city: city || null,
-      district: district || null,
-      subjects,
-      new_subjects: newSubjects,
-      grades,
-      languages,
-      dayparts,
-      programs,
-      // Only modes with a usable number are sent; the rest are withdrawn.
-      rates: Object.entries(rates)
-        .map(([mode, draft]) => draftToPayload(mode, draft))
-        .filter((r): r is NonNullable<typeof r> => r !== null),
-      ...Object.fromEntries(
-        Object.entries(contacts).map(([field, value]) => [field, value.trim() || null]),
-      ),
-    };
+    return payloadOf(form);
   }
 
   /**
@@ -422,7 +480,12 @@ function PublicProfileEditor() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                onChange={(e) => e.target.files?.[0] && uploadFile("avatar", e.target.files[0])}
+                onChange={(e) => {
+                  // Through the circle crop first; the same file can be picked again after a cancel.
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) setCropFile(f);
+                }}
               />
               <button
                 onClick={() => avatarInput.current?.click()}
@@ -469,7 +532,7 @@ function PublicProfileEditor() {
         </section>
 
         {/* Basics */}
-        <form onSubmit={saveBasics} className={card}>
+        <form id="basics-form" onSubmit={saveBasics} className={card}>
           <h2 className="text-sm font-semibold text-slate-800">{t("basics_section")}</h2>
           <div>
             <label className={label}>{t("full_name")}</label>
@@ -704,13 +767,6 @@ function PublicProfileEditor() {
               )}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
-          >
-            {saving ? t("saving") : t("save_changes")}
-          </button>
         </form>
 
         {/* Experience */}
@@ -801,6 +857,16 @@ function PublicProfileEditor() {
         </section>
       </div>
 
+      {cropFile && (
+        <AvatarCropper
+          file={cropFile}
+          onCancel={() => setCropFile(null)}
+          onDone={(cropped) => {
+            setCropFile(null);
+            void uploadFile("avatar", cropped);
+          }}
+        />
+      )}
       {certModal && (
         <CertificateModal
           onClose={() => setCertModal(false)}
@@ -819,6 +885,31 @@ function PublicProfileEditor() {
             applyProfile(await api.teacherProfile());
           }}
         />
+      )}
+
+      {/* Save bar: appears with the first edit, wherever the teacher is on
+          the page, and parks on top of the phone tab bar. */}
+      {(dirty || saving || saved) && (
+        <>
+          <div className="sticky bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-30 -mx-4 mt-5 bg-gradient-to-t from-background via-background/95 to-background/0 px-4 pb-4 pt-3 lg:bottom-0">
+            <div>
+              {saved && !dirty && !saving ? (
+                <div className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-lift">
+                  <Check size={16} aria-hidden /> {t("profile_saved")}
+                </div>
+              ) : (
+                <button
+                  type="submit"
+                  form="basics-form"
+                  disabled={saving}
+                  className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-lift hover:bg-brand-700 disabled:opacity-60"
+                >
+                  {saving ? t("saving") : t("save_changes")}
+                </button>
+              )}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

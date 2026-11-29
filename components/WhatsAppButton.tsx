@@ -33,7 +33,8 @@ export function WhatsAppButton() {
   // The new-exam form is a long column of fields with its own bottom bar, and
   // the test editor's figures fill the screen edge to edge: on a phone the
   // button would always cover one of them, so there it shows only on wide screens.
-  const hideOnPhone = typing || pathname === "/new" || pathname.startsWith("/sets/");
+  // The profile editor has a save bar at the bottom too.
+  const hideOnPhone = typing || pathname === "/new" || pathname === "/profile/public" || pathname.startsWith("/sets/");
 
   return (
     <a

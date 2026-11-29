@@ -65,22 +65,31 @@ export function VerifyEmailBanner() {
 
   return (
     <div className="border-b border-amber-200 bg-amber-50">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-        <span className="flex min-w-0 flex-1 items-center gap-2.5 text-sm text-amber-900">
-          {sent ? (
-            <MailCheck size={16} className="shrink-0 text-amber-600" aria-hidden />
-          ) : (
-            <MailWarning size={16} className="shrink-0 text-amber-600" aria-hidden />
-          )}
-          {sent ? t("verify_email_sent") : `${t("verify_email_notice")} (${user.email})`}
-        </span>
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
+        {sent ? (
+          <MailCheck size={18} className="shrink-0 text-amber-600" aria-hidden />
+        ) : (
+          <MailWarning size={18} className="shrink-0 text-amber-600" aria-hidden />
+        )}
+        {sent ? (
+          <span className="min-w-0 flex-1 text-sm text-amber-900">{t("verify_email_sent")}</span>
+        ) : (
+          // Title + the address on its own line: on a phone the old single
+          // sentence wrapped into a ragged block beside the button.
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block text-sm font-semibold text-amber-900">{t("verify_email_notice")}</span>
+            <span className="mt-0.5 block truncate text-xs text-amber-800">
+              {t("verify_email_to").replace("{email}", user.email ?? "")}
+            </span>
+          </span>
+        )}
 
         {!sent && (
           <button
             type="button"
             onClick={() => void resend()}
             disabled={busy}
-            className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
+            className="shrink-0 whitespace-nowrap rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
           >
             {busy ? "…" : t("verify_email_resend")}
           </button>
