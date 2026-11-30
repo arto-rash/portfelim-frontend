@@ -110,7 +110,9 @@ export function ResourcesPanel() {
   }, [t]);
 
   useEffect(() => {
-    load();
+    // Deferred, as on the onboarding page: setState straight from an effect
+    // body is what the react-hooks lint rule forbids.
+    queueMicrotask(() => void load());
   }, [load]);
 
   async function uploadFiles(files: File[]) {
