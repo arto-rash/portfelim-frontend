@@ -70,7 +70,7 @@ export function TeacherCard({
               width={56}
               height={56}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-14 w-14 object-cover"
             />
           ) : (
             <InitialAvatar name={teacher.name} size={56} />

@@ -370,7 +370,7 @@ function Wizard() {
                   <img
                     src={`${publicTeacherFileUrl(profile.slug, "avatar")}?v=${avatarVersion}`}
                     alt=""
-                    className="h-full w-full object-cover"
+                    className="h-32 w-32 object-cover"
                   />
                 ) : (
                   <UserRound size={48} />

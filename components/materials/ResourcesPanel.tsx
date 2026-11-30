@@ -46,7 +46,7 @@ function Thumb({ r }: { r: Resource }) {
     <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-subtle text-xl">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="h-full w-full object-cover" />
+        <img src={src} alt="" className="h-12 w-12 object-cover" />
       ) : (
         kindIcon(r)
       )}
